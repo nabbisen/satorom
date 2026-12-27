@@ -167,7 +167,11 @@ an environment that holds only what the test puts there.
    that is no longer listed, a place that is listed again, an older file
    that comes later, a newest file that no longer makes a statement, an
    area that two sources name), imported in the order of the history with
-   withdrawals allowed.
+   withdrawals allowed. Build each history in the tests of the store, from
+   public items of the domain; give the same batches to a `MemoryCatalog`;
+   and compare every answer of the two catalogs, so that the test holds no
+   expected answer of its own. The fixtures of the domain's tests are
+   private to that crate and stay so.
 9. A value that was stored is read back equal, for each of the five types;
    a value of another shape is an error.
 10. **The role of the website is refused** when it selects from a table of
