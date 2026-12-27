@@ -21,7 +21,7 @@ satorom is **one program and one database**.
 - An operator installs one file and one database. A demonstration needs the file alone.
 - The boundaries between modules are kept by the compiler and by review, not by a network. A careless change can blur them; the direction of dependency is what a reviewer checks first.
 - Everything scales together. For a platform of towns that is enough for a long time; a national service with heavy analysis would have to look again.
-- Fewer people know Rust than some other languages. The code is kept plain for that reason: no macros of our own, no clever types.
+- Fewer people know Rust than some other languages. The code is kept plain for that reason: no clever types, and no macros beyond two small ones that stamp out the identifier types and the key types.
 
 ## Look again when
 

@@ -81,6 +81,11 @@ the people concerned.
 - When a later file of a source no longer lists a place: has the place
   closed, or did the publisher make a mistake? The store withdraws such a
   place from the public pages and keeps the record (see RFC 001).
+- When a later file of a source leaves a cell empty that an earlier file
+  filled: did the publisher take the statement back, or only leave it out?
+  The program reads an empty cell as saying nothing, so the earlier
+  statement stands with its date until it is stale. A pilot has to show
+  what publishers mean, and taking a statement back needs a way of its own.
 - When two sources describe the same place, how are they recognised as one?
   Today each source has its own places.
 - How long does a statement stay current? The numbers of days in the
@@ -93,6 +98,10 @@ the people concerned.
 - There is no search by name. Japanese text needs folding of character
   forms before a search is dependable.
 - The descriptions of sources are assumed to be in Japanese.
+- A licence that asks for sharing alike, such as the Open Database License,
+  is refused, so OpenStreetMap data cannot be imported.
+- The list of places has no credit line of its own. The credits are on the
+  page of each place and on the page of sources.
 - The checks of accessibility that run in the gates read the HTML and the
   stylesheet. They do not see a rendered page and cannot replace a test with
   people.

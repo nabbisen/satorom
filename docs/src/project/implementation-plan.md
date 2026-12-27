@@ -1,9 +1,10 @@
 # Implementation plan and schedule
 
-**State: Proposed on 2026-12-28.** The roadmap of the project is agreed
-between the owner and the architect. This page is the architect's proposal.
-Until the owner has approved it, only milestone M1 is planned work, and
-everything after it is a proposal.
+**State: Proposed on 2026-12-28.** A roadmap of this project needs the
+agreement of its owner and its architect. This plan is not agreed yet: it
+is the architect's proposal. Work on milestone M1 goes on under the brief
+that started the project, and everything after M1 waits for the owner's
+approval.
 
 `ROADMAP.md` in the repository is the short form of this page and says where
 the project stands today.
@@ -93,7 +94,7 @@ RFC 001 is the design of M1. It is accepted, and its handoff has eight units.
 
 | Unit | Work | State on 2026-12-28 |
 |---|---|---|
-| 01 | Workspace, lints, gates, build server | Built by the architect. The build server has not run yet |
+| 01 | Workspace, lints, gates, build server | Built by the architect |
 | 02 | Domain: model, rules, vocabulary, publication | Built by the architect |
 | 03 | Import of the standard list of public toilets | Built by the architect; tried with three real files |
 | 04 | Website: pages, three languages, audit | Built by the architect |
@@ -111,9 +112,11 @@ because the design of M2 has to see the store first.
 2. every gate passes on the build server;
 3. the open data of at least one real municipality has been imported into
    the store and served from it, and the run is on record;
-4. the threat model, the privacy page and the evidence of accessibility have
+4. every requirement that RFC 001 names is *Built* on the page of
+   requirements, with its evidence;
+5. the threat model, the privacy page and the evidence of accessibility have
    been brought up to date;
-5. the owner has approved release 0.1.0.
+6. the owner has approved release 0.1.0.
 
 ## Decisions on the calendar
 

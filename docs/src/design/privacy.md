@@ -24,8 +24,11 @@ No personal data. In this milestone the program has
   browser name.
 
 The datasets that it reads describe public facilities and hold no personal
-data. An adapter refuses a file that it does not understand, so a file of
-another kind is not taken in by accident.
+data. An adapter refuses a file that lacks the columns by which its layout
+is known, for the list of public toilets an identifier and a name. Every
+other column is optional, so a table of another kind that has these two
+would be read: the operator states the layout in the manifest and reads
+the report of `import check` before anything is taken in.
 
 **What an operator must look after.** A web server or a proxy in front of
 the program keeps its own log, usually with client addresses. That log is

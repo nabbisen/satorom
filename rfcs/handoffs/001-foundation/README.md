@@ -8,7 +8,7 @@ out. Where the two disagree, the RFC is right and this handoff has a defect.
 
 | Unit | Title | Built by | State | Review |
 |---|---|---|---|---|
-| 01 | Workspace, lints, gates, build server | Architect | On `main` | Not reviewed by a second person. The build server had not run when this was written |
+| 01 | Workspace, lints, gates, build server | Architect | On `main` | Not reviewed by a second person |
 | 02 | `satorom-domain` | Architect | On `main` | Not reviewed by a second person |
 | 03 | `satorom-import` | Architect | On `main` | Not reviewed by a second person. Tried with three real files |
 | 04 | `satorom-web` | Architect | On `main` | Not reviewed by a second person. Looked at once in a browser |

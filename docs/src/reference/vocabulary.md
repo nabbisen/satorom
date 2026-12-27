@@ -52,9 +52,9 @@ filter = true
 | `format` | The format of the file. The program reads format 1 |
 | `version` | The version of the vocabulary. It changes with every change of content |
 | `recency.*.fresh_days` | For how many days a statement counts as current |
-| `recency.*.dispute_window_days` | How close in time two differing sightings must be to count as a dispute |
+| `recency.*.dispute_window_days` | How close in time two differing statements of the same kind, two sightings or two declarations, must be to count as a dispute |
 | `place_kind.key` | The key of a kind of place |
-| `attribute.key` | The key of an attribute: a group, a dot, a name |
+| `attribute.key` | The key of an attribute: two or more segments joined by dots, such as `toilet.wheelchair_accessible`. The first segment is the group under which it is shown |
 | `attribute.kinds` | The kinds of place that the attribute applies to |
 | `attribute.value` | `boolean`, `count`, `quantity`, `choice` or `choices` |
 | `attribute.volatility` | `structural`, `operational` or `temporary`: how fast the thing changes |

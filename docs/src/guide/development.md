@@ -35,7 +35,8 @@ python3 tools/gate.py fmt rules  # only the gates that are named
 
 The gate `rules` checks that no file names a private working folder or a home
 directory, that every file is UTF-8 text, that a module is `name.rs` beside
-`name/` and never `mod.rs`, that tests live in `tests.rs` files, and that
+`name/` and never `mod.rs`, that tests live in `tests.rs` files or, for a
+test of a built program, in the folder `tests` of its crate, and that
 every RFC states the status of the folder it is in and is listed in the
 index.
 
@@ -46,15 +47,17 @@ It gives the command the lowest priority and at most half of the cores, waits
 until no other heavy work is running, pauses the command while the CPU is
 hotter than 85 °C until it is below 70 °C, and reports the duration and the
 highest temperature. When the machine is busy for a long time,
-`python3 tools/gate.py --beside test` runs with four cores beside the other
-work.
+`python3 tools/gate.py --beside test` runs beside the other work, with an
+eighth of the cores and at least one.
 
 Run one heavy command at a time, and only the gates that your change touches
 while you work. Run all of them before you push.
 
 ## Conventions
 
-The lints of the workspace are errors. The main ones:
+The gate `clippy` turns every warning of the workspace's lints into an
+error. A plain `cargo clippy` shows the same findings as warnings, and
+`unsafe` code does not compile anywhere. The main lints:
 
 - No `unsafe`.
 - No `unwrap`, `expect` or `panic!` outside tests: a failure is a value.
@@ -67,7 +70,10 @@ Layout:
 - Rust 2024. A module is `foo.rs`, with its children in `foo/`.
 - The tests of `foo.rs` are in `foo/tests.rs`, declared as
   `#[cfg(test)] mod tests;`. There are no test modules inside a source file.
-- Names of tests are sentences: `a_source_that_repeats_itself_does_not_confirm_itself`.
+- A test that needs the built program is in the folder `tests` of its
+  crate: `crates/satorom/tests/process.rs` starts the program alone, in an
+  empty directory with an empty environment.
+- Names of tests are sentences: `a_source_has_one_voice_and_it_is_its_latest`.
 
 Everything in the repository is written in English: code, comments,
 documentation, messages of commits. The interface is in Japanese, Easy
@@ -108,8 +114,10 @@ under `crates/satorom-web/locales/`.
    `label-3`. A name of an attribute of the vocabulary is
    `attribute-` followed by its key with `.` replaced by `-`.
 
-A message that is missing is shown as `⟦its-name⟧`, and the audit fails the
-page.
+A message that a language lacks is taken from Japanese, and the test of
+the catalogs fails, because the three files no longer have the same
+messages. A message that no file has is shown as `⟦its-name⟧`, and the
+audit fails the page.
 
 ## Adding to the vocabulary
 

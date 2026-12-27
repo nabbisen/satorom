@@ -8,11 +8,13 @@ the tests, is on the page [Development](../guide/development.md).
 
 1. **A test states a rule of the design.** It is written in words that a
    reader of the design would recognise, and its name is a sentence:
-   `a_source_that_repeats_itself_does_not_confirm_itself`.
+   `a_source_has_one_voice_and_it_is_its_latest`.
 2. **A failing test has two possible meanings**: the code is wrong, or the
    design has to change first. A test is never adjusted to make it pass.
-3. **A check that cannot fail proves nothing.** Every check of the project
-   has a test that shows it failing on something broken.
+3. **A check that cannot fail proves nothing.** Each of the twenty checks
+   of the audit has a test that shows it failing on a page that is broken
+   in that way. The checks of the gate script have no tests of their own
+   yet: each was tried once by hand on something broken.
 4. **Every claim names its evidence.** Three levels are distinguished, and
    no level stands in for a higher one:
 
@@ -31,11 +33,12 @@ the tests, is on the page [Development](../guide/development.md).
 | **Adapters** | A file is read as its layout defines: both encodings, both generations of headers, strictness, what is set aside and why | `satorom-import` | Built |
 | **Reports as text** | The report of a check reads exactly as documented | `satorom` | Built |
 | **Requests in process** | Every route answers as designed: statuses, redirects, headers, errors, languages. The router is called directly; no socket is opened | `satorom-web`: `app/tests.rs`, `guard/tests.rs` | Built |
+| **The program as a process** | The built program, started alone in an empty directory with an empty environment, serves the demonstration over a socket from what is compiled into it, writes no file, logs to standard error only, and stops with success when it is told to. A failure is reported on standard error and by the exit status | `satorom`: `tests/process.rs` | Built, for `demo` and for one failure of `import check` |
 | **The audit of pages** | Every page of the demonstration and of a place in every state, in every language, passes twenty checks of accessibility | `satorom-web`: `audit` | Built |
 | **Checks of the checks** | Each check of the audit fails on a page that is broken in that way | `satorom-web`: `audit/tests.rs` | Built |
 | **The stylesheet** | Colours meet their contrast in both themes; the focus is visible; nothing moves; colours are tokens | `satorom-web`: `assets/tests.rs` | Built |
 | **The catalogs** | Three languages have the same messages and variables; every kanji of Easy Japanese has a reading; every message is used, and every message used exists | `satorom-web`: `messages/tests.rs`, `view/tests.rs`, `terms/tests.rs` | Built |
-| **Hostile input** | Markup inside data is shown as text on every page; the log holds nothing that a visitor sent; no cookie is set; nothing can be changed over the network | `satorom-web` | Built |
+| **Hostile input** | Markup inside data is shown as text on every page that shows text from data, in every language; the log holds nothing that a visitor sent; no cookie is set; nothing can be changed over the network | `satorom-web` | Built |
 | **Two implementations agree** | The catalog over the database answers every question as the catalog in memory does | `satorom-store` | Designed (unit 07) |
 | **The database** | Migrations apply to an empty database and are checked; importing a file twice changes nothing; a later edition withdraws what it no longer lists, and only when the operator allows it; the role of the website is refused when it reads a record | `satorom-store` | Designed (unit 07) |
 | **Rights, tested by refusal** | The website's role is refused when it reads a record; the writing role is refused when it changes an observation | `satorom-store` | Designed (unit 07) |
@@ -50,12 +53,14 @@ the tests, is on the page [Development](../guide/development.md).
 
 ## Rules for writing tests
 
-- **In its place.** The tests of `foo.rs` are in `foo/tests.rs`. A gate
-  refuses a test anywhere else.
+- **In its place.** The tests of `foo.rs` are in `foo/tests.rs`. A test
+  that needs the built program is in the folder `tests` of its crate. A
+  gate refuses a test anywhere else.
 - **The same every time.** A test fixes the day wherever a rule depends on
-  it, uses no network and no file outside the repository, and does not
-  depend on which tests ran before it or beside it. A test that fails
-  sometimes is a defect: it is fixed, not run again.
+  it, uses no network beyond the machine itself and no file outside the
+  repository and its build folder, and does not depend on which tests ran
+  before it or beside it. A test that fails sometimes is a defect: it is
+  fixed, not run again.
 - **Invented data only.** No real dataset and no data about a person is
   committed. The two datasets of the demonstration serve as fixtures, and
   constructed data covers the states that real data does not reach yet, such
@@ -82,7 +87,7 @@ documentation.
 | Place | What runs | Note |
 |---|---|---|
 | A developer's machine | The gates, through a guard that keeps the machine usable | Linux |
-| The build server | The same gates, on every push and pull request | Ubuntu, x86-64. Not run yet: the repository was not pushed when this was written |
+| The build server | The same gates, on every push to `main` and on every pull request | Ubuntu, x86-64. Running since the first push, on 2026-12-28 |
 | A database for tests | A throw-away PostgreSQL in a container, for the gate `db` | Designed (unit 07) |
 | A browser for tests | Chromium with its driver, for the gate `e2e` | Designed (unit 08) |
 
@@ -91,14 +96,14 @@ it, and nothing proves that it does not.
 
 ## The numbers today
 
-As of 2026-12-28: 326 tests, all at levels 1 and 2.
+As of 2026-12-28: 332 tests, all at levels 1 and 2.
 
 | Crate | Tests |
 |---|---|
-| `satorom-domain` | 140 |
+| `satorom-domain` | 142 |
 | `satorom-import` | 48 |
-| `satorom-web` | 133 |
-| `satorom` | 5 |
+| `satorom-web` | 135 |
+| `satorom` | 7 |
 
 ## Not tested
 

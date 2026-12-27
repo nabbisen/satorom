@@ -34,10 +34,11 @@ In a manifest it is `layout = "public-toilets"`.
 |---|---|
 | `ID`, or `NO` in the older layout | The identifier of the record, from which the identifier of the place is derived |
 | `名称`, `名称_カナ`, `名称_英語` | The name, its reading, its English form |
-| `全国地方公共団体コード` or `都道府県コード又は市区町村コード`, `地方公共団体名` | The publishing body |
 | `所在地_全国地方公共団体コード`, `所在地_市区町村` or `市区町村名` | The area in which the place lies |
+| `全国地方公共団体コード` or `都道府県コード又は市区町村コード`, `地方公共団体名` | The area, where the row does not say where the place lies: the code and the name of the body that manages it. Where a row gives neither, the area of the manifest is taken. A code of a whole prefecture gives no area |
 | `所在地_連結表記` or `住所`; else `所在地_都道府県`, `所在地_市区町村`, `所在地_町字`, `所在地_番地以下` | The address |
-| `建物名等(方書)` or `方書`; `設置位置` | The building, and where in it the toilet is |
+| `建物名等(方書)` or `方書` | The building, which is added to the address |
+| `設置位置` | Where at the address the toilet is |
 | `緯度`, `経度` | The position |
 | `車椅子使用者用トイレ有無` | `toilet.wheelchair_accessible` |
 | `オストメイト設置トイレ有無` | `toilet.ostomate_facility` |
@@ -75,7 +76,6 @@ each licence asks for something and the platform has to do it.
 | `CC-BY-2.1-JP` | Creative Commons Attribution 2.1 Japan | Credit the publisher |
 | `CC0-1.0` | Creative Commons Zero 1.0 | Nothing. The platform credits the source all the same |
 | `PDL-1.0` | Public Data License 1.0 (公共データ利用規約 第1.0版) | Credit the source; say if the data was edited |
-| `ODbL-1.0` | Open Database License 1.0 | Credit; a database derived from it must be shared under the same licence |
 | `Apache-2.0` | Apache License 2.0 | Used by the invented data of the demonstration |
 
 This table is a reading aid. The text of the licence and the terms on the
@@ -87,10 +87,13 @@ for the credit line in its manifest.
 - The licence and the credit stay with every record. Licences are never
   merged into one.
 - The credit is shown on the page of every place that uses the source, and
-  on the page of all sources.
-- Data under a licence that requires sharing alike, such as ODbL, cannot be
-  mixed into a dataset that is published under other terms. Until exports
-  exist that keep such sources apart, **do not import OpenStreetMap data**.
+  on the page of all sources. The list of places has no credit line of its
+  own: like every page, it links to the page of all sources.
+- Data under a licence that requires sharing alike, such as the Open
+  Database License (ODbL), cannot be mixed into a dataset that is published
+  under other terms. Until exports exist that keep such sources apart,
+  **such a licence is not accepted**: the program refuses a manifest that
+  names one. OpenStreetMap data therefore cannot be imported yet.
 
 ## Sources that are being looked at
 
@@ -102,7 +105,7 @@ Not read by the program. Listed so that nobody has to find them again.
 | National Land Numerical Information, administrative areas (国土数値情報 N03) | The boundaries of municipalities | For showing an area and for assigning a position to one |
 | The address base registry (アドレス・ベース・レジストリ) | Addresses and their positions | For positions of records that have an address only |
 | The maps of the Geospatial Information Authority (地理院タイル) | Background maps | May be displayed with credit. The site links to GSI Maps and embeds nothing |
-| OpenStreetMap, Wheelmap | Wheelchair accessibility of places | ODbL: see above |
+| OpenStreetMap, Wheelmap | Wheelchair accessibility of places | Under ODbL, which is not accepted yet: see above |
 
 ## Publishing data that satorom can read
 

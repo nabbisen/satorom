@@ -63,11 +63,14 @@ do not know each other outside tests.
 | Address | Shows |
 |---|---|
 | `/` | Redirects to the language that the browser asks for |
+| `/{locale}` | Redirects to `/{locale}/` |
 | `/{locale}/` | Start page: the areas, and how to read the information |
 | `/{locale}/places` | The list of places, narrowed by `area`, `having` and `page` |
 | `/{locale}/places/{id}` | One place: what is known, what is not, and the sources |
 | `/{locale}/sources` | Every source with its licence and credit |
 | `/{locale}/about`, `/{locale}/accessibility` | What the site is, and what is known of its accessibility |
+| `/assets/{file}` | The stylesheet, under a name that changes with its content |
+| `/robots.txt` | What a search engine may read: nothing of a demonstration, everything of a real site |
 | `/healthz`, `/readyz` | For the machine that runs the program |
 
 `{locale}` is `ja`, `ja-simple` (Easy Japanese) or `en`. A wrong value of

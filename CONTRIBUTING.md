@@ -45,7 +45,8 @@ gate, the conventions of the code and how tests are written.
 The short version:
 
 - Rust 2024, no `unsafe`, no `unwrap` outside tests, no `#[allow]`.
-- A module is `foo.rs`; its tests are in `foo/tests.rs`.
+- A module is `foo.rs`; its tests are in `foo/tests.rs`. A test that needs
+  the built program is in the folder `tests` of its crate.
 - A test states a rule of the design, and its name is a sentence.
 - A defect gets a test first.
 - **A message of the interface is written in Japanese, Easy Japanese and

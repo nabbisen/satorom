@@ -28,7 +28,7 @@ has not been done, and the site says so on its own accessibility page.
 | One `h1`, headings in order, landmarks with names, a skip link | People who navigate by structure find their way |
 | Names and values as description lists | "Wheelchair toilet: yes" is read as a pair |
 | State in words, not in colour | "May be out of date" and "Reports differ" are text; the border style differs as well |
-| A focus ring of two colours, targets of at least 44 pixels | Visible on any background; usable with limited dexterity |
+| A focus ring of two colours; the links of the navigation, the buttons, the fields of the filter and the links between the pages of the list are at least 44 pixels high at the default text size | Visible on any background; usable with limited dexterity. A link inside a sentence has the height of its line, and the size of every target is measured in a browser only by unit 08 |
 | Light and dark colours from tested tokens | Contrast is checked in the gates for both |
 | No animation, no time limit, nothing that moves | Nothing to stop or to wait for |
 | Sizes in `rem`, one column on narrow screens | So that text can be enlarged and the page reflows on a narrow screen |
@@ -67,7 +67,7 @@ checks. Each check has a test that proves that it finds a broken page.
 | The parser had nothing to repair; no identifier is given twice | 4.1.1 (WCAG 2.0) |
 | The page says in which language it is written; text in another language is marked | 3.1.1, 3.1.2 |
 | The page has one title that says something | 2.4.2 |
-| The page fits the width of the screen and does not stop a visitor from enlarging it | 1.4.4, 1.4.10 |
+| The page tells the browser to use the width of the screen and does not stop a visitor from enlarging it. Whether it then fits a narrow screen is seen only in a browser (unit 08) | a precondition of 1.4.4 and 1.4.10 |
 | One first-level heading, at the start; no level is skipped | 1.3.1, 2.4.6 |
 | One header, one main content, one footer; every navigation has a name of its own | 1.3.1, 2.4.1 |
 | The first link leads past the header to the main content | 2.4.1 |
@@ -88,8 +88,10 @@ there is no animation, no `outline: none` and no size in pixels outside
 borders.
 
 Further tests read the catalogs of messages: all three languages have the
-same messages with the same variables, every kanji of Easy Japanese has a
-reading, and English text contains no Japanese script.
+same messages with the same variables, every kanji of the Easy Japanese
+messages has a reading, and English text contains no Japanese script. Text
+from a dataset, such as a name or an address, has no reading: it is shown
+as its source wrote it.
 
 **Level 3: rendered pages and people.** Not automated yet. On 2026-12-27 the
 pages were opened once in headless Chromium at widths of 800 and 320 pixels

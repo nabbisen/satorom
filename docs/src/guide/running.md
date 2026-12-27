@@ -118,11 +118,12 @@ as_of = "2026-10-01"
   it does not know is refused: read the terms first, then ask for the licence
   to be added.
 - `attribution` is the credit line as the publisher's terms ask for it. It
-  is shown wherever the data is shown. You are responsible for its wording.
+  is shown on the page of every place of the source and on the page of all
+  sources. You are responsible for its wording.
 - `as_of` is the date as of which the publisher stated what the file says:
   its date of publication or of last update. It is not the day on which you
   downloaded it. It decides when the information counts as out of date, and
-  a date in the future is refused.
+  a date more than a day ahead is refused.
 
 ## In front of the program
 

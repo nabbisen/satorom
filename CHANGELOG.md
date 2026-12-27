@@ -21,8 +21,8 @@ Nothing has been released yet.
   `rules`, the same on a developer's machine and on the build server.
   `tools/heavy.py`: a guard that keeps a developer's machine usable during a
   heavy run.
-- A workflow that runs the gates on every push and pull request, and one
-  that publishes the book.
+- A workflow that runs the gates on every push to `main` and on every pull
+  request, and one that publishes the book.
 
 **The domain** (unit 02)
 
@@ -55,7 +55,8 @@ Nothing has been released yet.
 - Plain HTML from the server: no script, no cookie, no request to a third
   party. Security headers on every response, and a log that holds nothing
   about visitors.
-- Easy Japanese with a reading on every kanji.
+- Easy Japanese with a reading on every kanji of the site's own text. Names
+  and addresses from a dataset are shown as their source wrote them.
 - An audit of twenty checks of accessibility that runs in the tests over
   every page in every language, and tests of the contrast of the stylesheet.
 
@@ -64,6 +65,9 @@ Nothing has been released yet.
 - `satorom demo`: a demonstration with invented data.
 - `satorom import check MANIFEST DATA`: what an import would bring in,
   without storing anything.
+- A test that starts the built program alone, in an empty directory with an
+  empty environment: it serves the demonstration from what is compiled into
+  it, writes nothing, and stops when it is told to.
 
 **Documentation** (unit 06)
 

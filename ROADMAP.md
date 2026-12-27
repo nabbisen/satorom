@@ -1,8 +1,10 @@
 # Roadmap
 
-**State: Proposed.** The roadmap is agreed between the owner and the
-architect. What follows is the architect's proposal of 2026-12-28. Milestone
-M1 is planned work; everything after it waits for the owner's approval.
+**State: Proposed.** A roadmap of this project needs the agreement of its
+owner and its architect. This one is not agreed yet: it is the architect's
+proposal of 2026-12-28. Work on milestone M1 goes on under the brief that
+started the project, and everything after M1 waits for the owner's
+approval.
 
 The full plan, with its assumptions, dependencies, risks and the calendar of
 decisions, is in the book:
@@ -12,11 +14,13 @@ decisions, is in the book:
 
 - **Milestone M1 Foundation is in progress.** Six of its eight units are
   built; two are handed over.
-- The program reads the standard list of public toilets, derives what is
-  known about each place, and serves it as accessible pages in three
-  languages. It runs a demonstration with invented data.
-- Nothing is stored yet, and people cannot contribute yet.
-- The gates pass on the developer's machine. The build server has not run.
+- The program serves a demonstration with invented data, as accessible
+  pages in three languages, and it checks whether it can read a
+  municipality's list of public toilets. Behind both: it derives what is
+  known about each place from dated statements, without a score.
+- Nothing is stored yet, so no real list can be served, and people cannot
+  contribute yet.
+- The gates pass on the developer's machine and on the build server.
 
 ## Milestones
 

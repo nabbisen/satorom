@@ -61,12 +61,17 @@ rules, in the order in which they apply:
    is *live* while it is no older than that date minus the number of fresh
    days of the attribute. Older statements are history.
 3. **Seeing leads.** The leading statement is the latest live sighting. Only
-   when nobody has been there does the latest live declaration lead.
-4. **Differences are current or earlier.** A differing statement is *current*
-   when it is close enough in time to the leading one that both cannot be
-   explained by a change of the place, or when it is a declaration made after
-   the leading sighting, which may announce a change that nobody has confirmed
-   yet. Otherwise it is *earlier*: the place may have changed in between.
+   when no sighting is live does the latest live declaration lead.
+4. **Differences are current or earlier.** A differing live statement is
+   *current* in two cases. It is of the same kind as the leading one, both
+   sightings or both declarations, and not older than the leading one by
+   more than the dispute window: then the two cannot be explained by a
+   change of the place. Or it is a declaration made after the leading
+   sighting, which may announce a change that nobody has confirmed yet.
+   Every other differing statement is *earlier*: the place may have changed
+   in between, or somebody has looked since. A declaration made on or before
+   the day of the leading sighting is therefore always earlier, however
+   close. Of the earlier statements, the most recent one is kept.
 5. **Disputed means that a current difference exists.** Nothing else does.
 
 A condition therefore has: the leading value; whether it is **agreed** or
@@ -79,8 +84,8 @@ it is read: it is stale after its fresh date. A stale condition is still
 shown, with a mark and the advice to check before going.
 
 How long a statement stays fresh, and how close in time two differing
-sightings must be to count as a dispute, depends on how fast the thing
-changes:
+statements of the same kind must be to count as a dispute, depends on how
+fast the thing changes:
 
 | Volatility | Examples | Fresh for | Dispute window |
 |---|---|---|---|
@@ -107,7 +112,8 @@ dataset is read in the same way. The platform never fills a gap with "no".
 Every observation and every description of a place carries its source: who
 published it, under which licence, and the credit line that the licence asks
 for. Licences are never merged, and a record keeps the licence it came with.
-The credit is shown wherever the data is shown. See
+The credit is shown on the page of every place that uses the source and on
+the page of all sources, to which every page links. See
 [Data sources and licences](../reference/data-sources.md).
 
 ## Areas
@@ -141,8 +147,11 @@ and a catalog over a store has to follow:
    When a later file names it again, it is published again.
 3. **Every observation counts.** The observations of all files go into the
    conditions of the places that are published. By the rule of one voice for
-   each source, what a source said earlier is history and not a second
-   voice.
+   each source, what a source said earlier about an attribute is history,
+   and not a second voice, once it has spoken about that attribute again.
+   **An empty cell says nothing, so it takes nothing back**: where the
+   newest file is silent about an attribute, the last statement of the
+   source stands, with its date, until it is stale.
 
 The order in which files are read in therefore changes nothing, except
 between two files of the same date.
@@ -150,4 +159,5 @@ between two files of the same date.
 ## Time
 
 Dates are calendar dates in Japan. "Today" is the date in Japan Standard
-Time, whatever the clock of the server says.
+Time, whatever the time zone of the server. It is taken from the clock of
+the server, which has to be right.

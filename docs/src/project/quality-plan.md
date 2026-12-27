@@ -178,8 +178,9 @@ The plan for running a site is the page
   script for gates, one process for decisions. A newcomer learns it once.
 - **Nothing in one head.** What a successor needs is in the repository: the
   design, the reasons, the open questions, and how to run a site.
-- **Plain code.** No macros of our own and no clever types. Rules are
-  functions with tests beside them.
+- **Plain code.** No clever types, and no macros beyond two small ones that
+  stamp out the identifier types and the key types. Rules are functions
+  with tests beside them.
 
 ## Measures
 
@@ -188,9 +189,9 @@ problems, not for judging people.
 
 | Measure | Now (2026-12-28) |
 |---|---|
-| Tests, and at which level | 326 at levels 1 and 2; none at level 3 |
-| Gates on the build server | Not run yet |
+| Tests, and at which level | 332 at levels 1 and 2; none at level 3 |
+| Gates on the build server | All six pass, since the first push |
 | Open defects by severity | None recorded |
 | Known vulnerabilities in dependencies | None (`cargo deny`) |
-| Requirements that are built without named evidence | None |
+| Requirements that are built without named evidence | None. For three the evidence is a review and not a test: QR-A2, QR-P1 and QR-M1 |
 | Pages of the site outside the audit | None |

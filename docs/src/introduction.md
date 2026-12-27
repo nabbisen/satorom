@@ -22,18 +22,21 @@ One foundation serves two needs.
 ## The state of the project
 
 The project is at its first milestone, *Foundation*. As of 2026-12-28 the
-program
+program does two things:
 
-- reads the list of public toilets that Japanese municipalities publish as
-  open data, strictly, and keeps the licence and the credit of each source;
-- derives what is known about a place from the observations of it, by rules
-  that a reader can follow, without a score;
-- serves this as a website in Japanese, Easy Japanese (やさしい日本語) and
-  English, in plain HTML that needs no script, no cookie and no service of a
-  third party;
-- runs a demonstration with invented data.
+- **It serves a demonstration** with invented data: a website in Japanese,
+  Easy Japanese (やさしい日本語) and English, in plain HTML that needs no
+  script, no cookie and no service of a third party.
+- **It checks a dataset**: it reads the list of public toilets that a
+  Japanese municipality publishes as open data, strictly, and reports what
+  an import would bring in. Nothing is stored.
 
-Not built yet: storage in a database, contributions by people, review and
+Behind both is the same code: it keeps the licence and the credit of each
+source, and it derives what is known about a place from the observations of
+it, by rules that a reader can follow, without a score.
+
+**It cannot serve a real list yet**, because it stores nothing. Also not
+built yet: storage in a database, contributions by people, review and
 moderation, referral of issues to those who can act, and what follows from
 them. The [roadmap](https://github.com/nabbisen/satorom/blob/main/ROADMAP.md)
 proposes their order. It is a proposal until the owner of the project has

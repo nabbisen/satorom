@@ -23,11 +23,14 @@ One foundation serves two needs:
   whoever can act on it, and followed up.
 
 **State of the project (2026-12-28): first milestone, in progress.** The
-program reads the public-toilet lists that Japanese municipalities publish as
-open data and serves them as an accessible website in Japanese, Easy
-Japanese (やさしい日本語) and English. Storage in a database, contributions
-by people, and referral of issues are designed or planned, not built. See
-the [roadmap](./ROADMAP.md).
+program does two things today. It **serves a demonstration** with invented
+data, as an accessible website in Japanese, Easy Japanese (やさしい日本語)
+and English. And it **checks a dataset**: it reads the list of public
+toilets that a Japanese municipality publishes as open data and reports
+what an import would bring in. It cannot serve a real list yet, because it
+stores nothing. Storage in a database, contributions by people, and
+referral of issues are designed or planned, not built. See the
+[roadmap](./ROADMAP.md).
 
 ## Why, and when
 
@@ -42,7 +45,7 @@ against each:
 
 Use it today to **try the idea** with the built-in demonstration, or to
 **check whether it can read your municipality's dataset**. It cannot run a
-public site yet.
+site with real data yet, public or not.
 
 ## Quick start
 
@@ -70,11 +73,14 @@ explains the manifest and the report.
 - **"Not known" is not "no".** An empty cell of a dataset is never read as
   "no facility".
 - **The map is not the platform.** Every page is plain HTML from the server:
-  no script, no cookie, no request to a third party. It works with a
-  keyboard and is designed for JIS X 8341-3:2016 level AA. No conformance is
-  claimed until it has been tested.
-- **Easy Japanese is a language of the site**, with a reading on every kanji,
-  not a translation that comes later.
+  no script, no cookie, no request to a third party. It is built from links
+  and form controls only, so that a keyboard is enough, and it is designed
+  for JIS X 8341-3:2016 level AA. It has not been tested in a browser by
+  the gates or with assistive technology yet, and no conformance is claimed
+  until it has been.
+- **Easy Japanese is a language of the site**, not a translation that comes
+  later. Every kanji of the site's own text has its reading; names and
+  addresses from a dataset are shown as their source wrote them.
 - **Privacy by design.** No profile of anybody's disability, ever. The public
   reads a projection that holds no data about persons.
 - **Provenance and licences.** Every record keeps its source, its licence

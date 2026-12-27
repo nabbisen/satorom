@@ -54,12 +54,12 @@ their design.
 | Unit | Delivers | Requirements |
 |---|---|---|
 | 01 | The workspace, lints, gates and build server | QR-M1, QR-S1, QR-S4 |
-| 02 | `satorom-domain`: model, rules, vocabulary, publication, the `Catalog` port | FR-104, FR-105, FR-106 |
-| 03 | `satorom-import`: manifests and the adapter for the list of public toilets | FR-101, FR-102 |
-| 04 | `satorom-web`: the pages, the three languages, the audit | FR-107 to FR-110, FR-112, QR-A1 to QR-A5, QR-P2, QR-P3, QR-S2, QR-S3 |
-| 05 | `satorom`: `demo`, `import check` | FR-103, FR-111 |
-| 06 | The book, the RFC process, the decision records | QR-M2, QR-M3 |
-| 07 | `satorom-store`: PostgreSQL, the projection, database roles; `serve`, `import apply`, `db`, `publication` | FR-113, FR-114, QR-S5 |
+| 02 | `satorom-domain`: model, rules, vocabulary, publication, the `Catalog` port | FR-104, FR-105, FR-106, FR-114 (what is published), QR-P1, QR-P5, QR-M4 |
+| 03 | `satorom-import`: manifests and the adapter for the list of public toilets | FR-101, FR-102, QR-M4 |
+| 04 | `satorom-web`: the pages, the three languages, the audit | FR-107 to FR-110, FR-112, QR-A1 to QR-A5, QR-P2, QR-P3, QR-S2, QR-S3, QR-R1, QR-R2, QR-M6 |
+| 05 | `satorom`: `demo`, `import check` | FR-103, FR-111, QR-M5 |
+| 06 | The book, the RFC process, the decision records | QR-M2, QR-M3, QR-M6 |
+| 07 | `satorom-store`: PostgreSQL, the projection, database roles; `serve`, `import apply`, `db`, `publication` | FR-113, FR-114 (the store and the refusal), QR-S5; completes FR-106 and QR-M5 |
 | 08 | Checks of rendered pages in a browser | QR-A3 |
 
 ## 5. Behaviour that people see
@@ -202,8 +202,14 @@ nothing.
 Two imports of the same source do not run at the same time: the second
 waits for the first.
 
-**An older edition, imported later**, adds its observations as history and
-changes nothing that is published.
+**An older edition, imported later**, adds its observations to the records.
+It lists nothing, and it describes only what no newer batch names: a place
+that it alone names is stored as withdrawn, and an area that it alone names
+has no published place. So no name, address or position that is published
+changes. Its statements count as all statements do: where the newest batch
+is silent about an attribute of a place, the older statement is the last
+that the source made, and is published with its date. An empty cell says
+nothing, so it takes nothing back.
 
 **The catalog in memory is the reference.** The rules above are the three
 rules of [publication](../../docs/src/design/domain-model.md#publication),
@@ -256,6 +262,8 @@ this RFC.
 By the [testing strategy](../../docs/src/design/testing-strategy.md).
 
 - Units 01 to 06: the gates `fmt`, `clippy`, `test`, `deny`, `docs`, `rules`.
+  The gate `test` includes a test of the built program as a process: alone,
+  in an empty directory with an empty environment.
 - Unit 07 adds the gate **`db`**. Its tests are marked as ignored, with the
   reason, so that the gate `test` reports them as not run and never as
   passed; the gate `db` provides a database and runs them. They include: the
@@ -290,6 +298,7 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | Whether injecting axe-core works under the policy of the pages, which allows no script | Not tried. Unit 08 tries it first and asks before choosing another way |
 | Whether `chromedriver` and the database image behave on the build server as on the developer's machine | Not tried. Each unit tries it in its first step |
 | Opening hours are not read | Deferred. A wrong reading would send somebody to a closed door |
+| A publisher who empties a cell takes nothing back: the earlier statement stands until it is stale | It follows from "an empty cell says nothing". Whether publishers mean it so has to be learned in a pilot, and taking a statement back needs a way of its own (RFC 002) |
 | No command takes a batch or a source down again | For M1 an operator makes the database again from the files that stay. A command for it is planned with operations, and RFC 002 decides what withdrawal means once people have contributed |
 | Roles belong to a database server, so two sites on one server would share the three roles | Operators are told to give each site a database server of its own |
 | Forced colours and overridden text spacing are not checked by unit 08 | Deferred to a later unit, and listed as not checked on the page about accessibility |

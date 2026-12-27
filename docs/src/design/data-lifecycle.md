@@ -98,7 +98,7 @@ person.
 | Obtained | The operator downloads a file and writes a manifest. The program fetches nothing by itself |
 | Checked | `satorom import check` reads it and reports. Nothing is stored |
 | Imported | A batch is recorded with the fingerprint of the file. Importing the same file again changes nothing |
-| Superseded | A newer edition is a new batch with new observations, and it describes the source, its areas and its places from then on. The older observations stay as history; by the rule of one voice per source, only the newest counts. An older edition that is imported later adds history and changes nothing that is published |
+| Superseded | A newer edition is a new batch with new observations, and it describes the source, its areas and its places from then on. The older observations stay as history; by the rule of one voice per source, only its newest statement about an attribute counts. Where the newer edition is silent about an attribute, the older statement stands with its date: an empty cell takes nothing back. An older edition that is imported later lists nothing and changes no description that is published; its statements count as all statements do |
 | Source withdrawn | Everything of the source leaves the projection at once. Whether its records are kept or deleted follows the reason, and is decided by the operator and recorded. *Proposed, for operations (M5).* M1 has no command for it: an operator who has to take a source down makes the database again from the files that stay |
 
 ### A place
@@ -141,12 +141,14 @@ With contributions (*Proposed, M2*):
   content, so that counts can be explained.
 - What a reviewer redacted is deleted, not hidden.
 
-### A condition and the projection (Built)
+### A condition and the projection (Built in memory; Designed for the store)
 
-A condition is derived whenever an observation of its place and attribute is
-added or removed, and the projection is replaced with the result. Whether it
-is current or stale is worked out on the day it is read. The projection can
-be rebuilt from the records at any time, and holds nothing of its own.
+Today every condition is derived once, when the catalog in memory is made
+from its batches; nothing is added while the program runs. In the store, an
+import makes the projection of every place of its source again, and
+`publication rebuild` makes all of it again from the records: the
+projection holds nothing of its own. *Designed (unit 07).* In both, whether
+a condition is current or stale is worked out on the day it is read.
 
 ### An account (Proposed, M2)
 

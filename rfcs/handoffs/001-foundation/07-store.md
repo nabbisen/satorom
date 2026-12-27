@@ -136,15 +136,22 @@ PostGIS in a container, creates a fresh database with the three roles, sets
 the address for the tests, runs them with `--ignored`, and removes the
 container. Each test below is required, and its name is its sentence.
 
+Where a test has to meet a command as an operator does, by its exit status
+and by what it writes to standard error, it starts the built program as
+`crates/satorom/tests/process.rs` does: alone, in an empty directory, with
+an environment that holds only what the test puts there.
+
 1. The migrations apply to an empty database, and a second run applies
    nothing.
 2. A migration that was applied and then changed stops the runner.
 3. A missing role stops the migration with the statements to create it.
 4. Importing a file stores its batch, places and observations; importing it
    again changes nothing.
-5. A newer edition describes its places again; an older edition, imported
-   afterwards, adds its observations to the records and changes nothing
-   that is published.
+5. A newer edition describes its places again. An older edition, imported
+   afterwards, adds its observations to the records, lists nothing and
+   changes no description that is published; a statement of the older
+   edition about an attribute on which the newer one is silent is published
+   with its date.
 6. A newer edition that no longer lists a place is refused without the
    option, and stores nothing; with the option the place is withdrawn and
    has no page; an edition that lists it again publishes it again.
@@ -156,8 +163,9 @@ container. Each test below is required, and its name is its sentence.
    tests of `MemoryCatalog` use (`catalog/tests.rs` of the domain: a later
    file, the same files in the other order, two files of one date, a place
    that is no longer listed, a place that is listed again, an older file
-   that comes later, an area that two sources name), imported in the order
-   of the history with withdrawals allowed.
+   that comes later, a newest file that is silent about an attribute, an
+   area that two sources name), imported in the order of the history with
+   withdrawals allowed.
 9. A value that was stored is read back equal, for each of the five types;
    a value of another shape is an error.
 10. **The role of the website is refused** when it selects from a table of

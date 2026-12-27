@@ -165,7 +165,7 @@ These are with the owner: see
 | Program | May |
 |---|---|
 | The gates on the build server | Read the repository. Nothing else |
-| The publication of this book | Read the repository, and write the pages of the documentation site. This right is given to that one job |
+| The publication of this book | One job builds the book and can only read the repository. A second job publishes what the first one built: it may write the pages of the documentation site and ask for the identity token that this needs, and it checks out no code |
 
 Nobody rewrites the history of `main`, and no release or tag is made without
 the owner.
