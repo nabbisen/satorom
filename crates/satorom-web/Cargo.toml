@@ -1,0 +1,36 @@
+[package]
+name = "satorom-web"
+description = "The public web interface of satorom: accessible, server-rendered pages in several languages."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+satorom-domain.workspace = true
+
+axum.workspace = true
+fluent-bundle.workspace = true
+form_urlencoded.workspace = true
+maud.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio = { workspace = true, features = ["time"] }
+tracing.workspace = true
+unic-langid.workspace = true
+
+[dev-dependencies]
+satorom-import.workspace = true
+
+fluent-syntax.workspace = true
+http-body-util.workspace = true
+scraper.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tower.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

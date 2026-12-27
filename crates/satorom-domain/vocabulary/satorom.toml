@@ -1,0 +1,76 @@
+# The attribute vocabulary of satorom.
+#
+# This file defines what can be said about a place: the kinds of place, and
+# for each kind the attributes that can be observed. It is built into the
+# program. The reference for its format is docs/src/reference/vocabulary.md.
+#
+# The vocabulary is a seed. It starts from what official open datasets
+# already describe, and it grows through review with the people whom the
+# information is for. A change here is a design change: it is reviewed like
+# one, and the version below changes with it.
+
+format = 1
+version = "0.1.0"
+
+# For how long a statement is taken as current, and how close in time two
+# differing on-site observations must be to count as a dispute. These are
+# starting values. They are calibrated in the pilot, not fixed by any rule.
+
+[recency.structural]   # built features: equipment, doors, steps
+fresh_days = 365
+dispute_window_days = 60
+
+[recency.operational]  # things that work or do not: lifts, opening hours
+fresh_days = 90
+dispute_window_days = 7
+
+[recency.temporary]    # things that come and go: construction, closures
+fresh_days = 30
+dispute_window_days = 3
+
+# ---------------------------------------------------------------------------
+# Kinds of place
+# ---------------------------------------------------------------------------
+
+[[place_kind]]
+key = "toilet"
+
+# ---------------------------------------------------------------------------
+# Attributes of a toilet
+# ---------------------------------------------------------------------------
+
+[[attribute]]
+key = "toilet.wheelchair_accessible"
+kinds = ["toilet"]
+value = "boolean"
+volatility = "structural"
+headline = true
+filter = true
+
+[[attribute]]
+key = "toilet.ostomate_facility"
+kinds = ["toilet"]
+value = "boolean"
+volatility = "structural"
+headline = true
+filter = true
+
+[[attribute]]
+key = "toilet.baby_care_facility"
+kinds = ["toilet"]
+value = "boolean"
+volatility = "structural"
+headline = true
+filter = true
+
+[[attribute]]
+key = "toilet.accessible_stall_count"
+kinds = ["toilet"]
+value = "count"
+volatility = "structural"
+
+[[attribute]]
+key = "toilet.all_gender_stall_count"
+kinds = ["toilet"]
+value = "count"
+volatility = "structural"

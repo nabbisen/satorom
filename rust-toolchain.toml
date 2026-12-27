@@ -1,0 +1,6 @@
+# The toolchain that the gates and CI run with. `rust-version` in Cargo.toml
+# names the same release: no older one is tested, so none is promised.
+[toolchain]
+channel = "1.101.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

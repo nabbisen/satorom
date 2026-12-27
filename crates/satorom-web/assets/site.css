@@ -1,0 +1,490 @@
+/*
+ * The one stylesheet of satorom.
+ *
+ * No images, no fonts to download, no scripts. The pages are one column of
+ * text that reflows at any width and any text size.
+ *
+ * Colours are named once, below, for the light and for the dark theme. A
+ * test reads these names and checks the contrast of every pair in use, so a
+ * colour is never written anywhere else in this file.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  --bg: #ffffff;
+  --surface: #f1f1f4;
+  --text: #1a1a1c;
+  --muted: #55555e;
+  --line: #6f6f78;
+  --rule: #d8d8db;
+  --link: #0031d8;
+  --link-visited: #5c10be;
+  --accent: #0031d8;
+  --on-accent: #ffffff;
+  --note: #fff4c2;
+  --stale: #8a3b00;
+  --disputed: #a31515;
+  --focus-ink: #000000;
+  --focus-glow: #ffd43d;
+
+  --font-ja: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", Meiryo,
+    "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
+  --font-latin: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17171a;
+    --surface: #26262b;
+    --text: #f2f2f5;
+    --muted: #b9b9c2;
+    --line: #9a9aa5;
+    --rule: #3d3d44;
+    --link: #9db7ff;
+    --link-visited: #cdb1ff;
+    --accent: #9db7ff;
+    --on-accent: #10101a;
+    --note: #3b3200;
+    --stale: #ffc267;
+    --disputed: #ffb3ac;
+    --focus-ink: #ffffff;
+    --focus-glow: #ffd43d;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-ja);
+  font-size: 100%;
+  line-height: 1.75;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+:lang(en) {
+  font-family: var(--font-latin);
+}
+
+:lang(ja) {
+  font-family: var(--font-ja);
+}
+
+/* Easy Japanese: room above every line for the readings of kanji. */
+.easy {
+  line-height: 2.25;
+}
+
+rt {
+  font-size: 0.6em;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+body > header,
+body > main,
+body > footer {
+  max-width: 46rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+body > main {
+  padding-block: 1rem 3rem;
+}
+
+body > footer {
+  padding-block: 1.5rem 3rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.4;
+  margin-block: 2rem 0.75rem;
+}
+
+.easy h1,
+.easy h2,
+.easy h3,
+.easy h4 {
+  line-height: 2;
+}
+
+h1 {
+  font-size: 1.75rem;
+  margin-block-start: 1rem;
+}
+
+h2 {
+  font-size: 1.375rem;
+}
+
+h3 {
+  font-size: 1.125rem;
+}
+
+h4 {
+  font-size: 1rem;
+}
+
+p,
+ul,
+ol,
+dl {
+  margin-block: 0 1rem;
+}
+
+/* Links: always underlined, so that colour is never the only sign. */
+
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 0.0625em;
+  text-underline-offset: 0.2em;
+}
+
+a:visited {
+  color: var(--link-visited);
+}
+
+a:hover {
+  text-decoration-thickness: 0.1875em;
+}
+
+/* Focus: a yellow ring inside a dark (or, on dark, a light) one. At least
+   one of the two stands out from whatever lies behind. */
+
+:focus-visible {
+  outline: 0.25rem solid var(--focus-ink);
+  outline-offset: 0.125rem;
+  box-shadow: 0 0 0 0.125rem var(--focus-glow);
+  border-radius: 0.125rem;
+}
+
+.skip {
+  position: absolute;
+  inset-block-start: -6rem;
+  inset-inline-start: 0.5rem;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+  background: var(--bg);
+}
+
+.skip:focus {
+  inset-block-start: 0.5rem;
+}
+
+/* The header */
+
+.demo {
+  margin-block: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--text);
+  border-radius: 0.25rem;
+  background: var(--note);
+}
+
+.demo p {
+  margin: 0;
+}
+
+.site {
+  margin-block: 1rem 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--muted);
+}
+
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.5rem;
+}
+
+nav [aria-current] {
+  font-weight: 700;
+  text-decoration-thickness: 0.1875em;
+}
+
+body > header nav {
+  border-top: 1px solid var(--rule);
+}
+
+body > header nav:first-of-type {
+  margin-block-start: 0.75rem;
+}
+
+body > header {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Name and value pairs */
+
+dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 15rem) 1fr;
+  gap: 0 1rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+dt {
+  font-weight: 700;
+}
+
+dd {
+  margin: 0;
+}
+
+dd > p:last-child,
+dd > ul:last-child {
+  margin-block-end: 0;
+}
+
+@media (max-width: 34rem) {
+  dl > div {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Lists without bullets: each item is a block of its own. */
+
+.plain {
+  padding: 0;
+  list-style: none;
+}
+
+.plain > li {
+  margin-block-end: 1rem;
+  padding: 0.25rem 1rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+}
+
+.plain > li > h3 {
+  margin-block: 0.5rem;
+}
+
+.plain > li > dl,
+.plain > li > p {
+  margin-block-end: 0.25rem;
+}
+
+.areas > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding-block: 0.5rem;
+}
+
+.lead {
+  font-size: 1.125rem;
+}
+
+.note {
+  color: var(--muted);
+}
+
+.value {
+  font-weight: 700;
+}
+
+/* The state of a piece of information: words in a frame. The kind of frame
+   differs as well as its colour. */
+
+.mark {
+  display: inline-block;
+  margin-inline-end: 0.5rem;
+  padding: 0 0.5rem;
+  border: 1px solid currentcolor;
+  border-radius: 0.25rem;
+  font-weight: 700;
+}
+
+.mark-current {
+  color: var(--muted);
+}
+
+.mark-stale {
+  border-style: dashed;
+  border-width: 2px;
+  color: var(--stale);
+}
+
+.mark-disputed {
+  border-style: double;
+  border-width: 4px;
+  color: var(--disputed);
+}
+
+.condition {
+  margin-block-end: 1.5rem;
+  padding: 0.25rem 1rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+}
+
+.condition > h3 {
+  margin-block: 0.5rem 0.25rem;
+}
+
+.condition > .value {
+  font-size: 1.375rem;
+}
+
+/* Forms */
+
+form {
+  margin-block-end: 1.5rem;
+  padding: 0.5rem 1rem 1rem;
+  border-radius: 0.25rem;
+  background: var(--surface);
+}
+
+label,
+legend {
+  font-weight: 700;
+}
+
+fieldset {
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+.field {
+  margin-block: 0.5rem 1rem;
+}
+
+.field label {
+  display: block;
+}
+
+select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+}
+
+.choice input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.choice label {
+  padding-block: 0.375rem;
+  font-weight: 400;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0.5rem 1.5rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 0.125em;
+  text-underline-offset: 0.2em;
+}
+
+.actions a,
+.pages a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.pages {
+  margin-block-start: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.pages p {
+  margin-block: 0.75rem 0;
+}
+
+/* Paper: the content only. */
+
+@media print {
+  .skip,
+  nav,
+  form {
+    display: none;
+  }
+
+  body > header,
+  body > main,
+  body > footer {
+    max-width: none;
+  }
+
+  a {
+    color: inherit;
+  }
+}

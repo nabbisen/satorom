@@ -1,0 +1,15 @@
+# The manifest of a demonstration dataset. The city, its toilets and their
+# positions are invented. The date is replaced when the demonstration starts.
+
+format = 1
+
+[source]
+slug = "demo-mihon-city-public-toilets"
+title = "公衆トイレ一覧（デモ用の架空データ）"
+publisher = "見本市（架空の自治体）"
+licence = "Apache-2.0"
+attribution = "見本市（架空の自治体）「公衆トイレ一覧」。satorom のデモ用に作成した架空のデータです。"
+
+[dataset]
+layout = "public-toilets"
+as_of = "2026-01-01"

@@ -1,0 +1,76 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/satorom",
+    "crates/satorom-domain",
+    "crates/satorom-import",
+    "crates/satorom-web",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "Apache-2.0"
+authors = ["nabbisen"]
+repository = "https://github.com/nabbisen/satorom"
+publish = false
+
+[workspace.dependencies]
+# Workspace crates.
+satorom-domain = { path = "crates/satorom-domain" }
+satorom-import = { path = "crates/satorom-import" }
+satorom-web = { path = "crates/satorom-web" }
+
+# Third-party crates. One place names every version.
+anyhow = "1.0.105"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "matched-path", "tokio"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+csv = "1.4.0"
+encoding_rs = "0.8.44"
+fluent-bundle = "0.16.0"
+fluent-syntax = "0.12.0"
+form_urlencoded = "1.2.3"
+http-body-util = "0.1.3"
+maud = { version = "0.28.0", features = ["axum"] }
+proptest = "1.12.0"
+scraper = "0.29.0"
+serde = { version = "1.0.230", features = ["derive"] }
+sha2 = "0.11.3"
+thiserror = "2.0.24"
+time = { version = "0.3.55", features = ["macros", "parsing", "formatting"] }
+tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net", "signal"] }
+toml = "1.2.3"
+tower = { version = "0.5.3", features = ["util"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+unic-langid = "0.9.6"
+uuid = { version = "1.30.0", features = ["v4", "v5", "serde"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+unreachable_pub = "warn"
+unused_qualifications = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Panics and shortcuts that must not reach production code.
+dbg_macro = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+unwrap_used = "warn"
+# Every relaxation of a lint states its reason.
+allow_attributes = "warn"
+allow_attributes_without_reason = "warn"
+# Pedantic lints that work against this codebase.
+module_name_repetitions = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
