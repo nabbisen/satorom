@@ -144,10 +144,20 @@ pub const LICENCES: [Licence; 5] = [
 ];
 
 impl Licence {
+    /// Codes of well-known licences that ask for sharing alike. A source
+    /// under one of them is refused with that reason, so that nobody takes
+    /// the refusal for a mistake in the manifest.
+    pub const SHARE_ALIKE: [&'static str; 3] = ["CC-BY-SA-2.1-JP", "CC-BY-SA-4.0", "ODbL-1.0"];
+
     /// The licence with this code, if the platform knows it.
     #[must_use]
     pub fn by_code(code: &str) -> Option<&'static Self> {
         LICENCES.iter().find(|licence| licence.code == code)
+    }
+
+    /// The codes of the licences that are accepted, for a message.
+    fn accepted_codes() -> String {
+        LICENCES.map(|licence| licence.code).join(", ")
     }
 }
 
@@ -243,8 +253,13 @@ impl Source {
             kind: facts.kind,
             title: line("title", facts.title, Self::MAX_NAME_CHARS)?,
             publisher: line("publisher", facts.publisher, Self::MAX_NAME_CHARS)?,
-            licence: Licence::by_code(facts.licence)
-                .ok_or_else(|| SourceError::UnknownLicence(facts.licence.to_owned()))?,
+            licence: Licence::by_code(facts.licence).ok_or_else(|| {
+                if Licence::SHARE_ALIKE.contains(&facts.licence) {
+                    SourceError::ShareAlikeLicence(facts.licence.to_owned())
+                } else {
+                    SourceError::UnknownLicence(facts.licence.to_owned())
+                }
+            })?,
             attribution: line(
                 "attribution",
                 facts.attribution,
@@ -318,8 +333,15 @@ pub enum SourceError {
         error: TextError,
     },
     /// The licence is not one that the platform knows how to honour.
-    #[error("the licence `{0}` is not known to the platform")]
+    #[error("the licence `{0}` is not known to the platform, which accepts: {accepted}", accepted = Licence::accepted_codes())]
     UnknownLicence(String),
+    /// The licence asks for sharing alike, which the platform cannot keep.
+    #[error(
+        "the licence `{0}` is not accepted yet: it asks that what is made from the data is \
+         shared under the same terms, and the platform cannot yet keep such data apart in \
+         what it publishes"
+    )]
+    ShareAlikeLicence(String),
     /// The address is not a plain web address.
     #[error("`{0}` is not a web address starting with https:// or http://")]
     Url(String),

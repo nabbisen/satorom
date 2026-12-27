@@ -317,7 +317,7 @@ async fn the_page_of_a_place_has_its_conditions_its_area_and_its_sources() {
 }
 
 #[tokio::test]
-async fn a_later_file_of_a_source_replaces_descriptions_and_adds_observations() {
+async fn a_later_file_of_a_source_speaks_for_it_from_then_on() {
     let first = batch(SLUG, 'a', three_toilets());
     let mut renamed = three_toilets();
     renamed[2] = station_renamed();
@@ -328,7 +328,8 @@ async fn a_later_file_of_a_source_replaces_descriptions_and_adds_observations() 
     assert_eq!(listed.total, 3, "the same records are the same places");
     let station = catalog.place(id("3")).await.unwrap().unwrap();
     assert_eq!(station.place.name.ja(), "駅前広場トイレ");
-    // One source has one voice: its later statement, and nothing against it.
+    // The source says what its newest file says, and nothing stands against
+    // it: what it said before is history.
     let condition = &station.place.conditions[0].condition;
     assert_eq!(condition.value, NO);
     assert_eq!(condition.supporting_sources, 1);
@@ -417,45 +418,57 @@ async fn a_place_that_is_listed_again_is_published_again() {
     assert_eq!(condition.last_confirmed_on, date!(2028 - 04 - 01));
 }
 
+/// What is published is what the newest file of each source says, and
+/// nothing else. Two sites that hold the same newest files show the same,
+/// whatever older files either of them holds.
 #[tokio::test]
-async fn an_older_file_that_is_read_in_later_describes_nothing_and_lists_nothing() {
-    let mut with_a_fourth = three_toilets();
-    with_a_fourth.push(toilet(
-        4,
-        "4",
-        "旧庁舎トイレ",
-        "キュウチョウシャトイレ",
-        &[],
-    ));
-    let older = batch(SLUG, 'a', with_a_fourth);
-    let mut renamed = three_toilets();
-    renamed[2] = station_renamed();
-    let newer = edition('b', date!(2027 - 04 - 01), renamed);
+async fn an_older_file_changes_nothing_that_is_published() {
+    // The older file names a place that the newer one does not, calls the
+    // city by another name, and states more about the east park toilet.
+    let mut older_records = three_toilets();
+    let mut closed = toilet(4, "4", "旧庁舎トイレ", "キュウチョウシャトイレ", &[]);
+    closed.area = Some(Area {
+        code: mihon_city().code,
+        name: "旧見本市".to_owned(),
+    });
+    older_records.push(closed);
+    let older = batch(SLUG, 'a', older_records);
 
-    let alone = MemoryCatalog::new(&vocabulary(), std::slice::from_ref(&newer));
-    let with_history = MemoryCatalog::new(&vocabulary(), &[newer, older]);
-
-    // The place that only the older file names stays withdrawn, and no name
-    // changes. Here the newer file speaks of everything that the older one
-    // spoke of, so nothing that is published changes at all.
-    assert_eq!(with_history.place(id("4")).await.unwrap(), None);
-    assert_eq!(answers(&with_history).await, answers(&alone).await);
-}
-
-/// An empty cell says nothing, so it takes nothing back. What a source said
-/// in an older file about something on which its newest file is silent is
-/// still the last thing that it said, and is published with its date.
-#[tokio::test]
-async fn what_the_newest_file_is_silent_about_stands_as_an_older_file_stated_it() {
-    let older = batch(SLUG, 'a', three_toilets());
-    // The newer file renames the east park toilet and no longer says whether
-    // it has facilities for ostomates.
-    let mut silent = three_toilets();
-    silent[1] = toilet(
+    let mut newer_records = three_toilets();
+    newer_records[1] = toilet(
         2,
         "2",
         "東公園 北トイレ",
         "ヒガシコウエン キタトイレ",
+        &[("toilet.wheelchair_accessible", YES)],
+    );
+    newer_records[2] = station_renamed();
+    let newer = edition('b', date!(2027 - 04 - 01), newer_records);
+
+    let alone = MemoryCatalog::new(&vocabulary(), std::slice::from_ref(&newer));
+    let expected = answers(&alone).await;
+    for batches in [
+        [older.clone(), newer.clone()],
+        [newer.clone(), older.clone()],
+    ] {
+        let with_history = MemoryCatalog::new(&vocabulary(), &batches);
+        assert_eq!(answers(&with_history).await, expected);
+    }
+}
+
+/// A source that no longer states something no longer says it. The site
+/// then shows the attribute as not known, which is never read as "no".
+#[tokio::test]
+async fn what_the_newest_file_no_longer_states_is_no_longer_published() {
+    let older = batch(SLUG, 'a', three_toilets());
+    // The newer file no longer says whether the east park toilet has
+    // facilities for ostomates.
+    let mut silent = three_toilets();
+    silent[1] = toilet(
+        2,
+        "2",
+        "東公園トイレ",
+        "ヒガシコウエントイレ",
         &[("toilet.wheelchair_accessible", YES)],
     );
     let newer = edition('b', date!(2027 - 04 - 01), silent);
@@ -466,7 +479,6 @@ async fn what_the_newest_file_is_silent_about_stands_as_an_older_file_stated_it(
     ] {
         let catalog = MemoryCatalog::new(&vocabulary(), &batches);
         let park = catalog.place(id("2")).await.unwrap().unwrap();
-        assert_eq!(park.place.name.ja(), "東公園 北トイレ");
         let stated: Vec<_> = park
             .place
             .conditions
@@ -481,10 +493,7 @@ async fn what_the_newest_file_is_silent_about_stands_as_an_older_file_stated_it(
             .collect();
         assert_eq!(
             stated,
-            [
-                ("toilet.wheelchair_accessible", YES, date!(2027 - 04 - 01)),
-                ("toilet.ostomate_facility", YES, date!(2026 - 04 - 01)),
-            ]
+            [("toilet.wheelchair_accessible", YES, date!(2027 - 04 - 01))]
         );
     }
 }

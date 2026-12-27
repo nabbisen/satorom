@@ -1,6 +1,6 @@
 [package]
 name = "satorom"
-description = "The satorom program: serves the public web interface and checks datasets before they are imported."
+description = "The satorom program. Today it serves a demonstration of the public site and checks a dataset before an import."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,6 +1,6 @@
 //! A catalog that is held in memory.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::future::ready;
 
 use time::Date;
@@ -41,32 +41,40 @@ impl MemoryCatalog {
     /// Publishes the batches and keeps the result.
     ///
     /// The batches are the history of what was read in, in the order in
-    /// which it was read in. Three rules decide what of it is published, and
-    /// a catalog over a store follows the same three:
+    /// which it was read in. One rule decides what of it is published, and
+    /// a catalog over a store follows the same rule:
     ///
-    /// - **The newest batch describes.** A batch is newer than another when
-    ///   its date is later, or when the dates are equal and it comes later
-    ///   in the list. A source, an area and a place are each described by
-    ///   the newest batch that names them.
-    /// - **The newest batch of a source lists its places.** A place that it
-    ///   does not name is withdrawn: it is not published, whatever an older
-    ///   batch says about it.
-    /// - **Every observation counts.** The observations of all batches go
-    ///   into the conditions of the places that are published.
+    /// **A source speaks through its newest batch.** A batch is newer than
+    /// another when its date is later, or when the dates are equal and it
+    /// comes later in the list. The newest batch of a source describes the
+    /// source, lists its places and makes its statements. An older batch is
+    /// history: it is kept, and nothing of it is published.
+    ///
+    /// So a place that the newest batch does not name is withdrawn, and a
+    /// statement that it does not make is no longer published, whatever an
+    /// older batch says. An area that several sources name is described by
+    /// the newest of their newest batches.
     #[must_use]
     pub fn new(vocabulary: &Vocabulary, batches: &[Batch]) -> Self {
         // Oldest first. The sort keeps batches of one date in their order.
         let mut history: Vec<&Batch> = batches.iter().collect();
         history.sort_by_key(|batch| batch.header.as_of);
 
+        // The newest batch of each source, still oldest first.
+        let mut spoken = BTreeSet::new();
+        let mut newest: Vec<&Batch> = history
+            .into_iter()
+            .rev()
+            .filter(|batch| spoken.insert(batch.header.source.id()))
+            .collect();
+        newest.reverse();
+
         let mut sources: BTreeMap<SourceId, (Source, Date)> = BTreeMap::new();
-        let mut newest: BTreeMap<SourceId, &Batch> = BTreeMap::new();
         let mut areas = BTreeMap::new();
         let mut observations: HashMap<PlaceId, Vec<Observation>> = HashMap::new();
-        for batch in history {
+        for batch in &newest {
             let source = &batch.header.source;
             sources.insert(source.id(), (source.clone(), batch.header.as_of));
-            newest.insert(source.id(), batch);
             for area in &batch.areas {
                 areas.insert(area.code.clone(), area.clone());
             }
@@ -79,7 +87,7 @@ impl MemoryCatalog {
         }
 
         let mut entries: Vec<Entry> = newest
-            .into_values()
+            .iter()
             .flat_map(|batch| &batch.places)
             .map(|place| {
                 let observed = observations.get(&place.id).map_or(&[][..], Vec::as_slice);
