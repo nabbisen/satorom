@@ -1,5 +1,5 @@
-# Every push and every pull request passes the gates of `tools/gate.py`,
-# the same gates that a contributor runs before pushing.
+# Every push to `main` and every pull request passes the gates of
+# `tools/gate.py`, the same gates that a contributor runs before pushing.
 name: CI
 
 on:
@@ -11,8 +11,10 @@ on:
 permissions:
   contents: read
 
+# A newer commit of a pull request replaces the run of the older one. On
+# `main` every pushed commit keeps its own run and gets its own verdict.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 env:

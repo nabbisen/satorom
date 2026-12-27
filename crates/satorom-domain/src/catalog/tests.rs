@@ -418,7 +418,7 @@ async fn a_place_that_is_listed_again_is_published_again() {
 }
 
 #[tokio::test]
-async fn an_older_file_that_is_read_in_later_changes_nothing_that_is_published() {
+async fn an_older_file_that_is_read_in_later_describes_nothing_and_lists_nothing() {
     let mut with_a_fourth = three_toilets();
     with_a_fourth.push(toilet(
         4,
@@ -435,10 +435,58 @@ async fn an_older_file_that_is_read_in_later_changes_nothing_that_is_published()
     let alone = MemoryCatalog::new(&vocabulary(), std::slice::from_ref(&newer));
     let with_history = MemoryCatalog::new(&vocabulary(), &[newer, older]);
 
-    // The place that only the older file names stays withdrawn, nothing is
-    // described again, and what the source said earlier is no second voice.
+    // The place that only the older file names stays withdrawn, and no name
+    // changes. Here the newer file speaks of everything that the older one
+    // spoke of, so nothing that is published changes at all.
     assert_eq!(with_history.place(id("4")).await.unwrap(), None);
     assert_eq!(answers(&with_history).await, answers(&alone).await);
+}
+
+/// An empty cell says nothing, so it takes nothing back. What a source said
+/// in an older file about something on which its newest file is silent is
+/// still the last thing that it said, and is published with its date.
+#[tokio::test]
+async fn what_the_newest_file_is_silent_about_stands_as_an_older_file_stated_it() {
+    let older = batch(SLUG, 'a', three_toilets());
+    // The newer file renames the east park toilet and no longer says whether
+    // it has facilities for ostomates.
+    let mut silent = three_toilets();
+    silent[1] = toilet(
+        2,
+        "2",
+        "東公園 北トイレ",
+        "ヒガシコウエン キタトイレ",
+        &[("toilet.wheelchair_accessible", YES)],
+    );
+    let newer = edition('b', date!(2027 - 04 - 01), silent);
+
+    for batches in [
+        [older.clone(), newer.clone()],
+        [newer.clone(), older.clone()],
+    ] {
+        let catalog = MemoryCatalog::new(&vocabulary(), &batches);
+        let park = catalog.place(id("2")).await.unwrap().unwrap();
+        assert_eq!(park.place.name.ja(), "東公園 北トイレ");
+        let stated: Vec<_> = park
+            .place
+            .conditions
+            .iter()
+            .map(|published| {
+                (
+                    published.attribute.as_str(),
+                    published.condition.value.clone(),
+                    published.condition.last_confirmed_on,
+                )
+            })
+            .collect();
+        assert_eq!(
+            stated,
+            [
+                ("toilet.wheelchair_accessible", YES, date!(2027 - 04 - 01)),
+                ("toilet.ostomate_facility", YES, date!(2026 - 04 - 01)),
+            ]
+        );
+    }
 }
 
 #[tokio::test]

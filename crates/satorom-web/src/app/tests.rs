@@ -4,6 +4,8 @@
 use std::collections::BTreeSet;
 use std::future::{Future, ready};
 use std::num::NonZeroU32;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use axum::Router;
 use axum::body::Body;
@@ -406,9 +408,9 @@ async fn a_place_in_every_state_passes_every_check_in_every_language() {
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
-/// Names and addresses come from files that somebody else wrote. Whatever
-/// they contain is shown as the text that it is, and never becomes part of
-/// the page.
+/// Names, addresses, areas and the descriptions of sources come from files
+/// that somebody else wrote. Whatever they contain is shown as the text that
+/// it is, and never becomes part of the page.
 #[tokio::test]
 async fn text_from_data_that_looks_like_markup_is_shown_as_text() {
     const HOSTILE: &str = r#"<script>alert(1)</script><img src=x onerror=alert(1)>"&'"#;
@@ -417,10 +419,25 @@ async fn text_from_data_that_looks_like_markup_is_shown_as_text() {
         PlaceName::new(HOSTILE, Some("キケン"), Some(HOSTILE)).expect("a name");
     staged.detail.place.address = Some(Address::new(HOSTILE).expect("an address"));
     staged.detail.place.whereabouts = Some(Whereabouts::new(HOSTILE).expect("a description"));
+    staged.area.name = HOSTILE.to_owned();
+    staged.detail.area = Some(staged.area.clone());
+    staged.source = Source::new(SourceFacts {
+        slug: "sample-city-public-toilets",
+        kind: SourceKind::PublicDataset,
+        title: HOSTILE,
+        publisher: HOSTILE,
+        licence: "CC-BY-4.0",
+        attribution: HOSTILE,
+        url: Some("https://example.org/opendata/toilets"),
+    })
+    .expect("a source");
+    staged.detail.sources = vec![staged.source.clone()];
     let site = site(staged, Mode::Live);
     let mut problems = Vec::new();
     for locale in Locale::ALL {
-        for page in ["places", &format!("places/{STAGED_PLACE}")] {
+        // The pages that show text from data: the areas on the first page,
+        // the list, the place, and the sources.
+        for page in ["", "places", &format!("places/{STAGED_PLACE}"), "sources"] {
             let path = format!("/{}/{page}", locale.tag());
             let reply = get(&site, &path).await;
             assert_eq!(reply.status, StatusCode::OK, "{path}");
@@ -458,6 +475,16 @@ async fn reports_that_differ_are_shown_and_not_hidden() {
     // How many sources say the same, and by which methods it was established.
     assert!(page.texts(".condition dd").contains(&"2".to_owned()));
     assert!(page.body.contains("現地で確認") && page.body.contains("公的機関が公表したデータ"));
+}
+
+#[tokio::test]
+async fn every_value_is_shown_with_the_date_of_its_last_confirmation() {
+    let site = site(staged(), Mode::Live);
+    let page = get(&site, &format!("/ja/places/{STAGED_PLACE}")).await;
+    assert_eq!(
+        page.attributes(".condition > dl time", "datetime"),
+        ["2026-12-17", "2025-01-10", "2026-12-01"]
+    );
 }
 
 #[tokio::test]
@@ -508,6 +535,12 @@ async fn a_place_says_where_its_information_comes_from() {
         ["source-sample-city-public-toilets"]
     );
     assert_eq!(sources.texts("main h2"), ["公衆トイレ一覧"]);
+    // The credit that the licence asks for is given here in full as well.
+    assert!(
+        sources
+            .texts("main section dd")
+            .contains(&"見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成".to_owned())
+    );
     let outside = sources.attributes("main a[rel~=external]", "href");
     assert_eq!(
         outside,
@@ -911,29 +944,41 @@ async fn the_demonstration_shows_fresh_data_and_old_data() {
 
 #[tokio::test]
 async fn a_demonstration_says_on_every_page_that_it_is_one() {
-    let demo = site(demo(), Mode::Demo);
+    let catalog = demo();
+    let place = every_place(&catalog).await[0];
+    let demo = site(catalog, Mode::Demo);
     let live = site(staged(), Mode::Live);
-    for path in [
-        "/ja/",
-        "/ja/places",
-        "/ja/about",
-        "/ja/sources",
-        "/ja/accessibility",
-        "/ja/none",
-    ] {
-        let page = get(&demo, path).await;
-        assert_eq!(
-            page.texts("header .demo strong"),
-            ["これはデモです"],
-            "{path}"
-        );
-        assert_eq!(
-            page.attributes("meta[name=robots]", "content"),
-            ["noindex"],
-            "{path}"
-        );
-        assert_eq!(get(&live, path).await.count("header .demo"), 0, "{path}");
+    for locale in Locale::ALL {
+        for page in [
+            "",
+            "places",
+            &format!("places/{place}"),
+            "about",
+            "sources",
+            "accessibility",
+            "none",
+        ] {
+            let path = format!("/{}/{page}", locale.tag());
+            let shown = get(&demo, &path).await;
+            let said = shown.texts("header .demo strong");
+            assert_eq!(said.len(), 1, "{path}");
+            assert_ne!(said[0], "", "{path}");
+            assert_eq!(
+                shown.attributes("meta[name=robots]", "content"),
+                ["noindex"],
+                "{path}"
+            );
+            assert_eq!(get(&live, &path).await.count("header .demo"), 0, "{path}");
+        }
     }
+    assert_eq!(
+        get(&demo, "/ja/").await.texts("header .demo strong"),
+        ["これはデモです"]
+    );
+    assert_eq!(
+        get(&demo, "/en/").await.texts("header .demo strong"),
+        ["This is a demonstration"]
+    );
     // The real site may be found by search engines; its failures may not.
     assert_eq!(get(&live, "/ja/").await.count("meta[name=robots]"), 0);
     assert_eq!(get(&live, "/ja/none").await.count("meta[name=robots]"), 1);
@@ -1117,6 +1162,71 @@ impl Catalog for Broken {
     fn sources(&self) -> impl Future<Output = Result<Vec<SourceListing>, CatalogError>> + Send {
         ready(away())
     }
+}
+
+/// A catalog that is away until it is told to answer again.
+#[derive(Debug, Clone)]
+struct Flaky {
+    inner: Staged,
+    away: Arc<AtomicBool>,
+}
+
+impl Flaky {
+    fn is_away(&self) -> bool {
+        self.away.load(Ordering::SeqCst)
+    }
+}
+
+impl Catalog for Flaky {
+    async fn areas(&self) -> Result<Vec<AreaCount>, CatalogError> {
+        if self.is_away() {
+            return away();
+        }
+        self.inner.areas().await
+    }
+
+    async fn places(&self, query: &PlaceQuery) -> Result<PlacePage, CatalogError> {
+        if self.is_away() {
+            return away();
+        }
+        self.inner.places(query).await
+    }
+
+    async fn place(&self, id: PlaceId) -> Result<Option<PlaceDetail>, CatalogError> {
+        if self.is_away() {
+            return away();
+        }
+        self.inner.place(id).await
+    }
+
+    async fn sources(&self) -> Result<Vec<SourceListing>, CatalogError> {
+        if self.is_away() {
+            return away();
+        }
+        self.inner.sources().await
+    }
+}
+
+/// Nothing remembers a failure: the next request asks the catalog again.
+#[tokio::test]
+async fn the_site_serves_again_as_soon_as_the_catalog_answers_again() {
+    let away = Arc::new(AtomicBool::new(true));
+    let flaky = Flaky {
+        inner: staged(),
+        away: Arc::clone(&away),
+    };
+    let site = site(flaky, Mode::Live);
+    let unavailable = StatusCode::SERVICE_UNAVAILABLE;
+    assert_eq!(get(&site, "/ja/places").await.status, unavailable);
+    assert_eq!(get(&site, "/readyz").await.status, unavailable);
+
+    away.store(false, Ordering::SeqCst);
+    assert_eq!(get(&site, "/ja/places").await.status, StatusCode::OK);
+    let ready = get(&site, "/readyz").await;
+    assert_eq!(
+        (ready.status, ready.body.as_str()),
+        (StatusCode::OK, "ready\n")
+    );
 }
 
 #[tokio::test]

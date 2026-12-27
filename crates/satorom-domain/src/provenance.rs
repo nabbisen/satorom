@@ -112,8 +112,10 @@ pub struct Licence {
 /// The licences that the platform knows how to honour.
 ///
 /// A source under any other terms cannot be imported until its terms have
-/// been read and the licence added here.
-pub const LICENCES: [Licence; 6] = [
+/// been read and the licence added here. A licence that asks for sharing
+/// alike, such as the Open Database License, is not among them: the platform
+/// cannot yet keep such data apart in what it publishes.
+pub const LICENCES: [Licence; 5] = [
     Licence {
         code: "Apache-2.0",
         name: "Apache License 2.0",
@@ -138,11 +140,6 @@ pub const LICENCES: [Licence; 6] = [
         code: "PDL-1.0",
         name: "Public Data License (Version 1.0)",
         url: "https://www.digital.go.jp/resources/open_data/public_data_license_v1.0",
-    },
-    Licence {
-        code: "ODbL-1.0",
-        name: "Open Database License 1.0",
-        url: "https://opendatacommons.org/licenses/odbl/1-0/",
     },
 ];
 

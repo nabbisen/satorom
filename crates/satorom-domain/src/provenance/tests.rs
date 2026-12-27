@@ -82,6 +82,20 @@ fn a_source_under_unknown_terms_is_refused() {
     );
 }
 
+/// Data that must be shared alike cannot be kept apart in what the platform
+/// publishes yet, so its licence is refused like an unknown one.
+#[test]
+fn a_source_under_a_licence_that_asks_for_sharing_alike_is_not_accepted_yet() {
+    assert_eq!(Licence::by_code("ODbL-1.0"), None);
+    assert_eq!(
+        Source::new(SourceFacts {
+            licence: "ODbL-1.0",
+            ..facts()
+        }),
+        Err(SourceError::UnknownLicence("ODbL-1.0".to_owned()))
+    );
+}
+
 #[test]
 fn a_source_needs_a_title_a_publisher_and_a_credit() {
     assert_eq!(

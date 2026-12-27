@@ -11,8 +11,8 @@ cooled down. At the end the script reports how long the command took and how
 hot the CPU got.
 
 When other work keeps the machine busy for a long time, a small command can
-still run beside it: `--jobs 4 --beside` uses a few cores only and does not
-wait for the other work to end. The temperature is watched all the same.
+still run beside it: `--beside` uses an eighth of the cores only and does
+not wait for the other work to end. The temperature is watched all the same.
 
 Nothing here is needed on a build server. `tools/gate.py` uses this script
 only on a developer's machine.
@@ -123,8 +123,8 @@ def main() -> int:
     parser.add_argument(
         "--jobs",
         type=int,
-        default=half_the_cores(),
-        help="the number of build jobs and test threads (default: half of the cores)",
+        help="the number of build jobs and test threads "
+        "(default: half of the cores, or an eighth of them with --beside)",
     )
     parser.add_argument(
         "--beside",
@@ -133,10 +133,14 @@ def main() -> int:
     )
     parser.add_argument("command", nargs=argparse.REMAINDER, help="the command, after `--`")
     arguments = parser.parse_args()
+    # Beside other work a command gets a quarter of what it may use alone.
+    most = max(1, half_the_cores() // 4) if arguments.beside else half_the_cores()
+    if arguments.jobs is None:
+        arguments.jobs = most
     if arguments.jobs < 1 or arguments.jobs > half_the_cores():
         parser.error(f"--jobs must be between 1 and {half_the_cores()}, half of the cores")
-    if arguments.beside and arguments.jobs > max(1, half_the_cores() // 4):
-        parser.error(f"--beside allows at most {max(1, half_the_cores() // 4)} jobs")
+    if arguments.jobs > most:
+        parser.error(f"--beside allows at most {most} jobs")
     command = arguments.command[1:] if arguments.command[:1] == ["--"] else arguments.command
     if not command:
         parser.error("no command given")

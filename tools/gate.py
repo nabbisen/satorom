@@ -51,7 +51,7 @@ def run(command: list[str], *, heavy: bool, beside: bool, env: dict[str, str] | 
     if heavy and not ON_BUILD_SERVER:
         guard = [sys.executable, str(ROOT / "tools" / "heavy.py")]
         if beside:
-            guard += ["--jobs", "4", "--beside", "--give-up-after", "600"]
+            guard += ["--beside", "--give-up-after", "600"]
         command = [*guard, "--", *command]
     print(f"  $ {' '.join(command)}", flush=True)
     return subprocess.run(command, cwd=ROOT, env={**os.environ, **(env or {})}, check=False).returncode == 0
@@ -165,7 +165,13 @@ def gate_rules(beside: bool) -> bool:
                 problems.append(f"{name}: a module is `name.rs` beside `name/`, not `mod.rs`")
             if re.search(r"^\s*mod\s+tests\s*\{", text, re.MULTILINE):
                 problems.append(f"{name}: tests live in `tests.rs` beside the module, not inline")
-            if re.search(r"^\s*#\[(?:tokio::)?test\b", text, re.MULTILINE) and path.name != "tests.rs":
+            # A test of a built program is in the folder `tests` of its crate.
+            of_a_program = re.fullmatch(r"crates/[^/]+/tests/.+\.rs", name) is not None
+            if (
+                re.search(r"^\s*#\[(?:tokio::)?test\b", text, re.MULTILINE)
+                and path.name != "tests.rs"
+                and not of_a_program
+            ):
                 problems.append(f"{name}: a test outside a `tests.rs` file")
 
     problems += rfc_problems()
