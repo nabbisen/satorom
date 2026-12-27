@@ -41,8 +41,9 @@ None.
 
 ## Planned
 
-Not written yet. They follow the roadmap, which the owner has not approved,
-so this list is a proposal as well.
+Not written yet. They follow the roadmap, which the owner approved on
+2026-12-28: M2 and M3 are planned work, and M4 to M7 are the direction, so
+the last four rows may change.
 
 | RFC | Milestone |
 |---|---|
@@ -63,7 +64,8 @@ An RFC gets its number when it is written, the next that is free.
   acceptance criteria, boundaries, release.
 - **Who accepts.** The architect writes an RFC and the owner accepts it, by
   approving the roadmap item that it serves or the RFC itself. RFC 001 was
-  accepted by the architect under the brief that started the project.
+  accepted by the architect under the brief that started the project, and
+  the owner approved its milestone afterwards.
 - **Handoffs.** An accepted RFC is cut into units in
   `handoffs/NNN-slug/`: a `README.md` that holds for every unit, and one
   file for each unit in the form of [templates/unit.md](./templates/unit.md).

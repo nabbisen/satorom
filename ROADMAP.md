@@ -1,10 +1,18 @@
 # Roadmap
 
-**State: Proposed.** A roadmap of this project needs the agreement of its
-owner and its architect. This one is not agreed yet: it is the architect's
-second proposal, of 2026-12-28, revised after the owner's first reading.
-Work on milestone M1 goes on under the brief that started the project.
-Everything after M1 waits for the owner's approval.
+**State: Approved by the owner on 2026-12-28**, as the architect
+recommended:
+
+- **M1 to M3 are planned work.** Each is built when its RFC is accepted.
+- **M4 to M7 are the direction.** Their order and their purpose are agreed.
+  What each contains is defined again, by the owner and the architect
+  together, when M2 has shown what people need. Until then their sections
+  below are the best description that we have, and no more.
+
+This is the architect's second proposal: the owner read the first and asked
+for milestones in more detail, without dates, with a phase for the
+environments of use, the interface and accessibility, and with the work of
+deployment and installation.
 
 The roadmap gives an **order** and, for each milestone, **what has to be
 true before it starts and before it ends**. It gives no dates. A milestone
@@ -227,8 +235,9 @@ test site, by invitation.
 **Leaves out.** Photographs. Comments, discussion and messages between
 people. Public profiles, points and rankings.
 
-**Before it starts.** M2 and M3 are done. The owner has decided the first
-scope and the licence of contributions. **Before anybody outside the
+**Before it starts.** M2 and M3 are done, and M4 to M7 are defined again.
+The first scope and the licence of contributions are decided (they were, on
+2026-12-28). **Before anybody outside the
 project uses an account**: an operator is named, a lawyer has answered the
 open questions of law, and a privacy impact assessment has been reviewed.
 
@@ -345,8 +354,8 @@ Four things are not units of code, and they decide more than code does.
 
 ## Not placed yet
 
-Work that the project will probably need and that has no milestone in this
-proposal. Each is the owner's to place, or to leave out.
+Work that the project will probably need and that has no milestone yet.
+Each is the owner's to place, or to leave out.
 
 | Candidate | Where it would fit |
 |---|---|
@@ -367,16 +376,20 @@ coverage of the whole country. See the non-goals of the
 
 | Needed before | Decision |
 |---|---|
-| Planning beyond M1 | This roadmap; the name and the tagline |
+| The first conversation with a partner | A working wording of the name and the tagline in Japanese |
 | M1 is released | The risks that are left at release 0.1.0 |
 | M2 can end | The co-design group, and how its work is paid |
 | M3 ends | Documents in Japanese for operators; whether the project runs a demonstration site, and where |
-| The design of M4 is accepted | The first scope and the direction of the pilot; the licence of contributions; accounts for people under 16; photographs |
+| M4 starts | What M4 to M7 contain, defined again after M2 |
+| The design of M4 is accepted | Accounts for people under 16; photographs |
 | Anybody outside the project uses an account | Who operates a site; a legal review and a privacy impact assessment as a gate |
 | Contributions to the code from outside | A code of conduct; how the project says that AI models build it |
 | M7 starts | The pilot area, with its municipality; a contact that does not need the web; where the site is hosted |
 
-Their state is kept in the book:
+Decided on 2026-12-28, beside this roadmap: the name and the tagline in
+English, the direction of the first pilot, and the licence under which
+people contribute. What was decided, and the state of what is open, is kept
+in the book:
 [Open questions and decisions](./docs/src/project/open-questions.md).
 
 ## How this file changes

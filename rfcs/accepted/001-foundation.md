@@ -6,8 +6,9 @@
 
 **Who accepted it.** The architect, on 2026-12-28, under the brief that
 started the project, which asked for a foundation to be established and for
-implementation to begin. The roadmap that names M1 is a proposal until the
-owner approves it; if the owner changes it, this RFC is revised first.
+implementation to begin. The owner approved the roadmap that names M1 on
+2026-12-28, with M1 as planned work, and gave units 07 and 08 to the
+development team.
 A handoff exists: [handoffs/001-foundation](../handoffs/001-foundation/README.md).
 
 ## 1. Problem and motivation
@@ -305,7 +306,7 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | No command takes a batch or a source down again | For M1 an operator makes the database again from the files that stay. A command for it is planned with operations, and the RFC of contributions decides what withdrawal means once people have contributed |
 | Roles belong to a database server, so two sites on one server would share the three roles | Operators are told to give each site a database server of its own |
 | Forced colours and overridden text spacing are not checked by unit 08 | Deferred to a later unit, and listed as not checked on the page about accessibility |
-| The roadmap is not approved | M1 depends on no open decision. Later milestones do |
+| The roadmap was approved after this RFC was accepted | The owner approved it on 2026-12-28 with M1 as it stands here. Nothing in this RFC had to change |
 
 ## 14. Acceptance criteria
 

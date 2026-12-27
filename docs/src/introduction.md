@@ -39,8 +39,7 @@ it, by rules that a reader can follow, without a score.
 built yet: storage in a database, contributions by people, review and
 moderation, referral of issues to those who can act, and what follows from
 them. The [roadmap](https://github.com/nabbisen/satorom/blob/main/ROADMAP.md)
-proposes their order. It is a proposal until the owner of the project has
-approved it.
+gives their order, which the owner of the project approved on 2026-12-28.
 
 No conformance to an accessibility standard is claimed. The site is designed
 for JIS X 8341-3:2016 level AA, and it has not been tested by people who use
@@ -75,7 +74,7 @@ which is which with four words:
 |---|---|
 | **Built** | In the repository, and verified by tests or checks that are named |
 | **Designed** | Decided and written down. Not built |
-| **Proposed** | A proposal of the architect that waits for the owner |
+| **Proposed** | A proposal of the architect. It waits for an RFC, or for a decision of the owner |
 | **Open** | Nobody has decided |
 
 The words in this book are used as the [glossary](reference/glossary.md)

@@ -213,6 +213,7 @@ an environment that holds only what the test puts there.
 2. The gates `fmt`, `clippy`, `test`, `deny`, `docs` and `rules` pass.
 3. A real dataset has been imported with `import apply` and served with
    `serve`, and the commands and their output are in the evidence. The
+   architect gives you the file and its manifest when you ask for them. The
    dataset is not committed.
 4. The documentation above is written.
 

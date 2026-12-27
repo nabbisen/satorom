@@ -1,10 +1,10 @@
 # Implementation plan and schedule
 
-**State: Proposed on 2026-12-28**, in its second form, revised after the
-owner's first reading. A roadmap of this project needs the agreement of its
-owner and its architect. This plan is not agreed yet: it is the architect's
-proposal. Work on milestone M1 goes on under the brief that started the
-project, and everything after M1 waits for the owner's approval.
+**State: Approved by the owner on 2026-12-28**, with the roadmap, as the
+architect recommended: milestones M1 to M3 are planned work, and M4 to M7
+are the direction. What M4 to M7 contain is defined again, by the owner and
+the architect together, when M2 has shown what people need. This is the
+second form of the plan, revised after the owner's first reading.
 
 **The schedule is an order with conditions, not a calendar.** It says what
 comes before what, what a milestone needs before it starts, and what has to
@@ -170,7 +170,7 @@ engineering. If they begin late, the engineering waits finished.
 | Nothing | M1 is completed | Units 07 and 08 depend on no open decision |
 | The co-design group | M2 can end | Principle 1 of the charter |
 | Nothing from outside | M3 | It concerns open data only |
-| The first scope, and the licence of contributions | The RFC of M4 is accepted | They shape the data model of contributions |
+| The first scope, and the licence of contributions: decided on 2026-12-28 | The RFC of M4 is accepted | They shape the data model of contributions |
 | An operator, a lawyer's answers, an impact assessment | Anybody outside the project uses a site with accounts | [Privacy](../design/privacy.md) |
 | A pilot area and its partners | M7 | Operations and legal texts are written for a real site |
 
@@ -178,17 +178,20 @@ engineering. If they begin late, the engineering waits finished.
 
 | Needed before | Decision of the owner | Otherwise |
 |---|---|---|
-| Planning beyond M1 | This plan and the roadmap; the name and the tagline | Nothing after M1 is planned work |
+| The first conversation with a partner | A working wording of the name and the tagline in Japanese | Partners meet a wording that changes afterwards |
 | M1 is released | The risks that are left at release 0.1.0 | M1 is built and not released |
 | M2 can end | The co-design group, and how its work is paid | The interface is designed without the people it is for |
 | M3 ends | Documents in Japanese for operators; whether the project runs a demonstration site, and where | The guide exists in English only |
-| The design of M4 is accepted | The first scope and the direction of the pilot; the licence of contributions; accounts for people under 16; photographs | The RFC of M4 cannot be accepted |
+| M4 starts | What M4 to M7 contain, defined again after M2 | M4 is designed from a description that M2 may have overtaken |
+| The design of M4 is accepted | Accounts for people under 16; photographs | The RFC of M4 cannot be accepted |
 | Anybody outside the project uses an account | Who operates; a legal review and a privacy impact assessment as a gate | The closed test of M4 cannot begin |
 | Contributions to the code from outside | A code of conduct; how the project says that AI models build it | Outside contributors meet no stated rules |
 | M7 starts | The pilot area, with its municipality; a contact that does not need the web; where the site is hosted | M7 is written for no real site |
 
-The requests, with options and a recommendation for each, are with the
-owner. Their state is on the page
+Decided on 2026-12-28: this plan and the roadmap, the name and the tagline
+in English, the direction of the first pilot, and the licence of
+contributions. The other requests, with options and a recommendation for
+each, are with the owner. What was decided and what is open is on the page
 [Open questions and decisions](open-questions.md).
 
 ## Releases

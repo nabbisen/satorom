@@ -4,6 +4,12 @@ The companion of [RFC 001](../../accepted/001-foundation.md): how its design
 is built and verified, unit by unit. The RFC decides; this handoff carries
 out. Where the two disagree, the RFC is right and this handoff has a defect.
 
+**This handoff is the assignment.** Whoever builds a unit works from three
+things as they stand on `main`: the RFC, this page, and the file of the
+unit. What a builder needs and does not find there is a question to the
+architect, and an answer that changes how a unit is built is written here
+or into the RFC, not kept in a note beside the work.
+
 ## The units
 
 | Unit | Title | Built by | State | Review |
@@ -14,8 +20,8 @@ out. Where the two disagree, the RFC is right and this handoff has a defect.
 | 04 | `satorom-web` | Architect | On `main` | Not reviewed by a second person. Looked at once in a browser |
 | 05 | `satorom` (the program) | Architect | On `main` | Not reviewed by a second person |
 | 06 | The book, the RFC process, the decision records | Architect | On `main` | Not reviewed by a second person |
-| [07](./07-store.md) | `satorom-store`: PostgreSQL, the projection, database roles | Development team | Handed over | |
-| [08](./08-rendered-pages.md) | Checks of rendered pages in a browser | Development team | Handed over | |
+| [07](./07-store.md) | `satorom-store`: PostgreSQL, the projection, database roles | Development team | Handed over by the owner on 2026-12-28. Not started | |
+| [08](./08-rendered-pages.md) | Checks of rendered pages in a browser | Development team | Handed over by the owner on 2026-12-28. Not started | |
 
 Units 01 to 06 have no file of their own: they were built together as the
 foundation, and the book, the change log and the code describe them. The
@@ -23,7 +29,8 @@ honest state of their review is in the table: **the architect built them and
 nobody else has reviewed them.** A reader who finds a defect in them finds
 it for the first time, and a question about them is welcome.
 
-Order: 07, then 08. Unit 08 does not depend on 07.
+Order: 07, then 08, one at a time. Unit 08 does not depend on 07. A unit
+starts when the owner says so, from the newest commit of `main`.
 
 ## What holds for every unit
 
@@ -56,6 +63,48 @@ Order: 07, then 08. Unit 08 does not depend on 07.
 9. **Heavy runs** go through the guard, one at a time. See the page for
    contributors.
 
+## How the work reaches `main`
+
+Everybody in the team shares one branch, `main`: the owner schedules the
+work so that no two workers change the repository at the same time. The
+owner confirmed this for units 07 and 08 on 2026-12-28. It is looked at
+again when somebody runs a site from this repository.
+
+1. **Commit in steps that each leave `main` working.** Every commit that is
+   pushed passes the gates.
+2. **Run every gate before you push**, on the commit that you push:
+   `python3 tools/gate.py`, and the gate of your unit.
+3. **Whoever pushes watches the build server** until the runs of that
+   commit have ended. A red `main` is that person's only work until it is
+   green again: correct it, or revert the commit.
+4. **Review follows integration.** A unit that is on `main` is not approved
+   until its review says so, and the table above says which it is. Nothing
+   is released from `main` before every unit of the milestone is approved.
+5. **A branch where it earns its place**: when a change cannot be made in
+   steps that each leave `main` working, or when the work may be thrown
+   away. Say so in the review request.
+6. **History is never rewritten, and a push is never forced.**
+7. **A commit says what changed and why**, in sentences, in English.
+
+## Not part of any unit
+
+Not done by whoever builds a unit, whichever document seems to ask for it:
+creating a tag or a release; publishing a crate; changing a setting of the
+repository or of the build server's host; deleting a branch on the host;
+using a service outside the project that the owner has not authorized.
+
+Authorized by the owner, on 2026-12-28:
+
+- the build server, which starts by itself with each push;
+- for the gate `db` of unit 07, a container image of PostgreSQL with
+  PostGIS, pinned by its digest;
+- for the gate `e2e` of unit 08, axe-core from the public package registry,
+  in one named version, checked by its SHA-256.
+
+Nothing about the project or its people is sent to any service. The real
+dataset for the trial of unit 07 comes from the architect: do not fetch
+one yourself.
+
 ## When to stop and ask
 
 Stop that part of the work, write the question to the architect, and go on
@@ -74,9 +123,19 @@ with what does not depend on the answer, when:
 Do not answer such a question by deciding. Where the design cannot be built
 as written, the design changes first, and the architect changes it.
 
-## Reviews
+## Questions and reviews
 
-A review ends with one of six outcomes: approved; conditionally approved;
-corrections required; design revision required; requirements clarification
-required; decision of the owner required. The outcome of each round is
-written into the table above by the architect, with the date and the commit.
+Questions to the architect, review requests and reviews are files that the
+team exchanges among its members. They are working papers and are not
+committed. What lasts of them enters the repository through the architect:
+an answer that changes how a unit is built goes into the unit or the RFC,
+and the outcome of each review into the table above.
+
+A review request has the form of
+[the template](../../templates/review-request.md) and is not edited after
+it is handed over: a further round is a new request. A review has the form
+of [its template](../../templates/review.md) and ends with one of six
+outcomes: approved; conditionally approved; corrections required; design
+revision required; requirements clarification required; decision of the
+owner required. The outcome of each round is written into the table above
+by the architect, with the date and the commit.

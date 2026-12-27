@@ -14,7 +14,23 @@ except the roadmap: the owner asked for milestones that are defined in
 more detail and without estimated dates, for a phase in which the devices
 of users, the interface and accessibility are considered with care, and for
 the work of deployment and easy installation. The second proposal of the
-roadmap answers this, and waits for the owner.
+roadmap answered this.
+
+### Decided by the owner on 2026-12-28
+
+Each as the architect recommended. The numbers are those of the list
+below, from which these have left.
+
+| # | Decision |
+|---|---|
+| 1 | **The roadmap.** The second proposal is approved: M1 to M3 are planned work. M4 to M7 are the direction, and what they contain is defined again, by the owner and the architect together, when M2 has shown what people need |
+| 2 | **The name and the tagline, in English.** "Accessibility information for our towns, made together, and made to lead somewhere. A participatory platform for accessibility and inclusive town co-creation in Japan." The project does not call itself a map, and it says "town", not "urban". The Japanese wording is still open, below |
+| 3 | **The direction of the first pilot.** One district of a municipality that has, or is preparing, a basic concept or a master plan under the Barrier-Free Act: a station and the ways to the public facilities around it, with the office in charge and one or more organisations of people with disabilities. If no municipality has committed when M6 ends: a partner that is not a municipality. Kinds of place come in this order: public toilets; public facilities and stations; shops and restaurants whose owners take part; ways and pavements only as issues, never as a network for routes. The project does not choose which disabilities come first. It chooses which kinds of information come first, with the co-design group, and the pilot covers one or more needs beyond wheelchair access from its first day |
+| 5 | **The licence of contributions.** CC0 1.0 for what a person observes: the structured statements and their short notes. It is said in plain words where a person contributes, in Easy Japanese as well. Imported data keeps its own licence, and open data that the platform offers names the licence of each record. Whether the waiver works as intended in Japan, and how the terms must be shown, are questions for the legal review (7). Photographs are not covered (11) |
+| | **Who builds.** The development team builds units 07 and 08 of RFC 001, on the trunk that the team shares. For the gates of the two units, two downloads are authorized, each pinned: a container image of PostgreSQL with PostGIS, and axe-core |
+
+The municipality of the pilot is not decided: it is agreed with that
+municipality, before M7 starts.
 
 ## Assumed
 
@@ -40,11 +56,8 @@ recommendation for each; none is settled.
 
 | # | Decision | Needed before |
 |---|---|---|
-| 1 | The roadmap: seven milestones in an order, each with its conditions, as proposed in `ROADMAP.md` | further milestones are planned |
-| 2 | The name and the tagline of the project, in English and Japanese | the first public announcement |
-| 3 | The first pilot: which area, which kinds of place, which disabilities are covered first | the design of contributions |
+| 2 | The name and the tagline in Japanese: a working wording by the owner for the first conversations, which the co-design group (6) confirms or changes before anything public carries it | the first conversation with a partner |
 | 4 | Who operates a public site and is responsible for personal data | any personal data is collected |
-| 5 | The licence under which people contribute observations | the first contribution |
 | 6 | A group of people with disabilities and of organisations who co-design, and how their work is paid | M2 can end: its sessions need the group |
 | 7 | A legal review and a privacy impact assessment as a condition of going live | any personal data is collected |
 | 8 | A way to reach the project that is not a code-hosting site: for feedback on accessibility and for people who do not use the web | a public site |

@@ -24,12 +24,15 @@ this sense everywhere:
 |---|---|
 | **Built** | In the repository, and verified by the tests or checks that are named |
 | **Designed** | Decided and written down, in an RFC or a decision record. Not built |
-| **Proposed** | The architect's proposal. It waits for the owner's approval of the roadmap or for an RFC |
+| **Proposed** | The architect's proposal. It waits for the RFC of its milestone, or for a decision of the owner |
 | **Open** | Nobody has decided. See [Open questions and decisions](open-questions.md) |
 
 The milestones M1 to M7 are those of the roadmap and of the
-[implementation plan](implementation-plan.md). Until the owner has approved
-them, everything after M1 is *Proposed*. The groups FR-6xx and FR-7xx are
+[implementation plan](implementation-plan.md), which the owner approved on
+2026-12-28: M1 to M3 as planned work, M4 to M7 as the direction. A
+requirement after M1 stays *Proposed* until the RFC of its milestone
+settles it, and those of M4 to M7 may change when these milestones are
+defined again. The groups FR-6xx and FR-7xx are
 younger than FR-2xx to FR-5xx and stand before them, because their
 milestones come first.
 
