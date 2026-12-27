@@ -1,0 +1,73 @@
+# RFCs
+
+An RFC is the design of a piece of work, written and accepted **before** the
+work is built. This project is design-first: a milestone has an RFC, and no
+unit of work exists without one.
+
+The rules for where an RFC lives and how it changes state are
+[RFC 000](./done/000-rfc-lifecycle-policy.md). In short:
+
+| Folder | State | Meaning |
+|---|---|---|
+| `draft/` | Draft | Being written. Not used until several people write at once |
+| `proposed/` | Proposed | Open for review. Nobody builds it yet |
+| `accepted/` | Accepted | The design is settled. It may be built |
+| `done/` | Implemented | Built and released. Kept as the record |
+| `archive/` | Withdrawn or Superseded | Not pursued, or replaced. Kept as the record |
+
+The folder is the state. The line `**Status.**` at the top of an RFC says
+the same, and a gate checks that the two agree. An RFC is never deleted and
+never renumbered.
+
+## Accepted
+
+| | RFC | Milestone | Handoff |
+|---|---|---|---|
+| 001 | [Foundation](./accepted/001-foundation.md) | M1 | [handoffs/001-foundation](./handoffs/001-foundation/README.md) |
+
+## Implemented
+
+| | RFC | Since |
+|---|---|---|
+| 000 | [RFC lifecycle policy](./done/000-rfc-lifecycle-policy.md) | 2026-12-28, with the foundation |
+
+## Proposed
+
+None.
+
+## Archive
+
+None.
+
+## Planned
+
+Not written yet. They follow the roadmap, which the owner has not approved,
+so this list is a proposal as well.
+
+| | RFC | Milestone |
+|---|---|---|
+| 002 | Contributions: accounts, observations by people, review, withdrawal | M2 |
+| 003 | Issues: referral, answers, organisations | M3 |
+
+## How this project uses RFCs
+
+- **What an RFC contains.** The form is [templates/rfc.md](./templates/rfc.md):
+  problem, goals, non-goals, scope, behaviour, design, data and lifecycle,
+  compatibility, security, operations, testing, alternatives, risks,
+  acceptance criteria, boundaries, release.
+- **Who accepts.** The architect writes an RFC and the owner accepts it, by
+  approving the roadmap item that it serves or the RFC itself. RFC 001 was
+  accepted by the architect under the brief that started the project.
+- **Handoffs.** An accepted RFC is cut into units in
+  `handoffs/NNN-slug/`: a `README.md` that holds for every unit, and one
+  file for each unit in the form of [templates/unit.md](./templates/unit.md).
+  A handoff has no state of its own: it follows its RFC.
+- **Reviews.** A unit is handed in with a review request
+  ([templates/review-request.md](./templates/review-request.md)) and answered
+  with a review ([templates/review.md](./templates/review.md)). What lasts
+  of a review is written into the `README.md` of the handoff.
+- **When the design is wrong.** The RFC is changed first, by the architect,
+  in a commit that says why. Then the handoff, then the code. A handoff
+  never overrides its RFC.
+- **Decision records** in the book hold single decisions of design. An RFC
+  names the records that it relies on.
