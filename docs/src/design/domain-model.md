@@ -1,0 +1,153 @@
+# Domain model
+
+The model has three ideas, and the trust that people can place in the
+platform depends on keeping them apart.
+
+| | Is | Changes |
+|---|---|---|
+| **Place** | A thing in the town: a toilet, later an entrance, a lift, a crossing | Rarely. Its description comes from a source. |
+| **Observation** | The event of somebody stating something about a place, as of a date and by a method | Never. A later observation is a new event. |
+| **Condition** | What the observations of one attribute of one place say when they are read together | Whenever an observation is added. It is derived, not stored as a fact. |
+
+A place page shows conditions. It never shows a single merged "truth", and it
+never shows a score.
+
+## Places
+
+A place has an identifier, a kind from the [vocabulary](../reference/vocabulary.md),
+a name (in Japanese, with its reading and an English form where the source
+gives them), and where the source gives them an area, an address, a
+description of where to find it, and a position.
+
+An identifier is a UUID without a timestamp. For a place from a dataset it is
+derived from the key of the source and the identifier of the record in it, so
+importing the same file twice gives the same places.
+
+Today every place belongs to one source. Recognising that two sources
+describe the same place is not built, and it will be a reviewed step, not an
+automatic merge.
+
+## Observations
+
+An observation holds: the place; the values it states, by attribute; the date
+it speaks of and whether that is the date of observing or of publishing; the
+method; and where it comes from.
+
+| Method | Meaning | Counts as |
+|---|---|---|
+| `official_dataset` | A public body published it | a declaration |
+| `owner_statement` | The owner or operator of the place stated it | a declaration |
+| `on_site` | Somebody was there and saw it | a sighting |
+| `steward_check` | A steward of the platform checked it on site | a sighting |
+
+Only the first is in use: the other three arrive with contributions. The
+difference between a *declaration* and a *sighting* matters to the rules
+below: what somebody saw leads over what somebody declared.
+
+Each attribute has a type: yes or no, a count, a quantity with a unit, one
+choice or several choices from a list. An attribute never has a free-text
+value, because free text cannot be compared, translated or kept free of
+personal data.
+
+## Conditions
+
+A condition names one leading value and says what stands against it. The
+rules, in the order in which they apply:
+
+1. **One voice per source.** Of all that one independent source has said,
+   only the latest counts. A source that repeats itself does not confirm
+   itself.
+2. **What is live.** The newest statement sets a reference date. A statement
+   is *live* while it is no older than that date minus the number of fresh
+   days of the attribute. Older statements are history.
+3. **Seeing leads.** The leading statement is the latest live sighting. Only
+   when nobody has been there does the latest live declaration lead.
+4. **Differences are current or earlier.** A differing statement is *current*
+   when it is close enough in time to the leading one that both cannot be
+   explained by a change of the place, or when it is a declaration made after
+   the leading sighting, which may announce a change that nobody has confirmed
+   yet. Otherwise it is *earlier*: the place may have changed in between.
+5. **Disputed means that a current difference exists.** Nothing else does.
+
+A condition therefore has: the leading value; whether it is **agreed** or
+**disputed**; the date of its last confirmation; the date until which it
+counts as fresh; the number of independent sources that say the same; the
+methods; and the differing statements with their standing.
+
+Whether a condition is **current** or **stale** depends on the day on which
+it is read: it is stale after its fresh date. A stale condition is still
+shown, with a mark and the advice to check before going.
+
+How long a statement stays fresh, and how close in time two differing
+sightings must be to count as a dispute, depends on how fast the thing
+changes:
+
+| Volatility | Examples | Fresh for | Dispute window |
+|---|---|---|---|
+| structural | equipment, doors, steps | 365 days | 60 days |
+| operational | a lift in service, opening hours | 90 days | 7 days |
+| temporary | construction, a closure | 30 days | 3 days |
+
+These numbers are starting values in the vocabulary file. A pilot has to
+calibrate them.
+
+With the data of today, a dispute cannot occur: each place has one source,
+and one source has one voice. The rules and the pages for disputes are built
+and tested with constructed data, so that the first contribution finds them
+ready.
+
+## What is not known
+
+An attribute of the vocabulary that no observation of a place speaks of is
+listed on the page of the place as "not known yet". An empty cell in a
+dataset is read in the same way. The platform never fills a gap with "no".
+
+## Sources and licences
+
+Every observation and every description of a place carries its source: who
+published it, under which licence, and the credit line that the licence asks
+for. Licences are never merged, and a record keeps the licence it came with.
+The credit is shown wherever the data is shown. See
+[Data sources and licences](../reference/data-sources.md).
+
+## Areas
+
+An area is a local government, identified by its national code
+(全国地方公共団体コード). The code is kept as five digits; datasets that
+write six, with the check digit, are read after the digit has been checked.
+
+An area is where a place lies. It is not a tenant of the platform: one site
+covers several areas, and nothing in the model belongs to a municipality as
+a customer. See [ADR 0007](../adr/0007-jurisdiction-is-not-tenancy.md).
+
+## Publication
+
+`publish` is the one function that decides what the public may see of a
+place. It returns the description of the place with its sources, and for each
+attribute the condition. It does not return who observed, or the keys by
+which independent sources are told apart: those will identify contributors
+once people can contribute.
+
+A source publishes its dataset again and again. What is published of such a
+history of files follows three rules, which the catalog in memory implements
+and a catalog over a store has to follow:
+
+1. **The newest file describes.** A file is newer than another when the date
+   as of which its source spoke is later, or when the dates are equal and it
+   was read in later. A source, an area and a place are each described by
+   the newest file that names them.
+2. **The newest file of a source lists its places.** A place that it does
+   not name is withdrawn: it is not published, whatever an older file says.
+   When a later file names it again, it is published again.
+3. **Every observation counts.** The observations of all files go into the
+   conditions of the places that are published. By the rule of one voice for
+   each source, what a source said earlier is history and not a second
+   voice.
+
+The order in which files are read in therefore changes nothing, except
+between two files of the same date.
+
+## Time
+
+Dates are calendar dates in Japan. "Today" is the date in Japan Standard
+Time, whatever the clock of the server says.

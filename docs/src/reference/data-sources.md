@@ -1,0 +1,113 @@
+# Data sources and licences
+
+satorom starts with what public bodies already publish. This page says which
+data the program reads, how it reads it, and what the terms of the publishers
+ask of an operator.
+
+## The list of public toilets
+
+The first layout that the program reads is the list of public toilets
+(公衆トイレ一覧) of the standard open dataset for local governments
+(自治体標準オープンデータセット), which the Digital Agency of Japan defines,
+and the layout of its predecessor, the recommended dataset
+(推奨データセット), which many municipalities still publish.
+
+In a manifest it is `layout = "public-toilets"`.
+
+**How a file is read**
+
+- The encoding is UTF-8, with or without a byte order mark, or Shift_JIS
+  (CP932). Anything else is refused.
+- Columns are found by their Japanese headers. Their order does not matter,
+  and columns that the platform does not use are passed over.
+- `有` means yes and `無` means no. **An empty cell means that the publisher
+  said nothing.** It is never read as "no".
+- A count is a whole number in ASCII digits.
+- A position needs both a latitude and a longitude, in degrees, in Japan.
+- A record with a cell that cannot be read in this way is set aside whole,
+  with its reason. So is a record without a name, and a record whose
+  identifier an earlier record has used.
+
+**Columns that are used**
+
+| Header | Becomes |
+|---|---|
+| `ID`, or `NO` in the older layout | The identifier of the record, from which the identifier of the place is derived |
+| `名称`, `名称_カナ`, `名称_英語` | The name, its reading, its English form |
+| `全国地方公共団体コード` or `都道府県コード又は市区町村コード`, `地方公共団体名` | The publishing body |
+| `所在地_全国地方公共団体コード`, `所在地_市区町村` or `市区町村名` | The area in which the place lies |
+| `所在地_連結表記` or `住所`; else `所在地_都道府県`, `所在地_市区町村`, `所在地_町字`, `所在地_番地以下` | The address |
+| `建物名等(方書)` or `方書`; `設置位置` | The building, and where in it the toilet is |
+| `緯度`, `経度` | The position |
+| `車椅子使用者用トイレ有無` | `toilet.wheelchair_accessible` |
+| `オストメイト設置トイレ有無` | `toilet.ostomate_facility` |
+| `乳幼児用設備設置トイレ有無` | `toilet.baby_care_facility` |
+| `バリアフリートイレ数` or `多機能トイレ数` | `toilet.accessible_stall_count` |
+| `男女共用トイレ総数` | `toilet.all_gender_stall_count` |
+
+Not read yet: opening hours, the numbers of other stalls, and the notes.
+Opening hours are written in many ways, and a wrong reading would send
+somebody to a closed door.
+
+**Tried with real files.** On 2026-12-27 the adapter read the lists that
+three municipalities of Tokyo publish, with `satorom import check`. The files
+were not kept in the repository.
+
+| Publisher | Encoding | Places | Set aside |
+|---|---|---|---|
+| 荒川区 | Shift_JIS | 82 | 0 |
+| 調布市 | UTF-8 | 35 | 0 |
+| 江東区 | UTF-8 | 191 | 0 |
+
+Three files are not the country. Files of other municipalities are known to
+leave cells empty where they mean "no", to repeat identifiers and to lack
+positions. The adapter sets such records aside or shows "no information";
+it does not guess.
+
+## Licences
+
+A source is accepted only under a licence that the platform knows, because
+each licence asks for something and the platform has to do it.
+
+| Code | Licence | What it asks of an operator |
+|---|---|---|
+| `CC-BY-4.0` | Creative Commons Attribution 4.0 International | Credit the publisher; say if the data was changed |
+| `CC-BY-2.1-JP` | Creative Commons Attribution 2.1 Japan | Credit the publisher |
+| `CC0-1.0` | Creative Commons Zero 1.0 | Nothing. The platform credits the source all the same |
+| `PDL-1.0` | Public Data License 1.0 (公共データ利用規約 第1.0版) | Credit the source; say if the data was edited |
+| `ODbL-1.0` | Open Database License 1.0 | Credit; a database derived from it must be shared under the same licence |
+| `Apache-2.0` | Apache License 2.0 | Used by the invented data of the demonstration |
+
+This table is a reading aid. The text of the licence and the terms on the
+publisher's site decide, and the operator who imports a file is responsible
+for the credit line in its manifest.
+
+**How the platform keeps the terms**
+
+- The licence and the credit stay with every record. Licences are never
+  merged into one.
+- The credit is shown on the page of every place that uses the source, and
+  on the page of all sources.
+- Data under a licence that requires sharing alike, such as ODbL, cannot be
+  mixed into a dataset that is published under other terms. Until exports
+  exist that keep such sources apart, **do not import OpenStreetMap data**.
+
+## Sources that are being looked at
+
+Not read by the program. Listed so that nobody has to find them again.
+
+| Source | Holds | Note |
+|---|---|---|
+| The Walking Space Network data of the Ministry of Land, Infrastructure, Transport and Tourism (歩行空間ネットワークデータ, ほこナビ) | Widths, slopes and steps of pedestrian routes, and facilities | Published under PDL 1.0. Covers few areas |
+| National Land Numerical Information, administrative areas (国土数値情報 N03) | The boundaries of municipalities | For showing an area and for assigning a position to one |
+| The address base registry (アドレス・ベース・レジストリ) | Addresses and their positions | For positions of records that have an address only |
+| The maps of the Geospatial Information Authority (地理院タイル) | Background maps | May be displayed with credit. The site links to GSI Maps and embeds nothing |
+| OpenStreetMap, Wheelmap | Wheelchair accessibility of places | ODbL: see above |
+
+## Publishing data that satorom can read
+
+If you publish for a municipality: use the standard layout as it is defined,
+keep the identifier of a record stable from one edition to the next, write
+`無` where you mean "no", give both coordinates, and state the licence and
+the date of the last update beside the file. Those five things decide how
+much of your work reaches the people who need it.

@@ -1,0 +1,169 @@
+# Threat model
+
+What could go wrong, on purpose or by mistake, and what answers it. This
+page is reviewed at every release and whenever a boundary of trust changes.
+To report a vulnerability, see `SECURITY.md` in the repository.
+
+## Scope and method
+
+**Scope.** Three parts, each marked: the program as it is today (*Built*);
+the database of unit 07 (*Designed*); contributions by people (*Proposed*),
+listed so that their design answers them before it is accepted.
+
+**Method.**
+
+1. Draw how data flows, and where it crosses from one level of trust to
+   another.
+2. For each crossing, ask the six questions of STRIDE: can somebody
+   **s**poof an identity, **t**amper with data, **r**epudiate an act, cause
+   **i**nformation to be disclosed, **d**eny service, or **e**levate their
+   rights?
+3. Ask the questions of privacy as well: can data be **linked**, a person be
+   **identified**, something be **disclosed** that was not meant to be?
+   The page [Data lifecycle and correlation](data-lifecycle.md) holds that
+   analysis; this page lists its threats.
+4. Ask how a person with honest access could **misuse** the platform.
+5. Rate each threat, name its controls and their state, and say what is left.
+
+**Rating.** *Impact*: **high** means harm to a person, or a loss of trust
+that is hard to repair, such as a leak of personal data or wrong information
+shown as current; **medium** means a site that cannot serve, or wrong
+information that is marked as such; **low** means a nuisance. *Likelihood*
+is high, medium or low by judgement. The risk that is left after the
+controls is given in the last column.
+
+## What is to be protected
+
+| Asset | Why it matters |
+|---|---|
+| The correctness of what is published | People decide whether to go out on it |
+| The origin of every statement | Trust rests on knowing who said what and when |
+| The availability of the site | It is used at the moment of need |
+| Personal data | None is held today. With contributions it becomes the most sensitive asset |
+| The source code, the build and the releases | Operators run what the project publishes |
+
+## Who might do harm
+
+| Actor | Wants or does |
+|---|---|
+| An anonymous sender of requests | Curiosity, automated scanning, defacement, taking a site down |
+| A publisher of data, by mistake | A file that is malformed, huge, or wrong |
+| An operator, by mistake | A wrong manifest, a wrong date, a wrong setting |
+| A compromised dependency or build tool | Running code in the build or in the program |
+| *Later:* a dishonest contributor | False statements, for a cause, for a business, or for fun |
+| *Later:* somebody who looks for a person | Who contributed, where they were, what disability they have |
+| *Later:* a person with authority on a site | Looking at or changing what they should not |
+
+## Flows and boundaries
+
+```text
+            B1                  B2                   B3
+ browser ───────▶ proxy ───────────▶ website ───────────▶ database
+                                                              ▲
+            B6                  B4                            │ B3
+ publisher ─────▶ file ───────▶ operator's commands ──────────┘
+                                 (adapter)
+
+            B5
+ developer ─────▶ repository ──▶ build server ──▶ program, documentation site
+```
+
+| | Boundary | What crosses it |
+|---|---|---|
+| B1 | The internet to the site | Requests: an address, a query, headers |
+| B2 | The proxy to the program | The same, on the machine |
+| B3 | A program to the database | Queries and their results |
+| B4 | The operator to the program | Commands, manifests, settings, passwords |
+| B5 | A developer to what operators run | Source code, dependencies, the build |
+| B6 | A publisher to the operator | A data file |
+
+Whatever arrives across a boundary is not trusted.
+
+## Threats to the program of today (Built)
+
+| | At | Kind | Threat | Controls | Left |
+|---|---|---|---|---|---|
+| T-01 | B1, B6 | Tampering | Markup or script inside a name or an address of a dataset is run in a visitor's browser | Every value is escaped by the templates; no value of data becomes markup; the policy of the pages allows no script and no inline style. A test sends hostile text through every page | Low |
+| T-02 | B1 | Spoofing | A hostile site shows a page of the platform inside a frame to trick a visitor | Framing is forbidden twice over, and the pages tell the browser to keep them apart from other origins | Low |
+| T-03 | B1 | Disclosure | Somebody learns which places a visitor looked at | No request to a third party; no referring address; the log of the program holds no address, path or query. A test reads the log | Medium: the log of a proxy, and the network on the way, see addresses. TLS and retention are the operator's |
+| T-04 | B1 | Denial | Requests that cost much, or very many requests | A limit of 15 seconds; lists in pages of twenty; no search in text; no body is read; values are parsed strictly | **Medium: the program has no limit of rate.** A proxy has to give it |
+| T-05 | B1 | Tampering | A crafted query or address reaches code that trusts it | The query is parsed into typed values or refused; unknown filters are ignored; identifiers have one accepted form | Low |
+| T-06 | B1 | Disclosure | An error page tells about the inside | Pages for errors say nothing of the cause; the cause goes to the log | Low |
+| T-07 | B1 | Disclosure | Finding places that are not published | Identifiers are derived from public names and can be worked out by anybody. A place that is not published answers exactly like one that does not exist | Low |
+| T-08 | B1 | Tampering | A value of a request ends up in a header of the response | The only headers that depend on a request are the two redirects, at `/` and at a language without its slash, and each names one of three fixed languages | Low |
+| T-09 | B2 | Spoofing | Reaching the program around the proxy | It listens on the machine itself by default | Low, while the operator keeps the default |
+| T-10 | B6 | Denial, tampering | A file that is huge, malformed or in an unexpected encoding | 64 MiB at most, checked before reading; strict decoding; strict reading; a record that cannot be read is set aside, a file that cannot be read is refused | Low |
+| T-11 | B6 | Spoofing | A file that is not what the publisher published | The fingerprint of the file is recorded and shown. Publishers do not sign their files, so the program cannot check the origin | **Medium.** The operator downloads from the publisher over HTTPS and looks at the report before importing |
+| T-12 | B4 | Tampering | A manifest with a wrong licence, credit or date | An unknown licence and a date in the future are refused; the report shows what will be credited | **Medium: a date that is wrong but plausible makes old information look current.** The documentation defines the date; nothing can check it |
+| T-13 | B4 | Tampering | A wrong clock on the server | "Today" is the date in Japan, from the clock of the machine | Low. Keeping the clock right is the operator's |
+| T-14 | all | Elevation | A flaw of memory safety | `unsafe` is forbidden in the workspace | Low. Dependencies contain `unsafe`; they are widely used and watched for advisories |
+| T-15 | B5 | Tampering | A dependency with a known vulnerability, or one that turns hostile | Only the public registry; the lock file is committed; advisories and licences are a gate | **Medium.** A hostile release is found only after somebody reports it. Code of dependencies runs during the build |
+| T-16 | B5 | Tampering | A build action is replaced under its tag | Actions are pinned to commits; the token of the gates can only read; the build holds no secret | Low |
+| T-17 | B5 | Elevation | A pull request changes the gates or the workflow to let itself pass | A pull request from outside runs without secrets and with a token that can only read; the architect reviews changes of the gates | Low |
+| T-18 | B5 | Disclosure | A private path, a name of a machine or a secret is committed to the public repository | A gate looks for private paths; no secret exists yet | Low |
+
+## Threats to the store (Designed: unit 07)
+
+Unit 07 is accepted only when the controls of T-30 to T-37 exist and are
+tested. T-38 belongs to operations.
+
+| | At | Kind | Threat | Controls | Left |
+|---|---|---|---|---|---|
+| T-30 | B3 | Tampering | A value of a request changes a query | Queries have parameters only; no statement is built from a value | Low |
+| T-31 | B3 | Disclosure | The website reads a record | Its role has no right on the records; the program checks this at start and refuses to run otherwise | Low |
+| T-32 | B4 | Disclosure | A password of the database is seen | Given through the environment, never on the command line, never logged | Low to medium, by how the operator keeps the file of settings |
+| T-33 | B3 | Tampering | An observation is changed or deleted | The role that writes has no right to update or delete one | Low. The owner of the database could; that role is used for migrations only |
+| T-34 | B3 | Tampering | A migration that was applied is changed afterwards | Checksums of applied migrations are compared at each run | Low |
+| T-35 | B3 | Tampering | The projection differs from the records | It is written in the transaction of the import, only by the publication step; it can be rebuilt; the two catalogs are tested against each other | Low |
+| T-36 | B3 | Repudiation | Nobody knows who imported what | Every batch records its source, fingerprint and time | Low |
+| T-37 | B4 | Tampering | Somebody with the role that writes inserts false batches | The role is used at the machine only. A batch can be traced by its source, fingerprint and time. Taking a batch or a source down with one command is *Proposed, for operations* | Medium, by how the machine is protected |
+| T-38 | — | Disclosure | A backup is taken | Backups are encrypted and kept apart. *Proposed, for operations* | Open until M5 |
+
+## Threats when people contribute (Proposed)
+
+RFC 002 has to answer each of these. None has a control that is built.
+
+| | Kind | Threat | Direction of the answer |
+|---|---|---|---|
+| T-40 | Spoofing | An account is taken over | No passwords: a link by e-mail or a passkey; a passkey for accounts with authority; limits of rate |
+| T-41 | Spoofing | A hostile site makes a signed-in browser submit something | A change is never made by a request that only reads; cookies are limited to the site; every form carries a token |
+| T-42 | Misuse | False statements: vandalism, a business against a rival, an owner who embellishes | The method is always shown, so that a statement of an owner is never read as a sighting; differing reports are shown; review of new contributors; reports of problems |
+| T-43 | Misuse | Many accounts of one person fake a confirmation | One voice for each independent source; what counts as independent is the hard question, and it needs a design |
+| T-44 | Misuse | Insults, or personal data about others, in text | Values are never free text; any text is reviewed before it is public |
+| T-45 | Linking | A contributor is recognised through places, dates and contexts | [Data lifecycle and correlation](data-lifecycle.md); [ADR 0005](../adr/0005-location-privacy.md); [ADR 0006](../adr/0006-context-not-profile.md) |
+| T-46 | Elevation | A steward or an administrator misuses their rights | Capabilities with a scope and an end; nobody reviews their own; every act on record; see [Roles and permissions](roles-and-permissions.md) |
+| T-47 | Disclosure | Data of accounts leaks | Hold as little as a way to sign in; a written procedure for a leak |
+| T-48 | Disclosure | Signing in reveals whether an address has an account | The same answer whether or not it has |
+| T-49 | Misuse | The sign-in mail is used to flood somebody's mailbox | Limits for each address and each sender |
+| T-50 | Tampering | A downloaded table runs a formula when opened in a spreadsheet | Cells that begin like a formula are made harmless on export (M4) |
+| T-51 | Tampering | A file that somebody uploads | Photographs are not accepted. If they are, they get a threat model of their own |
+| T-52 | Safety | Somebody is sent into danger by wrong or old information | Marks for old and disputed information; the advice to check; the emergency numbers where they matter |
+
+## What the model relies on
+
+These are assumed, not enforced by the program. If one fails, the ratings
+above are too low.
+
+1. A proxy with TLS stands in front of a public site and limits the rate of
+   requests.
+2. The machine is kept up to date, and only the operator can sign in to it.
+3. The operator is honest and careful with manifests.
+4. Publishers' sites deliver the files that the publishers intend.
+
+## Risks that are left
+
+For the owner to accept or to have reduced, at the release of M1:
+
+| Risk | From | Could be reduced by |
+|---|---|---|
+| No limit of rate in the program | T-04 | A limit inside the program, when accounts arrive |
+| The origin of a file cannot be checked | T-11 | Publishers who sign or publish checksums; nothing the project can do alone |
+| A wrong date in a manifest | T-12 | A second person who checks an import; a warning when a newer edition is older than the last |
+| Hostile code in a dependency | T-15 | Fewer dependencies; review of updates; builds that can be reproduced |
+| No review by anybody outside the project | all | A review before the pilot (planned for M5) |
+
+## Record of reviews
+
+| Date | By | What |
+|---|---|---|
+| 2026-12-27 | The architect | First version, with the foundation. Tests added for T-01 (hostile text in data) and T-03 (the content of the log) |

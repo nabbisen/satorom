@@ -1,0 +1,13 @@
+[book]
+title = "satorom"
+description = "A participatory platform for accessible and inclusive towns"
+authors = ["nabbisen"]
+language = "en"
+src = "src"
+
+[build]
+build-dir = "book"
+
+[output.html]
+git-repository-url = "https://github.com/nabbisen/satorom"
+site-url = "/satorom/"
