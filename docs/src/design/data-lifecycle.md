@@ -17,8 +17,8 @@ site collects personal data.
 | **A. Public reference** | Made to be public | The vocabulary, the names of licences, the messages of the interface | Yes |
 | **B. Public source data** | Published by somebody else, under terms | Datasets of municipalities; manifests | Yes, in memory |
 | **C. Published projection** | Derived from B and, later, from D, by the publication step | Published places, conditions, counts | Yes, in memory |
-| **D. Contributions** | What people state about places | An observation from a visit; its context; a report of a barrier | No (M2) |
-| **E. Personal data** | About a person who can be identified | A way to sign in; which contributions are whose; what a helper entered for whom; text under review | No (M2) |
+| **D. Contributions** | What people state about places | An observation from a visit; its context; a report of a barrier | No (M4) |
+| **E. Personal data** | About a person who can be identified | A way to sign in; which contributions are whose; what a helper entered for whom; text under review | No (M4) |
 | **F. Special care-required** | Information that a person has a disability, and the like | | **Never as a profile.** See below |
 | **G. Operational** | Produced by running a site | Logs, metrics, records set aside, the audit trail | A log without personal data |
 | **H. Secrets** | Whoever has them can act as the system | The password of a database role; later, the credentials for sending mail | No |
@@ -50,7 +50,7 @@ which joins the design prevents.
 These link *things*, never people. Nothing in classes A to C is about a
 person.
 
-### Keys that are never public (Designed for M2)
+### Keys that are never public (Designed for M4)
 
 | Key | Links | Kept from the public by |
 |---|---|---|
@@ -69,16 +69,16 @@ person.
 | Infer a person's disability from the contexts of their observations | A context is shown with the observation, never as a list by person; where few people contribute, a context is published only when enough observations share it (*Proposed*) |
 | Match a published observation with a post on a social network | The platform cannot prevent it. It publishes a date and not a time, and tells contributors before they submit |
 | Match the log of the program with contributions | The log holds no address and no path. The join would need the log of the proxy |
-| Find a person in statistics about few people | Counts below a threshold are not published (*Proposed*, M4) |
+| Find a person in statistics about few people | Counts below a threshold are not published (*Proposed*, M6) |
 | Join what a helper entered with the person helped | Only the fact that a helper entered it is recorded. The other person is not named |
 
 ### Joins that the platform makes, by review
 
 - **Two sources, one place.** Recognising that two sources describe the same
   place links their statements. It is done by a reviewer, as a link that
-  keeps both places, and can be undone. *Proposed (M3).*
+  keeps both places, and can be undone. *Proposed (M5).*
 - **Observations into an issue.** A reviewer gathers observations about one
-  barrier. The issue names the place, never the contributors. *Proposed (M3).*
+  barrier. The issue names the place, never the contributors. *Proposed (M5).*
 
 ## Lifecycles
 
@@ -98,8 +98,8 @@ person.
 | Obtained | The operator downloads a file and writes a manifest. The program fetches nothing by itself |
 | Checked | `satorom import check` reads it and reports. Nothing is stored |
 | Imported | A batch is recorded with the fingerprint of the file. Importing the same file again changes nothing |
-| Superseded | A newer edition is a new batch with new observations, and it describes the source, its areas and its places from then on. The older observations stay as history; by the rule of one voice per source, only its newest statement about an attribute counts. Where the newer edition is silent about an attribute, the older statement stands with its date: an empty cell takes nothing back. An older edition that is imported later lists nothing and changes no description that is published; its statements count as all statements do |
-| Source withdrawn | Everything of the source leaves the projection at once. Whether its records are kept or deleted follows the reason, and is decided by the operator and recorded. *Proposed, for operations (M5).* M1 has no command for it: an operator who has to take a source down makes the database again from the files that stay |
+| Superseded | A newer edition is a new batch with new observations. From then on the source speaks through it alone: it describes the source and its places, lists them, and makes the statements. The older batch and its observations stay on record as history, and nothing of them is published. A statement that the newer edition no longer makes is therefore no longer published, and the attribute is shown as not known. An older edition that is imported later changes nothing that is published |
+| Source withdrawn | Everything of the source leaves the projection at once. Whether its records are kept or deleted follows the reason, and is decided by the operator and recorded. *Proposed, for operations (M3).* M1 has no command for it: an operator who has to take a source down makes the database again from the files that stay |
 
 ### A place
 
@@ -112,12 +112,13 @@ person.
 A place is never deleted because a file no longer lists it: the file may be
 wrong. It is withdrawn from the public pages, since nobody should be sent to
 a toilet that the town no longer lists, and the record is kept. Because a
-file that was cut off would withdraw places just as a true one does, an
-import that would withdraw any is refused until the operator has seen how
-many and allows it. *Withdrawal from what is published is Built in memory,
-see `catalog/tests.rs`; the record that is kept, and the refusal, are
-Designed (unit 07).* When people have contributed observations of a place, withdrawal
-will show the reason instead of hiding the place. *Proposed (M2).*
+file that was cut off would withdraw places just as a true one does, and a
+file that lost a column would take statements away just as a true one does,
+an import that would take either away is refused until the operator has
+seen how many and allows it. *What is published is Built in memory, see
+`catalog/tests.rs`; the record that is kept, and the refusal, are Designed
+(unit 07).* When people have contributed observations of a place, withdrawal
+will show the reason instead of hiding the place. *Proposed (M4).*
 
 ### An observation
 
@@ -125,7 +126,7 @@ Today (*Built*): recorded, and from then on unchanged. It is *live* while it
 is recent enough for its kind of attribute, and *past* afterwards; this is
 not a state that is stored, but a result of the rules on the day of reading.
 
-With contributions (*Proposed, M2*):
+With contributions (*Proposed, M4*):
 
 ```text
  submitted ──▶ under review ──▶ accepted ──▶ published ──▶ (live ─▶ past)
@@ -150,7 +151,7 @@ import makes the projection of every place of its source again, and
 projection holds nothing of its own. *Designed (unit 07).* In both, whether
 a condition is current or stale is worked out on the day it is read.
 
-### An account (Proposed, M2)
+### An account (Proposed, M4)
 
 ```text
  created ──▶ active ──▶ deletion asked ──▶ deleted
@@ -164,7 +165,7 @@ either withdrawn, or kept without any link to a person. This choice, and
 what open data that was already downloaded means for it, is explained before
 the first contribution.
 
-### An issue (Proposed, M3)
+### An issue (Proposed, M5)
 
 ```text
  received ──▶ checked ──▶ referred ──▶ answered ──▶ followed up ──▶ closed
@@ -211,7 +212,7 @@ and why contributors are told before they contribute.
 |---|---|---|
 | Files of datasets, at the operator | Class B | Nothing needed. They are public |
 | Backups | Everything | Encryption; kept apart from the site; the same rights as the database |
-| Downloads of open data (M4) | Class C only | Nothing needed. They are made from the projection |
+| Downloads of open data (M6) | Class C only | Nothing needed. They are made from the projection |
 | Logs | Class G | Short retention; no personal data in the log of the program |
 | The repository | Code, documentation, invented data | Public. No real dataset and no personal data is ever committed |
 

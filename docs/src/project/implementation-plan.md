@@ -1,96 +1,81 @@
 # Implementation plan and schedule
 
-**State: Proposed on 2026-12-28.** A roadmap of this project needs the
-agreement of its owner and its architect. This plan is not agreed yet: it
-is the architect's proposal. Work on milestone M1 goes on under the brief
-that started the project, and everything after M1 waits for the owner's
-approval.
+**State: Proposed on 2026-12-28**, in its second form, revised after the
+owner's first reading. A roadmap of this project needs the agreement of its
+owner and its architect. This plan is not agreed yet: it is the architect's
+proposal. Work on milestone M1 goes on under the brief that started the
+project, and everything after M1 waits for the owner's approval.
 
-`ROADMAP.md` in the repository is the short form of this page and says where
-the project stands today.
+**The schedule is an order with conditions, not a calendar.** It says what
+comes before what, what a milestone needs before it starts, and what has to
+be true before it ends. It estimates no dates.
+
+[`ROADMAP.md`](https://github.com/nabbisen/satorom/blob/main/ROADMAP.md) in
+the repository defines the milestones: what each is for, what it contains
+and leaves out, and when it is done. This page is the plan behind it: the
+work, the dependencies, the decisions and the risks.
 
 ## In brief
 
-- **Three phases, five milestones.** Each milestone ends with a release.
-- **Four tracks side by side**: engineering; partners and governance; law
-  and privacy; evidence of accessibility.
+- **Seven milestones, then a pilot.** Each milestone ends with a release.
+- **Two milestones were added to the first proposal.** *Experience* settles
+  the devices, the interface and the proof of accessibility before
+  contributions are designed. *Operate* makes a site easy to install and to
+  run before anybody is invited to one.
+- **Four tracks run beside the code**: partners, operator and law, evidence
+  of accessibility, languages.
 - **The critical path is not code.** It runs through decisions and through
-  partners: an operator, a lawyer, a group of people who co-design, and a
-  municipality. These take months and can start now.
+  partners: a group of people who co-design, an operator, a lawyer, and a
+  municipality.
+
+## The milestones
+
+| | Milestone | Ends with | Requirements |
+|---|---|---|---|
+| M1 | **Foundation** | Open data of a real municipality, stored and served as accessible pages in three languages | FR-101 to FR-114 |
+| M2 | **Experience** | The environments of use, the patterns and words of the interface, and the plan of accessibility, each tried with the people concerned | FR-601 to FR-606 |
+| M3 | **Operate** | A site that somebody who is not a developer can install, run, update and restore | FR-501, FR-701 to FR-707 |
+| M4 | **Contribute** | Contributions by people, with review, withdrawal and deletion, on a closed test site | FR-201 to FR-208 |
+| M5 | **Respond** | Issues that are referred, answered and followed up | FR-301 to FR-305 |
+| M6 | **Understand** | Overviews by area, downloads of open data, material on paper | FR-401 to FR-404 |
+| M7 | **Pilot readiness** | Legal texts, the handling of people's data and of abuse, reviews from outside | FR-502, FR-503 |
+| | *Pilot* | A public pilot in one area with its partners | |
+
+```text
+ M1 ──┬──▶ M2 Experience ──┐
+      │                    ├──▶ M4 ──▶ M5 ──▶ M6 ──▶ M7 ──▶ Pilot
+      └──▶ M3 Operate ─────┘
+```
+
+The requirements are on the page [Requirements](requirements.md).
 
 ## What the plan assumes
 
-If one of these is wrong, the dates are wrong.
+If one of these is wrong, the plan is looked at again.
 
 1. The architect designs and reviews. One development team builds one unit
-   at a time. A unit takes one to two weeks from its start to its approval,
-   review rounds included.
-2. The owner answers a request for a decision within about a week.
-3. Arranging a group of co-designers and a pilot area takes months, not
-   weeks.
+   at a time.
+2. M2 and M3 can be worked on side by side, because M2 is mostly the
+   architect's work with people and M3 is mostly the team's engineering.
+3. Arranging a group of co-designers and a pilot area takes long, and
+   cannot be made faster by the project.
 4. A municipality plans by fiscal years that begin in April and prepares its
-   budget in the autumn before. A pilot that needs a municipality to take
-   part in a fiscal year has to be agreed in the autumn before it. *To be
-   confirmed with the first partner.*
+   budget in the autumn before. A pilot that needs a municipality follows
+   that calendar, not ours. *To be confirmed with the first partner.*
 5. A legal review needs a lawyer whom the operator engages, so it needs an
    operator first.
-6. A date is a target for planning and not a promise. Where a date and the
-   quality plan conflict, scope is cut or the date moves, and the owner
-   decides which. Quality does not move.
+6. Where the conditions of a milestone and the wish to finish it conflict,
+   scope is cut by a decision of the owner. Quality does not move.
 
-## Phases and milestones
+## The work of each milestone
 
-| Phase | Milestone | What exists at its end | Release | Target |
-|---|---|---|---|---|
-| 1 Read | **M1 Foundation** | Open data of a real municipality, stored in a database and served as accessible pages in three languages | 0.1.0 | mid-February 2027 |
-| 2 Take part | **M2 Contribute** | People contribute observations; review, withdrawal and deletion work. A closed test site, by invitation | 0.2.0 | end of May 2027 |
-| | **M3 Respond** | Issues are referred and answered; organisations and owners of places take part | 0.3.0 | end of August 2027 |
-| 3 Sustain | **M4 Understand** | Evidence for planning: overviews by area, downloads of open data, printed material | 0.4.0 | end of October 2027 |
-| | **M5 Pilot readiness** | A site can be run for the public: operations, legal texts, a review of accessibility by experts and users, a review of security | 0.5.0 | end of January 2028 |
-| | *Pilot* | A public pilot in one area with its partners | | from April 2028, with fiscal year 2028 |
+A milestone is designed by one RFC and built in units. Only RFC 001 is
+written. The units of later milestones below are the architect's first
+cut, and the RFC of each milestone replaces them.
 
-The requirements that each milestone covers are on the page
-[Requirements](requirements.md): `FR-1xx` for M1 up to `FR-5xx` for M5.
+### M1 Foundation
 
-**Not on this roadmap**: route planning, tracks of movement, automatic
-publication by a model, photographs, an application to install, coverage of
-the whole country. See the non-goals of the [charter](charter.md).
-
-## The tracks and their dependencies
-
-```text
-              Jan 2027      Mar          Jun          Sep          Dec      Apr 2028
- Engineering  M1 ──▶ RFC 002 ─▶ M2 ────▶ M3 ────────▶ M4 ─────▶ M5 ─────┐
-                        ▲                                               │
- Decisions    scope, licence of contributions                           │
-              (before RFC 002 is accepted)                              ▼
- Partners     find co-designers ─▶ they review the designs ─▶ ─▶ ─▶  PILOT
-              find a pilot area ───▶ agree with the municipality        ▲
-                                      (autumn 2027)                     │
- Law          name an operator ─▶ lawyer ─▶ impact assessment ─▶ notices┤
- Accessibility rendered checks (M1) ─▶ users try M2 ─▶ expert review ───┘
-```
-
-**The critical path** is the lower three tracks. Naming an operator comes
-before the lawyer, the lawyer before the privacy impact assessment, and the
-assessment before any personal data. Finding co-designers comes before the
-design of contributions can be reviewed by the people it is for. If these
-start in January 2027 they fit the plan. If they start later, the pilot moves
-by the same time, and the engineering waits finished.
-
-**What engineering needs, and when**
-
-| Needs | Before | Why |
-|---|---|---|
-| Nothing | M1 is completed | Units 07 and 08 depend on no open decision |
-| The first scope, and the licence of contributions | RFC 002 (M2) is accepted | They shape the data model of contributions |
-| A first round with co-designers | The interface of M2 is fixed | Principle 1 of the charter |
-| An operator, a lawyer's answers, an impact assessment | Anybody outside the project uses a site with accounts | [Privacy](../design/privacy.md) |
-| A pilot area and its partners | M5 | Operations and legal texts are written for a real site |
-
-## M1 in detail
-
-RFC 001 is the design of M1. It is accepted, and its handoff has eight units.
+RFC 001 is accepted, and its handoff has eight units.
 
 | Unit | Work | State on 2026-12-28 |
 |---|---|---|
@@ -103,8 +88,7 @@ RFC 001 is the design of M1. It is accepted, and its handoff has eight units.
 | 07 | Store: PostgreSQL, the projection, database roles, `serve`, `import apply` | Handed over |
 | 08 | Checks of rendered pages in a browser | Handed over |
 
-Sequence: 07, then 08. Unit 08 does not depend on 07, and comes second
-because the design of M2 has to see the store first.
+Sequence: 07, then 08. Unit 08 does not depend on 07.
 
 **M1 is complete when**
 
@@ -118,16 +102,90 @@ because the design of M2 has to see the store first.
    been brought up to date;
 6. the owner has approved release 0.1.0.
 
-## Decisions on the calendar
+### M2 Experience
 
-| By | Decision of the owner | Otherwise |
+| Work | Who | Needs |
 |---|---|---|
-| mid-January 2027 | This plan and the roadmap; the name and the tagline | Planning after M1 stands still |
-| end of January 2027 | The first scope and the direction of the pilot; the licence of contributions | RFC 002 cannot be accepted, and M2 starts late |
-| mid-February 2027 | Release 0.1.0, with the risks that are left at M1 | M1 is built and not released |
-| February 2027 | Who operates; how co-designers are found and paid; the mandate of a legal review | The critical path starts late |
-| spring 2027 | A way to reach the project that does not need the web; hosting; accounts for people under 16 | The closed test of M2 has no notice and no contact |
-| autumn 2027 | The pilot area, with the municipality | The pilot misses fiscal year 2028 |
+| The environments of use: devices, systems, browsers, assistive technologies, conditions; three levels of support; the matrix of tests | Architect | Research of what is used in Japan; the owner's approval of the list |
+| People and tasks: who the platform is for and what each must be able to finish | Architect, with the co-design group | The group |
+| The patterns of the interface, as pages of the program: list, detail, form, error, confirmation, a changing state, signing in | Architect designs; the team builds | — |
+| The words: one term for one thing in three languages; the guide for Easy Japanese | Architect, with readers of both | Readers who review |
+| The plan of accessibility: target, method of testing, pages, who tests, what is published; the statement and the way to report a barrier | Architect | A contact that can be named |
+| The checks in a browser extended to the browsers of the first level | Team | Unit 08 |
+| Sessions with users of assistive technology and with readers of Easy Japanese, on the pages of M1 and on prototypes of contributing | Architect prepares; people take part; the owner convenes | The group; a site that they can reach |
+| The pages of M1 brought up to the findings | Team | The findings |
+
+Without the co-design group, the desk work can be done and reviewed, and
+the milestone cannot end: its conditions need the sessions.
+
+### M3 Operate
+
+| Work | Who | Needs |
+|---|---|---|
+| The deployment strategy, as a decision record | Architect | — |
+| Release builds on the build server: the supported machines, checksums, a signature, a list of contents; the release procedure | Team | The owner, for the first release and its keys |
+| Settings in one place, with a reference; a command that checks an installation | Team | — |
+| The program as a service, and the proxy in front: reference configurations that a test starts | Team | — |
+| Upgrade from every released version, as a gate | Team | Release 0.1.0 |
+| Backup and restore, as a procedure and as a gate | Team | — |
+| Capacity: the targets measured on the reference machine | Team | — |
+| The operator's guide, in English and in Japanese | Architect | The decision on documents in Japanese |
+| The trial: somebody who did not write the guide installs a site | A person outside the team | The owner finds that person |
+
+### M4 to M7
+
+Their work is cut when their RFCs are written. What is known now:
+
+| Milestone | Its design needs first |
+|---|---|
+| M4 Contribute | M2 and M3; the first scope of the pilot; the licence of contributions; whether people under 16 can have an account; the answers of a lawyer, if an operator is named by then |
+| M5 Respond | A body that is willing to answer issues in a test |
+| M6 Understand | What the closed tests of M4 and M5 have shown that partners need |
+| M7 Pilot readiness | The pilot area and its partners; the operator |
+
+## The tracks and their dependencies
+
+```text
+ Engineering    M1 ─┬─▶ M3 ─┐
+                    └─▶ M2 ─┴─▶ M4 ───▶ M5 ───▶ M6 ───▶ M7 ───┐
+                         ▲       ▲                            │
+ Decisions      environments   scope, licence                 ▼
+ Partners       co-design group ─▶ sessions ─▶ closed tests ─▶ PILOT
+                a pilot area ─────▶ agreed with the municipality ▲
+ Operator, law  operator ─▶ lawyer ─▶ impact assessment ─▶ notices┤
+ Accessibility  plan (M2) ─▶ sessions ─▶ every release ─▶ formal test (M7)
+ Languages      interface (M2) ─▶ operator's guide (M3) ─▶ legal texts (M7)
+```
+
+**The critical path** is the lower tracks. Naming an operator comes before
+the lawyer, the lawyer before the privacy impact assessment, and the
+assessment before any personal data. Finding co-designers comes before M2
+can end. Each of these can begin now, and none can be made faster by
+engineering. If they begin late, the engineering waits finished.
+
+**What engineering needs, and before what**
+
+| Needs | Before | Why |
+|---|---|---|
+| Nothing | M1 is completed | Units 07 and 08 depend on no open decision |
+| The co-design group | M2 can end | Principle 1 of the charter |
+| Nothing from outside | M3 | It concerns open data only |
+| The first scope, and the licence of contributions | The RFC of M4 is accepted | They shape the data model of contributions |
+| An operator, a lawyer's answers, an impact assessment | Anybody outside the project uses a site with accounts | [Privacy](../design/privacy.md) |
+| A pilot area and its partners | M7 | Operations and legal texts are written for a real site |
+
+## Decisions, by the point at which they are needed
+
+| Needed before | Decision of the owner | Otherwise |
+|---|---|---|
+| Planning beyond M1 | This plan and the roadmap; the name and the tagline | Nothing after M1 is planned work |
+| M1 is released | The risks that are left at release 0.1.0 | M1 is built and not released |
+| M2 can end | The co-design group, and how its work is paid | The interface is designed without the people it is for |
+| M3 ends | Documents in Japanese for operators; whether the project runs a demonstration site, and where | The guide exists in English only |
+| The design of M4 is accepted | The first scope and the direction of the pilot; the licence of contributions; accounts for people under 16; photographs | The RFC of M4 cannot be accepted |
+| Anybody outside the project uses an account | Who operates; a legal review and a privacy impact assessment as a gate | The closed test of M4 cannot begin |
+| Contributions to the code from outside | A code of conduct; how the project says that AI models build it | Outside contributors meet no stated rules |
+| M7 starts | The pilot area, with its municipality; a contact that does not need the web; where the site is hosted | M7 is written for no real site |
 
 The requests, with options and a recommendation for each, are with the
 owner. Their state is on the page
@@ -135,19 +193,21 @@ owner. Their state is on the page
 
 ## Releases
 
-- One release for each milestone: 0.1.0 to 0.5.0. A tag has no letter before
+- One release for each milestone: 0.1.0 to 0.7.0. A tag has no letter before
   the number.
 - A release for a defect (0.1.1) is made when a released version needs it,
   with the owner's confirmation.
 - Version 1.0.0 is a decision of the owner. Nothing in this plan implies it:
-  not the number of RFCs that are done, and not M5.
+  not the number of RFCs that are done, and not M7.
 
 **A milestone may begin when** the roadmap is approved for it, its RFC is
 accepted, its handoff is written, and the decisions that it needs are made.
 
-**A milestone is complete when** its units are approved and on `main`, the
-gates pass on the build server, the release checklist of the
-[quality plan](quality-plan.md) is done, and the owner approves the release.
+**A milestone is complete when** its conditions in `ROADMAP.md` are met:
+its units are approved and on `main`, the gates pass on the build server,
+what it has to show with people or partners has been shown and recorded,
+the release checklist of the [quality plan](quality-plan.md) is done, and
+the owner approves the release.
 
 ## What holds for every milestone
 
@@ -164,28 +224,31 @@ gates pass on the build server, the release checklist of the
 5. **Security and privacy at each release.** The threat model and the page
    on privacy are reviewed, and the review is recorded.
 6. **Accessibility at each change of the interface.** A page that fails the
-   audit does not reach `main`.
+   audit does not reach `main`. From M2 on, a change of the interface
+   follows the patterns and is checked in the environments of the first
+   two levels.
 7. **The roadmap is looked at again** whenever an RFC is accepted, built,
    deferred or replaced: are the assumptions still true, is the order still
    right, is a new RFC needed?
 
-## Risks to the schedule
+## Risks to the plan
 
 | Risk | What it would do | Answer |
 |---|---|---|
-| Partners take longer than planned | The pilot moves | Start in January; keep a second candidate area; the closed test of M2 needs one organisation, not a municipality |
-| The legal review finds a problem in the design of contributions | M2 is reworked | The questions for the lawyer exist now; ask them before RFC 002 is accepted, if an operator is named by then |
-| The review with users finds a problem of structure | The interface is reworked late | Rendered checks in M1; users try the closed site of M2, not only the finished one |
-| The revised JIS X 8341-3 appears during the project | The target changes | Its criteria are goals already |
-| The amended Act on the Protection of Personal Information comes into force in steps until 2028 | Duties change | A legal review belongs to M5 in any case |
-| Decisions wait | Each waiting week is a week of the plan | The calendar above; requests come with a recommendation and say what delay costs |
-| M2 grows: photographs, comments, messages | The date of M2 is lost | They are non-goals of M2, and adding one is a decision of the owner |
+| The co-design group is found late | M2 cannot end, and M4 waits | Start now; the desk work of M2 and all of M3 do not wait for it |
+| Sessions find a problem of structure | The pages are reworked | That is what M2 is for: it comes before the interface of contributions exists |
+| The legal review finds a problem in the design of contributions | M4 is reworked | The questions for the lawyer exist now; ask them before the RFC of M4 is accepted, if an operator is named by then |
+| Installation proves harder than "one documented way" | M3 grows | The trial with a person from outside is a condition of M3, so the difficulty shows before anybody depends on it |
+| The revised JIS X 8341-3 appears during the project | The target changes | Its criteria are goals already, and the plan of accessibility of M2 names the edition |
+| The amended Act on the Protection of Personal Information comes into force in steps | Duties change | A legal review belongs to M4 and to M7 in any case |
+| Decisions wait | The milestone that needs them waits | The table above; requests come with a recommendation and say what delay costs |
+| M4 grows: photographs, comments, messages | M4 does not end | They are left out of M4, and adding one is a decision of the owner |
 | One development team | A hard unit delays all | Units are small; the architect may build a unit where the owner agrees |
 
 ## Looking at the plan again
 
 The plan is reviewed at the end of each milestone, and when one of these
-happens: every planned RFC is done; a major assumption above proves wrong;
-a decision of the owner changes the scope; a date is missed by more than
-two weeks. The review is reported to the owner, and a change of the plan is
-the owner's decision.
+happens: every planned RFC is done; an assumption above proves wrong; a
+decision of the owner changes the scope; a condition of a milestone proves
+impossible to meet. The review is reported to the owner, and a change of
+the plan is the owner's decision.

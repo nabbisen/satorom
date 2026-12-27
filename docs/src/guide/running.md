@@ -115,8 +115,9 @@ as_of = "2026-10-01"
   derived from it, so changing it later makes every place a new one.
 - `licence` is one of the codes that
   [the platform knows](../reference/data-sources.md#licences). A licence that
-  it does not know is refused: read the terms first, then ask for the licence
-  to be added.
+  it does not know is refused, and the message lists the codes that are
+  accepted: read the terms first, then ask for the licence to be added. A
+  licence that asks for sharing alike is refused with that reason.
 - `attribution` is the credit line as the publisher's terms ask for it. It
   is shown on the page of every place of the source and on the page of all
   sources. You are responsible for its wording.

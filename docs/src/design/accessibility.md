@@ -109,9 +109,14 @@ developer, not a test.
 - Whether Easy Japanese is easy for the people it is for.
 - How screen readers read furigana.
 
-Unit 08 of RFC 001 adds tests with a real browser. The review by people who
-use assistive technology needs partners and is part of the pilot; it is a
-[decision waiting for the owner](../project/open-questions.md).
+Unit 08 of RFC 001 adds tests with one real browser. Which devices,
+browsers and assistive technologies the platform supports, how the
+interface is built from patterns, and how accessibility is tested and by
+whom, is the work of milestone M2 *Experience*, which also brings users of
+assistive technology and readers of Easy Japanese to the pages. That needs
+partners: it is a
+[decision waiting for the owner](../project/open-questions.md). A test by
+the method of the standard follows before a public pilot, in M7.
 
 ## Rules for contributors
 

@@ -117,11 +117,11 @@ tested. T-38 belongs to operations.
 | T-35 | B3 | Tampering | The projection differs from the records | It is written in the transaction of the import, only by the publication step; it can be rebuilt; the two catalogs are tested against each other | Low |
 | T-36 | B3 | Repudiation | Nobody knows who imported what | Every batch records its source, fingerprint and time | Low |
 | T-37 | B4 | Tampering | Somebody with the role that writes inserts false batches | The role is used at the machine only. A batch can be traced by its source, fingerprint and time. Taking a batch or a source down with one command is *Proposed, for operations* | Medium, by how the machine is protected |
-| T-38 | — | Disclosure | A backup is taken | Backups are encrypted and kept apart. *Proposed, for operations* | Open until M5 |
+| T-38 | — | Disclosure | A backup is taken | Backups are encrypted and kept apart. *Proposed, for operations* | Open until M3 |
 
 ## Threats when people contribute (Proposed)
 
-RFC 002 has to answer each of these. None has a control that is built.
+The RFC of contributions has to answer each of these. None has a control that is built.
 
 | | Kind | Threat | Direction of the answer |
 |---|---|---|---|
@@ -135,7 +135,7 @@ RFC 002 has to answer each of these. None has a control that is built.
 | T-47 | Disclosure | Data of accounts leaks | Hold as little as a way to sign in; a written procedure for a leak |
 | T-48 | Disclosure | Signing in reveals whether an address has an account | The same answer whether or not it has |
 | T-49 | Misuse | The sign-in mail is used to flood somebody's mailbox | Limits for each address and each sender |
-| T-50 | Tampering | A downloaded table runs a formula when opened in a spreadsheet | Cells that begin like a formula are made harmless on export (M4) |
+| T-50 | Tampering | A downloaded table runs a formula when opened in a spreadsheet | Cells that begin like a formula are made harmless on export (M6) |
 | T-51 | Tampering | A file that somebody uploads | Photographs are not accepted. If they are, they get a threat model of their own |
 | T-52 | Safety | Somebody is sent into danger by wrong or old information | Marks for old and disputed information; the advice to check; the emergency numbers where they matter |
 
@@ -160,7 +160,7 @@ For the owner to accept or to have reduced, at the release of M1:
 | The origin of a file cannot be checked | T-11 | Publishers who sign or publish checksums; nothing the project can do alone |
 | A wrong date in a manifest | T-12 | A second person who checks an import; a warning when a newer edition is older than the last |
 | Hostile code in a dependency | T-15 | Fewer dependencies; review of updates; builds that can be reproduced |
-| No review by anybody outside the project | all | A review before the pilot (planned for M5) |
+| No review by anybody outside the project | all | A review before the pilot (planned for M7) |
 
 ## Record of reviews
 

@@ -135,26 +135,39 @@ which independent sources are told apart: those will identify contributors
 once people can contribute.
 
 A source publishes its dataset again and again. What is published of such a
-history of files follows three rules, which the catalog in memory implements
+history of files follows one rule, which the catalog in memory implements
 and a catalog over a store has to follow:
 
-1. **The newest file describes.** A file is newer than another when the date
-   as of which its source spoke is later, or when the dates are equal and it
-   was read in later. A source, an area and a place are each described by
-   the newest file that names them.
-2. **The newest file of a source lists its places.** A place that it does
-   not name is withdrawn: it is not published, whatever an older file says.
-   When a later file names it again, it is published again.
-3. **Every observation counts.** The observations of all files go into the
-   conditions of the places that are published. By the rule of one voice for
-   each source, what a source said earlier about an attribute is history,
-   and not a second voice, once it has spoken about that attribute again.
-   **An empty cell says nothing, so it takes nothing back**: where the
-   newest file is silent about an attribute, the last statement of the
-   source stands, with its date, until it is stale.
+**A source speaks through its newest file.** A file is newer than another
+when the date as of which its source spoke is later, or when the dates are
+equal and it was read in later. The newest file of a source describes the
+source, lists its places and makes its statements. An older file is
+history: it is kept on record, and nothing of it is published.
 
-The order in which files are read in therefore changes nothing, except
-between two files of the same date.
+What follows from the rule:
+
+- **A place that the newest file does not name is withdrawn.** It is not
+  published, whatever an older file says. When a later file names it again,
+  it is published again.
+- **A statement that the newest file does not make is no longer
+  published.** Where a cell was filled and is now empty, the attribute is
+  shown as not known. That is never read as "no": an empty cell says
+  nothing, about today as about yesterday.
+- **What is published does not depend on history.** Two sites that hold the
+  same newest files show the same, whatever older files either holds and in
+  whatever order they were read in, except between two files of the same
+  date.
+- **An area that several sources name** is described by the newest of their
+  newest files.
+
+A reader of a page can therefore rely on one thing: what a source is shown
+to say is what its file of the date shown says. Nothing is taken from the
+public pages without the operator's leave: see the lifecycle of a dataset
+on the page [Data lifecycle and correlation](data-lifecycle.md).
+
+The rule of one voice for each source, among the rules of conditions above,
+is a different matter: it will count once people observe a place more than
+once. A dataset has one voice because it has one newest file.
 
 ## Time
 

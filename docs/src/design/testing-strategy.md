@@ -40,7 +40,7 @@ the tests, is on the page [Development](../guide/development.md).
 | **The catalogs** | Three languages have the same messages and variables; every kanji of Easy Japanese has a reading; every message is used, and every message used exists | `satorom-web`: `messages/tests.rs`, `view/tests.rs`, `terms/tests.rs` | Built |
 | **Hostile input** | Markup inside data is shown as text on every page that shows text from data, in every language; the log holds nothing that a visitor sent; no cookie is set; nothing can be changed over the network | `satorom-web` | Built |
 | **Two implementations agree** | The catalog over the database answers every question as the catalog in memory does | `satorom-store` | Designed (unit 07) |
-| **The database** | Migrations apply to an empty database and are checked; importing a file twice changes nothing; a later edition withdraws what it no longer lists, and only when the operator allows it; the role of the website is refused when it reads a record | `satorom-store` | Designed (unit 07) |
+| **The database** | Migrations apply to an empty database and are checked; importing a file twice changes nothing; a later edition takes away what it no longer lists or states, and only when the operator allows it; the role of the website is refused when it reads a record | `satorom-store` | Designed (unit 07) |
 | **Rights, tested by refusal** | The website's role is refused when it reads a record; the writing role is refused when it changes an observation | `satorom-store` | Designed (unit 07) |
 | **Rendered pages** | Keyboard order and visible focus; no sideways scrolling at 320 pixels; text spacing and enlargement; forced colours; a second opinion from an established rule set | A browser driven by tests | Designed (unit 08) |
 | **Real data** | An adapter reads what publishers really publish | By hand, recorded on the page of data sources. The files are not committed | Practised |
@@ -48,7 +48,7 @@ the tests, is on the page [Development](../guide/development.md).
 | **Random input** | An adapter, the parser of manifests and the parser of queries never fail in an uncontrolled way | | Proposed |
 | **Changed rules** | When a rule of the domain is altered at random, some test notices | | Proposed |
 | **Load** | The targets of response time and page size are met | | Proposed. Nothing is measured today |
-| **Every right against every act** | Each capability allows exactly what the table of permissions says, and no more | | Proposed, with accounts (M2) |
+| **Every right against every act** | Each capability allows exactly what the table of permissions says, and no more | | Proposed, with accounts (M4) |
 | **People** | Users of assistive technology, and readers of Easy Japanese, can do what the site is for | | Proposed. Needs partners |
 
 ## Rules for writing tests
@@ -96,11 +96,11 @@ it, and nothing proves that it does not.
 
 ## The numbers today
 
-As of 2026-12-28: 332 tests, all at levels 1 and 2.
+As of 2026-12-28: 333 tests, all at levels 1 and 2.
 
 | Crate | Tests |
 |---|---|
-| `satorom-domain` | 142 |
+| `satorom-domain` | 143 |
 | `satorom-import` | 48 |
 | `satorom-web` | 135 |
 | `satorom` | 7 |

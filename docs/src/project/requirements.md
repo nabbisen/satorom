@@ -13,7 +13,7 @@ never reused: a requirement that is dropped keeps its line and says so.
 | Prefix | Kind |
 |---|---|
 | `BR` | Business requirement: what the mission needs, whoever builds it |
-| `FR` | Functional requirement: what the program does. The first digit is the milestone |
+| `FR` | Functional requirement: what the program and the project do. The first digit names the group in which the requirement was written, and never changes. The milestone is the heading under which it stands |
 | `QR` | Quality requirement: how well, measured or reviewed |
 | `C` | Constraint: given from outside, not ours to change |
 
@@ -27,9 +27,11 @@ this sense everywhere:
 | **Proposed** | The architect's proposal. It waits for the owner's approval of the roadmap or for an RFC |
 | **Open** | Nobody has decided. See [Open questions and decisions](open-questions.md) |
 
-The milestones M1 to M5 are those of the
+The milestones M1 to M7 are those of the roadmap and of the
 [implementation plan](implementation-plan.md). Until the owner has approved
-that plan, everything after M1 is *Proposed*.
+them, everything after M1 is *Proposed*. The groups FR-6xx and FR-7xx are
+younger than FR-2xx to FR-5xx and stand before them, because their
+milestones come first.
 
 ## Business requirements
 
@@ -69,9 +71,33 @@ that plan, everything after M1 is *Proposed*.
 | FR-111 | A demonstration with invented data runs from the program alone and says on every page, in every language, that it is one | BR-11 | Built | `satorom-import`: `demo/tests.rs`; `satorom-web`: `app/tests.rs` |
 | FR-112 | The program says whether it runs and whether it can serve | BR-11 | Built | `satorom-web`: `app/tests.rs`; `satorom`: `tests/process.rs` |
 | FR-113 | Records and the published projection are stored in a database, and the web server can read the projection only | BR-09, BR-11 | Designed (RFC 001, unit 07) | |
-| FR-114 | A later edition of a dataset is imported as a new batch. A place that it no longer lists is withdrawn from the public pages and kept on record, and an import that would withdraw places is refused until the operator allows it. What an edition is silent about is not taken back | BR-01, BR-04 | Built in memory for what is published; **Designed** for the store and the refusal (RFC 001, unit 07) | `satorom-domain`: `catalog/tests.rs` |
+| FR-114 | A later edition of a dataset is imported as a new batch, and the source speaks through its newest edition alone. A place that it no longer lists, and a statement that it no longer makes, leave the public pages and stay on record. An import that would take either away is refused until the operator allows it | BR-01, BR-04 | Built in memory for what is published; **Designed** for the store and the refusal (RFC 001, unit 07) | `satorom-domain`: `catalog/tests.rs` |
 
-### M2 Contribute
+### M2 Experience
+
+| | Requirement | From | State |
+|---|---|---|---|
+| FR-601 | The environments of use are defined: the devices, operating systems, browsers, assistive technologies and conditions that the platform supports, each at one of three levels: checked in the gates, checked by hand at every release, expected to work | BR-08 | Proposed |
+| FR-602 | The people whom the platform is for, and the tasks that each has to be able to finish, are described with the people concerned, and the tasks are used as acceptance tests | BR-06, BR-08 | Proposed |
+| FR-603 | The interface is built from patterns that are defined once: list, detail, form, error, confirmation, a state that changes, signing in. Each pattern is a page of the program that the audit and the browser check | BR-08 | Proposed |
+| FR-604 | One thing has one term in each of the three languages, in a glossary that readers of Japanese and of Easy Japanese have reviewed | BR-06, BR-08 | Proposed |
+| FR-605 | A plan of accessibility names the target, the method of testing, the pages, who tests and what is published. The site has a statement of accessibility and a way to report a barrier of the site itself | BR-08 | Proposed |
+| FR-606 | Users of assistive technology and readers of Easy Japanese have used the pages, and every finding is fixed or decided on record | BR-06, BR-08 | Proposed |
+
+### M3 Operate
+
+| | Requirement | From | State |
+|---|---|---|---|
+| FR-501 | An operator can install, back up, restore, upgrade and watch a site by following the documentation | BR-11 | Proposed |
+| FR-701 | One way of running a site is supported and documented as a decision: one machine, the program as a service, the database beside it, a proxy with TLS in front | BR-11 | Proposed |
+| FR-702 | A release is built by the build server for the supported machines, with checksums, a signature and a list of what it contains, and can be verified by somebody who did not make it | BR-10, BR-11 | Proposed |
+| FR-703 | A command checks an installation and says in plain words what is wrong and what to do | BR-11 | Proposed |
+| FR-704 | Every setting is documented in one place, and a wrong setting is refused at start with its name and the reason | BR-11 | Proposed |
+| FR-705 | A site of every released version can be upgraded with its data | BR-11 | Proposed |
+| FR-706 | A reference configuration of the proxy gives TLS, limits on requests and the headers, and is started in a test | BR-11, BR-12 | Proposed |
+| FR-707 | The operator's guide exists in English and in Japanese | BR-11 | Proposed |
+
+### M4 Contribute
 
 | | Requirement | From | State |
 |---|---|---|---|
@@ -84,7 +110,7 @@ that plan, everything after M1 is *Proposed*.
 | FR-207 | Anybody can report content as wrong or harmful, without an account | BR-12 | Proposed |
 | FR-208 | Places that need confirmation, because reports differ or the information is stale, are offered to contributors as tasks | BR-01, BR-04 | Proposed |
 
-### M3 Respond
+### M5 Respond
 
 | | Requirement | From | State |
 |---|---|---|---|
@@ -94,7 +120,7 @@ that plan, everything after M1 is *Proposed*.
 | FR-304 | After an answer that announces an improvement, the platform asks for a new observation, and shows whether the improvement was confirmed | BR-05, BR-01 | Proposed |
 | FR-305 | Where a matter is an emergency or belongs to an official procedure, the platform says so before the person has written anything, and names the place to turn to | BR-05, NG-1, NG-2 | Proposed |
 
-### M4 Understand
+### M6 Understand
 
 | | Requirement | From | State |
 |---|---|---|---|
@@ -103,11 +129,12 @@ that plan, everything after M1 is *Proposed*.
 | FR-403 | Lists, forms for town walks and summaries can be printed | BR-03, BR-07 | Proposed |
 | FR-404 | A summary of evidence can be produced for a council, a plan or a proposal by residents | BR-07 | Proposed |
 
-### M5 Pilot readiness
+### M7 Pilot readiness
+
+FR-501 stands under M3 Operate.
 
 | | Requirement | From | State |
 |---|---|---|---|
-| FR-501 | An operator can install, back up, restore, upgrade and watch a site by following the documentation | BR-11 | Proposed |
 | FR-502 | The site has a privacy notice, terms of use and a statement of accessibility in its three languages, and a contact that does not need the web | BR-08, BR-09 | Proposed |
 | FR-503 | People with authority on a site can grant and withdraw powers, handle requests about personal data, and see a record of every such act | BR-09, BR-13 | Proposed |
 
@@ -125,19 +152,19 @@ person with the stated role; "gate" means a check that every change passes.
 | QR-A3 | Every function works without a script, a mouse, a map or colour vision | Built for M1 | Gate: the content security policy and the audit; rendered checks are Designed (unit 08) |
 | QR-A4 | Every message exists in all three languages, and in Easy Japanese every kanji has a reading | Built | Gate: tests of the catalogs |
 | QR-A5 | Text and controls meet the contrast ratios in the light and the dark theme, and the focus is visible | Built | Gate: tests of the stylesheet |
-| QR-A6 | The pages are reviewed by people who use assistive technology before a public pilot, and after every large change of the interface | Proposed (M5) | Report of the review |
+| QR-A6 | The pages are used by people who use assistive technology in M2, are tested by the method of the standard before a public pilot, and are looked at again after every large change of the interface | Proposed (M2, M7) | Record of the sessions; report of the test |
 
 ### Privacy
 
 | | Requirement | State | Verified by |
 |---|---|---|---|
-| QR-P1 | The platform holds no profile of disability, and has no field for one | Built: no account exists. Designed for M2 ([ADR 0006](../adr/0006-context-not-profile.md)) | Review of every schema change |
+| QR-P1 | The platform holds no profile of disability, and has no field for one | Built: no account exists. Designed for M4 ([ADR 0006](../adr/0006-context-not-profile.md)) | Review of every schema change |
 | QR-P2 | Reading needs no account, no cookie and no script, and causes no request to a third party | Built | Gate: tests of the headers and of the audit |
 | QR-P3 | The log of the program holds no address of a client, no path, no query and no browser name | Built | Gate: `guard/tests.rs` |
 | QR-P4 | Published positions are those of public places or of grid cells; no random offset is used | Designed ([ADR 0005](../adr/0005-location-privacy.md)) | |
 | QR-P5 | Published identifiers and dates do not reveal when a person acted or how much | Built for identifiers; Designed for contributions | `id/tests.rs` |
-| QR-P6 | Counts that could point to a person are not published | Proposed (M4) | |
-| QR-P7 | A privacy impact assessment is reviewed before personal data is collected | Proposed (before M2 goes live) | The assessment |
+| QR-P6 | Counts that could point to a person are not published | Proposed (M6) | |
+| QR-P7 | A privacy impact assessment is reviewed before personal data is collected | Proposed (before M4 goes live) | The assessment |
 
 ### Security
 
@@ -156,9 +183,9 @@ person with the stated role; "gate" means a check that every change passes.
 |---|---|---|---|
 | QR-R1 | No request runs longer than 15 seconds; a failure gives a page that says so, in the language of the address, without its cause | Built | Gate: `guard/tests.rs`, `app/tests.rs` |
 | QR-R2 | A failure of the data does not stop the program: it reports not ready, and serves again as soon as the data answers again, without a restart | Built against a catalog that fails and returns in the tests; **Designed** against a database (unit 07) | Gate: `app/tests.rs` |
-| QR-R3 | A page of M1 is sent in one response plus one stylesheet, and the HTML of a list page stays below 100 kB | Proposed. Not measured | |
-| QR-R4 | A site with 100,000 places answers a list request within half a second on a machine with two cores and 2 GB | Proposed. Not measured | |
-| QR-R5 | A site can be restored from its backup to another machine; this is tried at least twice a year | Proposed (M5) | |
+| QR-R3 | A page of M1 is sent in one response plus one stylesheet, and the HTML of a list page stays below 100 kB | Proposed (M3). Not measured | |
+| QR-R4 | A site with 100,000 places answers a list request within half a second on a machine with two cores and 2 GB | Proposed (M3). Not measured | |
+| QR-R5 | A site can be restored from its backup to another machine; this is tried in the gates, and on a running site at least twice a year | Proposed (M3) | |
 
 ### Maintainability and openness
 

@@ -37,7 +37,7 @@ The states *Built*, *Designed* and *Proposed* are used as the page
 | **Vocabulary** | its version | The kinds of place; the attributes with their type, their kinds and their volatility | By a reviewed change of the data file, with a new version |
 | **Source** | An identifier derived from its key (`slug`) | Kind of source, title, publisher, licence, credit line, web address | The key never. The rest follows the newest batch of the source |
 | **Batch** | An identifier derived from the source and the fingerprint | The source, the fingerprint of the file, the date as of which the source spoke, when it was recorded | Never |
-| **Area** | The national code of a local government, five digits | Its name | The name follows the newest batch that names the area |
+| **Area** | The national code of a local government, five digits | Its name | The name follows the newest batch that names the area, among the newest batches of the sources |
 | **Place** | An identifier derived from the key of the source and the identifier of the record | Kind; name in Japanese with reading and English form; area; address; where at the address; position; the source of this description | The description follows the newest batch of its source. A place that this batch no longer names is withdrawn from what is published. A place is not deleted |
 | **Observation** | An identifier derived from the key of the source, the fingerprint of the file and the identifier of the record: the same file gives the same observations, and a changed file gives new ones | The place; the date and whether it is the date of observing or of publishing; the method; the origin; when it was recorded; one value for each attribute it speaks of | **Never** |
 | **Record set aside** | The batch and the number of the record | Why it could not be read | Never |
@@ -157,28 +157,29 @@ Rules that the unit must keep:
 6. **The catalog in memory is the reference.** For every history of
    imports, the catalog over the store answers what the catalog in memory
    answers for the same batches in the same order: the
-   [three rules](domain-model.md#publication) are written once, in the
-   domain, and the two catalogs are tested against each other.
+   [rule of publication](domain-model.md#publication), that a source speaks
+   through its newest batch, is written once, in the domain, and the two
+   catalogs are tested against each other.
 
 ## What comes later (Proposed)
 
-The names and shapes below are a sketch. RFC 002 (contributions) and RFC 003
+The names and shapes below are a sketch. The RFC of contributions and the RFC
 (issues) will fix them, and until then nothing here is a commitment. They are
 listed so that the foundation is not built in their way.
 
 | Thing | For | Relates to | Milestone |
 |---|---|---|---|
-| **Account** | Signing in. A way to sign in and nothing else | Has capabilities; has contributions through a key that the public never sees | M2 |
-| **Contribution** | What a person submitted, with its state of review | Becomes one observation when accepted; belongs to an account | M2 |
-| **Context** | Under which circumstances an observation was made, from a reviewed list | A property of the observation, not of the account | M2 |
-| **Review decision** | Accepted, refused or redacted, by whom and why | About a contribution; by a steward | M2 |
-| **Helper entry** | That an observation was entered for somebody else | Marks a contribution; names the organisation, not the other person | M2 |
-| **Withdrawal** | That a contributor took a contribution back | Removes it from the projection; the event stays | M2 |
-| **Report of a problem** | That somebody found content wrong or harmful | About a place or a published statement | M2 |
-| **Capability grant** | That an account may do something, in a scope, from when to when, granted by whom | Account; an area, an organisation or a place | M2 |
-| **Audit entry** | That somebody used a capability on something | Account; the thing. Appended, never changed | M2 |
-| **Organisation** | A body that answers: a department, an operator, a business, a group | Has representatives; is responsible for places and issues | M3 |
-| **Issue** | A barrier that should change, with its course | Gathers observations; is referred to an organisation; has events | M3 |
-| **Issue event** | Received, checked, referred, answered, followed up, closed | Belongs to an issue. Appended, never changed | M3 |
-| **Place link** | That two places of different sources are the same thing | Two places; made by review, not by a program alone | M3 |
-| **Request about personal data** | A request for disclosure, correction or deletion, and what was done | An account | M5 |
+| **Account** | Signing in. A way to sign in and nothing else | Has capabilities; has contributions through a key that the public never sees | M4 |
+| **Contribution** | What a person submitted, with its state of review | Becomes one observation when accepted; belongs to an account | M4 |
+| **Context** | Under which circumstances an observation was made, from a reviewed list | A property of the observation, not of the account | M4 |
+| **Review decision** | Accepted, refused or redacted, by whom and why | About a contribution; by a steward | M4 |
+| **Helper entry** | That an observation was entered for somebody else | Marks a contribution; names the organisation, not the other person | M4 |
+| **Withdrawal** | That a contributor took a contribution back | Removes it from the projection; the event stays | M4 |
+| **Report of a problem** | That somebody found content wrong or harmful | About a place or a published statement | M4 |
+| **Capability grant** | That an account may do something, in a scope, from when to when, granted by whom | Account; an area, an organisation or a place | M4 |
+| **Audit entry** | That somebody used a capability on something | Account; the thing. Appended, never changed | M4 |
+| **Organisation** | A body that answers: a department, an operator, a business, a group | Has representatives; is responsible for places and issues | M5 |
+| **Issue** | A barrier that should change, with its course | Gathers observations; is referred to an organisation; has events | M5 |
+| **Issue event** | Received, checked, referred, answered, followed up, closed | Belongs to an issue. Appended, never changed | M5 |
+| **Place link** | That two places of different sources are the same thing | Two places; made by review, not by a program alone | M5 |
+| **Request about personal data** | A request for disclosure, correction or deletion, and what was done | An account | M7 |

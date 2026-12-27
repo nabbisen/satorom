@@ -54,7 +54,7 @@ for metrics and no interface for debugging.
 |---|---|---|
 | The website | The database. **Nothing else, and nothing outside the machine** | Built without the database: today it makes no connection at all |
 | The commands of the operator | The database | Designed |
-| Sending mail for signing in | The operator's mail service, with TLS | Proposed (M2). The first and only connection to the outside |
+| Sending mail for signing in | The operator's mail service, with TLS | Proposed (M4). The first and only connection to the outside |
 
 **The program never fetches an address that somebody gave it.** A dataset is
 a file that the operator obtained; a manifest names a web address only to
@@ -96,7 +96,7 @@ and the browser is told to send no referring address
 
 When accounts exist, a limit of rate will need the client's address, and the
 program will take it from the proxy, from the machine itself only.
-*Proposed (M2).*
+*Proposed (M4).*
 
 ## Between the program and the database (Designed)
 
@@ -114,7 +114,7 @@ program will take it from the proxy, from the machine itself only.
 
 ## Names and certificates
 
-For the operator of a public site. *Proposed, for the operations of M5.*
+For the operator of a public site. *Proposed, for M3.*
 
 - One name for the site, with records for IPv4 and IPv6.
 - A record that names the one authority allowed to issue certificates for

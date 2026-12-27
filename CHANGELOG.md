@@ -35,9 +35,9 @@ Nothing has been released yet.
 - Sources with licence and credit; areas by the national code of local
   governments; identifiers without timestamps.
 - Publication as an explicit step, and a catalog in memory that the public
-  side reads through. Of several editions of a dataset, the newest
-  describes, a place that it no longer lists is withdrawn from what is
-  published, and every observation counts.
+  side reads through. A source speaks through the newest edition of its
+  dataset: a place that it no longer lists and a statement that it no
+  longer makes are no longer published, and older editions are history.
 
 **Import** (unit 03)
 

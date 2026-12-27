@@ -44,10 +44,16 @@ None.
 Not written yet. They follow the roadmap, which the owner has not approved,
 so this list is a proposal as well.
 
-| | RFC | Milestone |
-|---|---|---|
-| 002 | Contributions: accounts, observations by people, review, withdrawal | M2 |
-| 003 | Issues: referral, answers, organisations | M3 |
+| RFC | Milestone |
+|---|---|
+| Experience: the environments of use, the patterns and words of the interface, the plan of accessibility | M2 |
+| Operate: deployment, releases, installation, upgrade, backup and restore | M3 |
+| Contributions: accounts, observations by people, review, withdrawal | M4 |
+| Issues: referral, answers, organisations | M5 |
+| Evidence: overviews, downloads of open data, material on paper | M6 |
+| Readiness for a public site | M7 |
+
+An RFC gets its number when it is written, the next that is free.
 
 ## How this project uses RFCs
 

@@ -134,7 +134,8 @@ checks of rendered pages (unit 08).
 | The audit of every page in every language | Every change | In force |
 | Tests of the stylesheet and of the catalogs of messages | Every change | In force |
 | Checks of rendered pages in a browser | Every change | Designed (unit 08) |
-| Users of assistive technology try the site | Each milestone that changes the interface, from M2 | Proposed |
+| The environments of use, the patterns of the interface and the plan of accessibility are defined | M2 | Proposed |
+| Users of assistive technology try the site | M2, and each later milestone that changes the interface | Proposed |
 | Review by an expert, by the method of the Web Accessibility Infrastructure Committee | Before the pilot, then yearly | Proposed |
 | Every barrier found becomes a check where a machine can check it | Always | In force as a rule |
 
@@ -155,7 +156,7 @@ checks of rendered pages (unit 08).
 - A dataset is tried with real files before its adapter is called done, and
   the result is recorded in the documentation without the files.
 
-## Operation over the years (proposed, for M5)
+## Operation over the years (proposed, for M3 and M7)
 
 The plan for running a site is the page
 [Operations](../guide/operations.md). Its controls of quality:
@@ -189,7 +190,7 @@ problems, not for judging people.
 
 | Measure | Now (2026-12-28) |
 |---|---|
-| Tests, and at which level | 332 at levels 1 and 2; none at level 3 |
+| Tests, and at which level | 333 at levels 1 and 2; none at level 3 |
 | Gates on the build server | All six pass, since the first push |
 | Open defects by severity | None recorded |
 | Known vulnerabilities in dependencies | None (`cargo deny`) |

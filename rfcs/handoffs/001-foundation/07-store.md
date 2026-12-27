@@ -26,7 +26,7 @@ Read, in this order:
 5. [Threat model](../../../docs/src/design/security.md), T-30 to T-37.
 6. [ADR 0004](../../../docs/src/adr/0004-publication-projection.md).
 7. [Domain model](../../../docs/src/design/domain-model.md), the section
-   "Publication": the three rules for a history of files.
+   "Publication": the rule for a history of files.
 8. In the code: `satorom-domain` `catalog.rs` with `catalog/memory.rs` (the
    catalog that yours must equal, for every history) and `catalog/tests.rs`,
    `publication.rs`, `ingest.rs`; and `satorom` `check.rs` (the report that
@@ -96,14 +96,17 @@ your review request. Fixed points:
 
 **The writer.** A function that takes a batch and does what section 7 of the
 RFC lists, in one transaction, and returns what happened: stored, or
-imported before; how many places are new, described again, withdrawn. A
+imported before; how many places are new, described again, withdrawn; how
+many statements the batch before made that this one no longer makes. A
 lock on the source makes a second import of the same source wait.
-Without `--allow-withdrawals`, a transaction that would withdraw a place is
-rolled back, and the result names how many places and the first ten.
+Without `--allow-withdrawals`, a transaction that would withdraw a place
+or take a statement from the public pages is rolled back, and the result
+names how many places, the first ten of them, and how many statements.
 
-**Publication.** For each place: load its observations, call
+**Publication.** For each place that is listed: load the observations that
+the newest batch of its source makes of it, call
 `satorom_domain::publication::publish`, replace its rows in `pub`. Write no
-rule of publication in SQL.
+rule of publication in SQL beyond choosing that batch.
 
 **`PgCatalog`.** Implements `Catalog` over `pub` and nothing else. Every
 statement has parameters. An error of the database becomes a `CatalogError`;
@@ -148,13 +151,12 @@ an environment that holds only what the test puts there.
 4. Importing a file stores its batch, places and observations; importing it
    again changes nothing.
 5. A newer edition describes its places again. An older edition, imported
-   afterwards, adds its observations to the records, lists nothing and
-   changes no description that is published; a statement of the older
-   edition about an attribute on which the newer one is silent is published
-   with its date.
-6. A newer edition that no longer lists a place is refused without the
-   option, and stores nothing; with the option the place is withdrawn and
-   has no page; an edition that lists it again publishes it again.
+   afterwards, is stored and changes nothing that is published.
+6. A newer edition that no longer lists a place, or no longer makes a
+   statement that the edition before it made, is refused without the
+   option, and stores nothing. With the option the place is withdrawn and
+   has no page, and the attribute is shown as not known; an edition that
+   lists the place again publishes it again.
 7. An import that fails half-way leaves nothing behind.
 8. **`PgCatalog` answers exactly as `MemoryCatalog` does**: the areas; the
    sources; every place; and the list for every area (and none), every set
@@ -163,7 +165,7 @@ an environment that holds only what the test puts there.
    tests of `MemoryCatalog` use (`catalog/tests.rs` of the domain: a later
    file, the same files in the other order, two files of one date, a place
    that is no longer listed, a place that is listed again, an older file
-   that comes later, a newest file that is silent about an attribute, an
+   that comes later, a newest file that no longer makes a statement, an
    area that two sources name), imported in the order of the history with
    withdrawals allowed.
 9. A value that was stored is read back equal, for each of the five types;

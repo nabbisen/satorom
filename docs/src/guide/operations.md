@@ -4,8 +4,11 @@ How a site is run over the years: by whom, with which duties, and what is
 done when something goes wrong.
 
 **State: Proposed.** Nothing on this page can be done today, because the
-program does not store anything yet. The page is the plan from which the
-operations of milestone M5 are built, and it is written now for two reasons:
+program does not store anything yet. The page is the plan from which two
+milestones are built: M3 *Operate*, for installing, updating, backing up
+and watching a site that shows open data, and M7 *Pilot readiness*, for
+what a site owes people once it holds their contributions. It is written
+now for two reasons:
 a design that cannot be operated by a small group is the wrong design, and
 an operator has duties under the law that shape what the program must offer.
 The page [Running satorom](running.md) says what can be done today.
@@ -132,7 +135,7 @@ three failures that the platform exists to avoid, so the end is planned:
 5. Keep the name of the site answering for a year, with a page that says
    where the data went.
 
-## What the program must offer for this (requirements of M5)
+## What the program must offer for this (requirements of M3 and M7)
 
 Listed here so that they are not forgotten; they become requirements when
 the roadmap is approved.

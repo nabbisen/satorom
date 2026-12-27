@@ -65,9 +65,9 @@ so each site gets a database server of its own.
 - The operator creates the roles and the PostGIS extension once, when the
   database is set up. The program does not need the rights to do so.
 
-## People on a site (Proposed: M2 to M5)
+## People on a site (Proposed: M4 to M7)
 
-Nothing in this section is built or accepted. RFC 002 will fix the model of
+Nothing in this section is built or accepted. The RFC of contributions will fix the model of
 accounts and capabilities; this is the proposal that it starts from.
 
 ### Capabilities

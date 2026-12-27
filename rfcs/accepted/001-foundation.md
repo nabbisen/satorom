@@ -38,11 +38,11 @@ and the process are proven before personal data makes mistakes expensive.
 
 ## 3. Non-goals
 
-- Accounts, contributions, review, issues, organisations: M2 and M3.
+- Accounts, contributions, review, issues, organisations: M4 and M5.
 - A map inside a page, search by name, routes.
 - Any personal data. M1 handles none, and nothing in it needs any.
 - A claim of conformance to an accessibility standard.
-- Deployment for the public: packaging, TLS, backups. That is M5.
+- Installation and deployment: packaging, TLS, backups, upgrades. That is M3.
 - More than one dataset layout.
 
 ## 4. Scope
@@ -85,12 +85,13 @@ Rules of these commands that an operator must be able to rely on:
 - `import apply` prints the report of `import check`, and then exactly one
   of: `Stored as batch <id>.`, or `This file was imported before. Nothing was
   changed.`
-- **`import apply` withdraws nothing silently.** When the file is the newest
-  edition of its source and no longer lists places that are published, the
-  command stores nothing, prints how many places would be withdrawn and the
-  names of the first ten, and ends with a failure, unless
-  `--allow-withdrawals` is given. An empty or cut-off file therefore cannot
-  empty a site by accident.
+- **`import apply` takes nothing away silently.** When the file is the
+  newest edition of its source, and it no longer lists places or no longer
+  makes statements that are published, the command stores nothing, prints
+  how many places and how many statements would leave the public pages,
+  with the names of the first ten places, and ends with a failure, unless
+  `--allow-withdrawals` is given. A file that is empty, cut off or short of
+  a column therefore cannot empty a site by accident.
 - A command that needs the database reads `SATOROM_DATABASE_URL` from the
   environment. There is no option for it on the command line, because a
   command line can be seen by other users of the machine.
@@ -184,35 +185,36 @@ nothing.
 2. If a batch with this source and this fingerprint exists, nothing is
    changed.
 3. The batch and the records set aside are stored.
-4. **The newest batch describes.** A batch is newer than another when its
-   date (`as_of`) is later, or equal and it was recorded later. A source,
-   an area and a place are each described by the newest batch that names
-   them. The store keeps, for each of the three, which batch that is.
-5. Places are inserted or, by the rule above, described again.
-6. **The newest batch of a source lists its places.** If this batch is the
-   newest of its source: every place of the source that it does not name is
-   marked as withdrawn, subject to `--allow-withdrawals`, and every place
-   that it names is marked as listed. If it is not the newest, a place that
-   it brings for the first time is stored as withdrawn.
+4. **A source speaks through its newest batch.** A batch is newer than
+   another when its date (`as_of`) is later, or equal and it was recorded
+   later. The newest batch of a source describes the source, lists its
+   places and makes its statements. An older batch is history: it is kept,
+   and nothing of it is published. The store keeps, for each source, which
+   batch is its newest.
+5. If this batch is the newest of its source: its places are inserted or
+   described again; every place of the source that it does not name is
+   marked as withdrawn, and every place that it names is marked as listed.
+   If it would withdraw a place, or no longer makes a statement that the
+   batch before it made about a place that both name, the whole import is
+   subject to `--allow-withdrawals`.
+6. If this batch is not the newest of its source, it is history from the
+   start: a place that it brings for the first time is stored as withdrawn,
+   and no description changes.
 7. Observations are inserted. They are never updated or deleted.
-8. The projection of every place of the source is made again. A withdrawn
-   place has no row in `pub`. The counts of areas and sources are made
-   again.
+8. If this batch is the newest of its source, the projection of every place
+   of the source is made again, from the observations of this batch. A
+   withdrawn place has no row in `pub`. The names of areas follow the
+   newest of the newest batches that name them. The counts of areas and
+   sources are made again.
 
 Two imports of the same source do not run at the same time: the second
 waits for the first.
 
-**An older edition, imported later**, adds its observations to the records.
-It lists nothing, and it describes only what no newer batch names: a place
-that it alone names is stored as withdrawn, and an area that it alone names
-has no published place. So no name, address or position that is published
-changes. Its statements count as all statements do: where the newest batch
-is silent about an attribute of a place, the older statement is the last
-that the source made, and is published with its date. An empty cell says
-nothing, so it takes nothing back.
+**An older edition, imported later**, is stored, and changes nothing that
+is published.
 
-**The catalog in memory is the reference.** The rules above are the three
-rules of [publication](../../docs/src/design/domain-model.md#publication),
+**The catalog in memory is the reference.** The rule above is the rule
+of [publication](../../docs/src/design/domain-model.md#publication),
 which `MemoryCatalog` implements and its tests state. For every history of
 imports, `PgCatalog` answers what `MemoryCatalog` answers for the same
 batches in the same order.
@@ -286,6 +288,7 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | PostGIS from the first migration, for one column type | Adding it with the first query that needs it | An operator sets up the database once. An extension that appears with an upgrade is a step that can fail on a running site |
 | One address setting, and each command checks its role | One setting for each role | A file of settings would then hold all three passwords, and the website would carry the two that it must never use |
 | Refusing withdrawals without an option | Withdrawing silently; never withdrawing | Silent withdrawal lets a broken file empty a site; never withdrawing sends people to toilets that are gone |
+| A source speaks through its newest edition alone | Every observation of every edition counts, so that a statement which an edition no longer makes stands until it is stale | What a site shows would depend on which older files it happens to hold; a reader would take a statement of last year for one of the edition shown; and a row that is dropped would be treated otherwise than a cell that is emptied. "Not known" is the safe answer |
 | WebDriver from Rust tests | A test framework from the Node.js world | It would bring a second toolchain and its dependencies into the repository. WebDriver is a standard, and the driver comes with the browser |
 | axe-core downloaded and checked | Committing it | The repository holds only what is ours |
 
@@ -294,12 +297,12 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | Risk or question | Handling |
 |---|---|
 | The rules that derive a condition have met no real dispute: every place has one source | They are tested with constructed data. A pilot has to calibrate them |
-| A place that a source no longer lists is hidden, although people may know it | Right for M1, where no person has contributed. To be revisited in RFC 002 |
+| A place that a source no longer lists is hidden, although people may know it | Right for M1, where no person has contributed. To be revisited in the RFC of contributions |
 | Whether injecting axe-core works under the policy of the pages, which allows no script | Not tried. Unit 08 tries it first and asks before choosing another way |
 | Whether `chromedriver` and the database image behave on the build server as on the developer's machine | Not tried. Each unit tries it in its first step |
 | Opening hours are not read | Deferred. A wrong reading would send somebody to a closed door |
-| A publisher who empties a cell takes nothing back: the earlier statement stands until it is stale | It follows from "an empty cell says nothing". Whether publishers mean it so has to be learned in a pilot, and taking a statement back needs a way of its own (RFC 002) |
-| No command takes a batch or a source down again | For M1 an operator makes the database again from the files that stay. A command for it is planned with operations, and RFC 002 decides what withdrawal means once people have contributed |
+| A statement that the newest edition no longer makes disappears from the public pages, although the fact may still hold | The program cannot tell a retraction from an omission, and "not known" is the answer that sends nobody to a facility that is gone. The operator sees the number before it happens and has to allow it. The statement stays on record; whether to show such history is an open question |
+| No command takes a batch or a source down again | For M1 an operator makes the database again from the files that stay. A command for it is planned with operations, and the RFC of contributions decides what withdrawal means once people have contributed |
 | Roles belong to a database server, so two sites on one server would share the three roles | Operators are told to give each site a database server of its own |
 | Forced colours and overridden text spacing are not checked by unit 08 | Deferred to a later unit, and listed as not checked on the page about accessibility |
 | The roadmap is not approved | M1 depends on no open decision. Later milestones do |
