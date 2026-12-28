@@ -97,7 +97,7 @@ person.
 |---|---|
 | Obtained | The operator downloads a file and writes a manifest. The program fetches nothing by itself |
 | Checked | `satorom import check` reads it and reports. Nothing is stored |
-| Imported | A batch is recorded with the fingerprint of the file. Importing the same file again changes nothing |
+| Imported | A batch is recorded with the fingerprints of the file and of what its manifest states. Importing the same file again under the same manifest changes nothing. Under another manifest, with a later date or a corrected credit line, the same file is a new batch ([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)) |
 | Superseded | A newer edition is a new batch with new observations. From then on the source speaks through it alone: it describes the source and its places, lists them, and makes the statements. The older batch and its observations stay on record as history, and nothing of them is published. A statement that the newer edition no longer makes is therefore no longer published, and the attribute is shown as not known. An older edition that is imported later changes nothing that is published |
 | Source withdrawn | Everything of the source leaves the projection at once. Whether its records are kept or deleted follows the reason, and is decided by the operator and recorded. *Proposed, for operations (M3).* M1 has no command for it: an operator who has to take a source down makes the database again from the files that stay |
 

@@ -46,7 +46,9 @@ do not know each other outside tests.
    an empty cell is "the publisher said nothing", never "no".
 3. **A batch has derived identifiers.** The identifier of a place comes from
    the key of the source and the identifier of the record, so the same file
-   always gives the same places. A fingerprint of the bytes names the batch.
+   always gives the same places. The fingerprints of the file and of what
+   its manifest states name the batch
+   ([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)).
 4. **Records are kept as events.** An observation is never changed or
    replaced. What the observations of a place say together is worked out
    when it is needed. See the [domain model](domain-model.md).

@@ -115,7 +115,7 @@ tested. T-38 belongs to operations.
 | T-33 | B3 | Tampering | An observation is changed or deleted | The role that writes has no right to update or delete one | Low. The owner of the database could; that role is used for migrations only |
 | T-34 | B3 | Tampering | A migration that was applied is changed afterwards | Checksums of applied migrations are compared at each run | Low |
 | T-35 | B3 | Tampering | The projection differs from the records | It is written in the transaction of the import, only by the publication step; it can be rebuilt; the two catalogs are tested against each other | Low |
-| T-36 | B3 | Repudiation | Nobody knows who imported what | Every batch records its source, fingerprint and time | Low |
+| T-36 | B3 | Repudiation | Nobody knows who imported what | Every batch records its source, the fingerprints of its file and of its manifest, and the time | Low |
 | T-37 | B4 | Tampering | Somebody with the role that writes inserts false batches | The role is used at the machine only. A batch can be traced by its source, fingerprint and time. Taking a batch or a source down with one command is *Proposed, for operations* | Medium, by how the machine is protected |
 | T-38 | — | Disclosure | A backup is taken | Backups are encrypted and kept apart. *Proposed, for operations* | Open until M3 |
 

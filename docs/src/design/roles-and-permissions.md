@@ -38,12 +38,14 @@ administrative rights, cannot write to its own binary, and listens on an
 address of the machine itself. See [Networking](networking.md).
 
 **The database.** Three roles, none of them an administrator of the
-database server, none able to create roles or databases.
+database server. An administrator, here, is a role with one or more of
+these attributes: superuser, creating roles, creating databases,
+replication, bypassing row security.
 
 | Role | Used by | Schema `core` (records) | Schema `pub` (projection) |
 |---|---|---|---|
 | `satorom_owner` | `satorom db migrate`, by the operator | Owns it | Owns it |
-| `satorom_keeper` | `satorom import apply`; later the tools of review | Read and insert everywhere. Update only of descriptions: source, area, place. **No update and no delete of an observation or of its values** | Read, insert, update, delete |
+| `satorom_keeper` | `satorom import apply`; later the tools of review | Read and insert everywhere. Update only of descriptions: source, place. **No update and no delete of an observation or of its values**, nor of a batch or of the names that it gives to areas | Read, insert, update, delete |
 | `satorom_web` | `satorom serve`, the website | **Nothing** | Read |
 
 All three can read the schema `meta`, the record of applied migrations, so
@@ -57,13 +59,18 @@ so each site gets a database server of its own.
 
 - The website connects as `satorom_web`. A mistake in one of its queries
   cannot show a record, because the role has no right to read one.
-- At start, the website asks the database whether its role may use `core`,
-  is an administrator of the server, or is a member of another role, and
-  refuses to start if one answer is yes.
+- At start, the website asks the database whether its role may use `core`
+  or anything in it, is an administrator of the server, or is a member of
+  another role, and refuses to start if one answer is yes.
+- Writers take a lock that the role of the website cannot take, so that a
+  website whose role has fallen into the wrong hands cannot hold up an
+  import.
 - The password of each role is given to the program through its
   environment, never on the command line, and never appears in a log.
-- The operator creates the roles and the PostGIS extension once, when the
-  database is set up. The program does not need the rights to do so.
+- The operator sets the database up once: a database encoded in UTF-8,
+  the three roles, the PostGIS extension, and for `satorom_owner` the right
+  to create schemas in that database. The program does not need the rights
+  to do any of this, and says which statement is missing.
 
 ## People on a site (Proposed: M4 to M7)
 

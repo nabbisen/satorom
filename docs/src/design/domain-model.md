@@ -144,6 +144,13 @@ equal and it was read in later. The newest file of a source describes the
 source, lists its places and makes its statements. An older file is
 history: it is kept on record, and nothing of it is published.
 
+A file, here, is a batch: one data file as one manifest describes it
+([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)). The same
+file under a manifest of a later date is a newer statement of its source,
+so a publisher's return to an earlier file can be published. The same file
+under the same manifest is the same batch: reading it in again changes
+nothing, and its first reading is the one that counts.
+
 What follows from the rule:
 
 - **A place that the newest file does not name is withdrawn.** It is not
@@ -159,6 +166,9 @@ What follows from the rule:
   date.
 - **An area that several sources name** is described by the newest of their
   newest files.
+- **A source whose newest file lists nothing** is still shown among the
+  sources, with its date and no places, so that a reader sees that the list
+  was read and is empty.
 
 A reader of a page can therefore rely on one thing: what a source is shown
 to say is what its file of the date shown says. Nothing is taken from the

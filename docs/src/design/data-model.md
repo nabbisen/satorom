@@ -36,10 +36,10 @@ The states *Built*, *Designed* and *Proposed* are used as the page
 |---|---|---|---|
 | **Vocabulary** | its version | The kinds of place; the attributes with their type, their kinds and their volatility | By a reviewed change of the data file, with a new version |
 | **Source** | An identifier derived from its key (`slug`) | Kind of source, title, publisher, license, credit line, web address | The key never. The rest follows the newest batch of the source |
-| **Batch** | An identifier derived from the source and the fingerprint | The source, the fingerprint of the file, the date as of which the source spoke, when it was recorded | Never |
+| **Batch** | An identifier derived from the key of the source, the fingerprint of the file and the fingerprint of what its manifest states ([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)) | The source, the two fingerprints, the date as of which the source spoke, when it was recorded | Never |
 | **Area** | The national code of a local government, five digits | Its name | The name follows the newest batch that names the area, among the newest batches of the sources |
 | **Place** | An identifier derived from the key of the source and the identifier of the record | Kind; name in Japanese with reading and English form; area; address; where at the address; position; the source of this description | The description follows the newest batch of its source. A place that this batch no longer names is withdrawn from what is published. A place is not deleted |
-| **Observation** | An identifier derived from the key of the source, the fingerprint of the file and the identifier of the record: the same file gives the same observations, and a changed file gives new ones | The place; the date and whether it is the date of observing or of publishing; the method; the origin; when it was recorded; one value for each attribute it speaks of | **Never** |
+| **Observation** | An identifier derived from its batch and the identifier of the record: the same file under the same manifest gives the same observations, and a changed file or another manifest gives new ones | The place; the date and whether it is the date of observing or of publishing; the method; the origin; when it was recorded; one value for each attribute it speaks of | **Never** |
 | **Record set aside** | The batch and the number of the record | Why it could not be read | Never |
 | **Condition** | Place and attribute | Leading value; agreed or disputed; date of last confirmation; fresh until; number of independent sources; methods; differing statements | Derived again whenever an observation is added |
 | **Published place** | The identifier of the place | The description, the conditions, the sources. No origin of an observation | Replaced by each publication |
@@ -80,7 +80,7 @@ done by the pages, each time the text is shown.
 
 | Identifier | Form | Why |
 |---|---|---|
-| Place, observation, batch, source | A UUID **derived** from public names: the key of the source, the identifier of the record, the fingerprint | The same file always gives the same identifiers, on every site |
+| Place, observation, batch, source | A UUID **derived** from public names: the key of the source, the identifier of the record, the fingerprints of the file and of its manifest | The same file under the same manifest always gives the same identifiers, on every site |
 | Anything that a person creates (later) | A **random** UUID | It reveals nothing |
 | Area | The national code, five digits | It is the public name of the thing |
 | Kind, attribute, choice | A key in lower-case letters | It is read by people in files and in addresses |
@@ -119,10 +119,10 @@ read.
 
 | Table | One row is | Key | Notes |
 |---|---|---|---|
-| `source` | A source | `id`; `slug` is unique | |
-| `batch` | An import | `id`; (`source_id`, `fingerprint`) is unique | The same file is imported once |
-| `area` | A local government | `code` | |
-| `place` | A place | `id`; (`source_id`, `external_id`) is unique | Position as a geography point. Marked as withdrawn when the newest edition of its source no longer lists it |
+| `source` | A source | `id`; `slug` is unique | Names the newest batch of the source |
+| `batch` | An import | `id`; (`source_id`, fingerprint of the file, fingerprint of the manifest) is unique | The same file under the same manifest is imported once. A number that the store counts up says in which order batches were recorded: it decides between batches of one date, and no clock does |
+| `batch_area` | The name that a batch gives to an area | (`batch_id`, `code`) | Rows are inserted and never changed. An area has no record of its own: areas are shared by sources, so its public name is worked out from these rows, and can be worked out again |
+| `place` | A place | `id`; (`source_id`, `external_id`) is unique | Position as a geography point. Names the batch that describes it: the newest batch of its source that lists it. (That batch, the area of the place) is a row of `batch_area`. The place is **listed** while that batch is the newest of its source, and **withdrawn** otherwise: this is read from the two, and no mark is stored that could disagree with them |
 | `observation` | An observation | `id` | Rows are inserted and never updated or deleted. The role that writes has no right to do so |
 | `observation_value` | One value of an observation | (`observation_id`, `attribute`) | The value as JSON with its type: `{"boolean": true}`, `{"count": 2}` |
 | `rejection` | A record set aside | (`batch_id`, `record`) | |

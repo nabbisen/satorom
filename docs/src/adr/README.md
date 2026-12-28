@@ -5,8 +5,9 @@ with which consequences, and when to look again. It is short, and it is not
 changed after it is accepted, except to correct an error or to say that a
 later record replaces it. A new decision is a new record.
 
-The records below were accepted by the architect on 2026-12-27, under the
-brief that started the project. The owner can reopen any of them. Product,
+The records 0001 to 0012 were accepted by the architect on 2026-12-27,
+under the brief that started the project; a later record says when it was
+accepted. The owner can reopen any of them. Product,
 legal and governance decisions are not here: they wait for the owner and are
 listed under [Open questions and decisions](../project/open-questions.md).
 
@@ -24,6 +25,7 @@ listed under [Open questions and decisions](../project/open-questions.md).
 | [0010](0010-accessibility-target.md) | Accessibility target and evidence | Yes, at the first two levels of evidence |
 | [0011](0011-languages-and-easy-japanese.md) | Languages and Easy Japanese | Yes |
 | [0012](0012-no-third-party-runtime-services.md) | No third-party runtime services | Yes |
+| [0013](0013-a-batch-is-a-file-with-its-manifest.md) | A batch is a file with its manifest | In the domain and the import; the store is designed |
 
 ## Writing one
 

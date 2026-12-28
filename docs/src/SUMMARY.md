@@ -41,6 +41,7 @@
   - [0010 Accessibility target and evidence](adr/0010-accessibility-target.md)
   - [0011 Languages and Easy Japanese](adr/0011-languages-and-easy-japanese.md)
   - [0012 No third-party runtime services](adr/0012-no-third-party-runtime-services.md)
+  - [0013 A batch is a file with its manifest](adr/0013-a-batch-is-a-file-with-its-manifest.md)
 
 # For contributors
 

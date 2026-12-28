@@ -83,15 +83,31 @@ sees, except that a site without the demonstration banner can exist.
 
 Rules of these commands that an operator must be able to rely on:
 
-- `import apply` prints the report of `import check`, and then exactly one
-  of: `Stored as batch <id>.`, or `This file was imported before. Nothing was
-  changed.`
-- **`import apply` takes nothing away silently.** When the file is the
+- `import apply` prints the report of `import check` without its last
+  line, which says that nothing was stored, and then exactly one of:
+  - `Stored as batch <id>.` When a newer file of the source is published,
+    this follows: `A newer file of this source is published, so nothing
+    that is published has changed.`
+  - `This file was imported before with this manifest. Nothing was changed.`
+  - `This file was imported before with this manifest, and a newer file of
+    the source has been imported since. Nothing was changed. To publish
+    this file again, give the manifest the date on which the source
+    published it again.`
+- **A batch is a file with its manifest**
+  ([ADR 0013](../../docs/src/adr/0013-a-batch-is-a-file-with-its-manifest.md)).
+  The same file under a manifest that states something else, a later date
+  or a corrected credit line, is imported as a new batch.
+- **`import apply` takes nothing away silently.** When the file becomes the
   newest edition of its source, and it no longer lists places or no longer
   makes statements that are published, the command stores nothing, prints
-  how many places and how many statements would leave the public pages,
-  with the names of the first ten places, and ends with a failure, unless
-  `--allow-withdrawals` is given. A file that is empty, cut off or short of
+  what would leave the public pages, and ends with a failure, unless
+  `--allow-withdrawals` is given. It prints: how many places would be
+  withdrawn, with the names of the first ten; and how many statements would
+  no longer be made about places that both editions list, on how many
+  places, with the names of the first ten of those. A statement is one
+  attribute of one place; a value that changes is not one that is taken
+  away. Names come in the order of the public list. A file that is empty,
+  cut off or short of
   a column therefore cannot empty a site by accident.
 - A command that needs the database reads `SATOROM_DATABASE_URL` from the
   environment. There is no option for it on the command line, because a
@@ -134,15 +150,22 @@ and decision records 0001 to 0004 and 0007 to 0012.
   tables are those of [Data model](../../docs/src/design/data-model.md).
 - **Three roles**, with the rights of
   [Roles and permissions](../../docs/src/design/roles-and-permissions.md).
-  The operator creates the roles and the PostGIS extension once; a migration
-  that does not find them stops with the commands to create them.
-- **Local database only.** The program accepts a local socket or an address
-  of the machine itself, and refuses any other host with the sentence that a
-  database on another machine needs TLS, which is not supported yet.
+  The operator sets the database up once: the three roles, the PostGIS
+  extension, and for the owner's role the right to create schemas in the
+  database. A migration that does not find one of them stops with the
+  statements to run.
+- **A database in UTF-8.** The order of lists rests on it. `db migrate`
+  refuses a database in another encoding, and so does every command that
+  checks the schema.
+- **Local database only.** The program accepts a local socket, `localhost`,
+  `127.0.0.1` or `::1`, for every host that the address names, and refuses
+  any other host with the sentence that a database on another machine needs
+  TLS, which is not supported yet.
 - **`serve` checks itself at start**: it is connected as `satorom_web`;
   that role is not an administrator of the database server, is a member of
-  no other role, and has no right on the schema `core`; the schema is the
-  expected one; the projection can be read. If one check fails, or the
+  no other role, and has no right on the schema `core` or on anything in
+  it; the schema is the expected one; the projection can be read. What an
+  administrator is, the page on roles says. If one check fails, or the
   database cannot be reached, it does not start. The checks are made at
   start, not again while it runs.
 - **The expected schema.** The schema is the expected one when exactly the
@@ -156,19 +179,21 @@ and decision records 0001 to 0004 and 0007 to 0012.
 
 - **A new crate, `satorom-e2e`**, with tests only. They start the website
   of the demonstration inside the test, on a free port of the machine, and
-  drive Chromium through its WebDriver, `chromedriver`, with the crate
-  `fantoccini`.
+  drive Chromium through its WebDriver, `chromedriver`, with a small client
+  for the WebDriver protocol that belongs to the test crate.
 - **A second opinion.** Every page is examined with axe-core, limited to its
   rules for WCAG 2.0, 2.1 and 2.2 at levels A and AA. axe-core is not
   committed to the repository: the gate downloads one named version, checks
   its SHA-256, and keeps it under `target/`.
-- **What only a browser can show**: that no page scrolls sideways at a width
-  of 320 pixels; that the tab key reaches every link and control in the
-  order of the document, starting with the skip link, and that each one
+- **What only a browser can show**: that no page scrolls sideways in a
+  window 320 pixels wide; that the tab key reaches every link and control in
+  the order of the document, starting with the skip link, and that each one
   shows its focus; that every link and control outside running text is at
-  least 24 by 24 pixels.
-- **Both themes.** Everything runs once with the light and once with the
-  dark theme.
+  least 24 by 24 pixels. The last is stricter than WCAG 2.2 on purpose: it
+  does not excuse a small target for the space around it.
+- **Both themes, two windows.** Everything runs with the light and with the
+  dark theme, in a narrow window of 320 by 800 pixels and in a wide one of
+  1280 by 800.
 - **A new gate, `e2e`.** Like `db`, it is part of the full set of gates and
   of the build server.
 
@@ -183,33 +208,41 @@ nothing.
 
 1. The file and the manifest are read as `import check` reads them. A file
    that cannot be read stores nothing.
-2. If a batch with this source and this fingerprint exists, nothing is
-   changed.
-3. The batch and the records set aside are stored.
+2. If this batch exists, the same file of the same source under a manifest
+   that states the same, nothing is changed. The command says whether that
+   batch speaks for its source.
+3. The batch, the names that it gives to areas, and the records set aside
+   are stored. The store numbers the batches in the order in which it
+   records them.
 4. **A source speaks through its newest batch.** A batch is newer than
    another when its date (`as_of`) is later, or equal and it was recorded
-   later. The newest batch of a source describes the source, lists its
-   places and makes its statements. An older batch is history: it is kept,
-   and nothing of it is published. The store keeps, for each source, which
-   batch is its newest.
-5. If this batch is the newest of its source: its places are inserted or
-   described again; every place of the source that it does not name is
-   marked as withdrawn, and every place that it names is marked as listed.
-   If it would withdraw a place, or no longer makes a statement that the
-   batch before it made about a place that both name, the whole import is
-   subject to `--allow-withdrawals`.
-6. If this batch is not the newest of its source, it is history from the
-   start: a place that it brings for the first time is stored as withdrawn,
-   and no description changes.
+   later, which its number says. The newest batch of a source describes the
+   source, lists its places and makes its statements. An older batch is
+   history: it is kept, and nothing of it is published. The store keeps,
+   for each source, which batch is its newest.
+5. **A place follows the newest batch that lists it.** Each place that this
+   batch lists, and that is new or was described by an older batch, is
+   described by this batch from now on, and names it. A place is listed
+   while the batch that describes it is the newest of its source, and
+   withdrawn otherwise. Nothing is marked: a newer batch that does not list
+   a place withdraws it by being the newest, and an older batch that comes
+   later changes no place that a newer one describes.
+6. If this batch becomes the newest of its source, and a place that was
+   listed is withdrawn by it, or it no longer makes a statement that the
+   batch which spoke until now made about a place that both list, the whole
+   import is subject to `--allow-withdrawals`.
 7. Observations are inserted. They are never updated or deleted.
 8. If this batch is the newest of its source, the projection of every place
    of the source is made again, from the observations of this batch. A
-   withdrawn place has no row in `pub`. The names of areas follow the
-   newest of the newest batches that name them. The counts of areas and
-   sources are made again.
+   withdrawn place has no row in `pub`. The name of an area is the one that
+   the newest of the newest batches which name it gives. The counts of
+   areas and sources are made again.
 
-Two imports of the same source do not run at the same time: the second
-waits for the first.
+**One writer at a time.** An import and a rebuild of the projection wait
+for one another, whatever their sources, because areas and counts are
+shared between sources. The lock is one that the role of the website
+cannot take. No writer works while a migration is applied, and the check
+of the schema that a writer makes holds for the whole of its transaction.
 
 **An older edition, imported later**, is stored, and changes nothing that
 is published.
@@ -269,7 +302,9 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
   in an empty directory with an empty environment.
 - Unit 07 adds the gate **`db`**. Its tests are marked as ignored, with the
   reason, so that the gate `test` reports them as not run and never as
-  passed; the gate `db` provides a database and runs them. They include: the
+  passed; the gate `db` starts a database in a container of its own, on a
+  developer's machine and on the build server alike, and runs them. They
+  include: the
   migrations on an empty database; importing twice; a newer and an older
   edition; withdrawal and its refusal without the option; **the catalog over
   the database against the catalog in memory, for every question that the
@@ -291,6 +326,9 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | Refusing withdrawals without an option | Withdrawing silently; never withdrawing | Silent withdrawal lets a broken file empty a site; never withdrawing sends people to toilets that are gone |
 | A source speaks through its newest edition alone | Every observation of every edition counts, so that a statement which an edition no longer makes stands until it is stale | What a site shows would depend on which older files it happens to hold; a reader would take a statement of last year for one of the edition shown; and a row that is dropped would be treated otherwise than a cell that is emptied. "Not known" is the safe answer |
 | WebDriver from Rust tests | A test framework from the Node.js world | It would bring a second toolchain and its dependencies into the repository. WebDriver is a standard, and the driver comes with the browser |
+| A WebDriver client of our own in the test crate | The crates `fantoccini` and `thirtyfour` | When the development team tried them on 2026-12-28, the first could not be had without a dependency under a security advisory, and an exception in a gate is not made for convenience; the second brings a large tree of dependencies for the few calls that the checks need. The protocol is a standard over HTTP and JSON |
+| A batch is a file with its manifest | A batch is a file | A file that a publisher puts up again, and a manifest that an operator corrects, could not be imported ([ADR 0013](../../docs/src/adr/0013-a-batch-is-a-file-with-its-manifest.md)) |
+| The names of areas are kept for each batch | One row for each area, described again by each import | Areas are shared between sources. When the source that named an area last no longer names it, the name that another source gives has to be there still |
 | axe-core downloaded and checked | Committing it | The repository holds only what is ours |
 
 ## 13. Risks and unresolved questions
@@ -299,7 +337,9 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 |---|---|
 | The rules that derive a condition have met no real dispute: every place has one source | They are tested with constructed data. A pilot has to calibrate them |
 | A place that a source no longer lists is hidden, although people may know it | Right for M1, where no person has contributed. To be revisited in the RFC of contributions |
-| Whether injecting axe-core works under the policy of the pages, which allows no script | Not tried. Unit 08 tries it first and asks before choosing another way |
+| Whether injecting axe-core works under the policy of the pages, which allows no script | It does: tried by the development team on 2026-12-28, in both themes, with the inline script of a page still refused |
+| A file under a manifest that was recorded before cannot speak again when another file of the same date was recorded after it | The command says so and names the way out: a later date in the manifest. Editions of one day are rare, and a return within that day rarer |
+| A site shows sizes of text that depend on the fonts of the machine, so a check of sizes can pass on one machine and fail on another | The gate prints the fonts that the browser used. A difference between the machines is a finding about the page, which should not depend on a font |
 | Whether `chromedriver` and the database image behave on the build server as on the developer's machine | Not tried. Each unit tries it in its first step |
 | Opening hours are not read | Deferred. A wrong reading would send somebody to a closed door |
 | A statement that the newest edition no longer makes disappears from the public pages, although the fact may still hold | The program cannot tell a retraction from an omission, and "not known" is the answer that sends nobody to a facility that is gone. The operator sees the number before it happens and has to allow it. The statement stays on record; whether to show such history is an open question |

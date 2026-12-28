@@ -53,6 +53,13 @@ eighth of the cores and at least one.
 Run one heavy command at a time, and only the gates that your change touches
 while you work. Run all of them before you push.
 
+**Do not run a container tool through the guard**, nor anything else that
+holds a lock which other work on the machine needs. The guard pauses what
+it runs, and a paused `podman` keeps its lock: on 2026-12-28 this held up
+the containers of every session on a machine for some minutes. Put only
+the build or the tests under the guard, and end a guard that is paused with
+an ordinary signal, which it passes on after waking its command.
+
 ## Conventions
 
 The gate `clippy` turns every warning of the workspace's lints into an
