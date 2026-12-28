@@ -7,6 +7,9 @@ use axum::Router;
 use tokio::net::TcpListener;
 use tokio::runtime::Runtime;
 
+#[cfg(test)]
+mod tests;
+
 /// The runtime that a command runs in.
 ///
 /// # Errors
@@ -21,10 +24,15 @@ pub(crate) fn runtime() -> anyhow::Result<Runtime> {
 
 /// Serves the site, after saying in the log what is served and where.
 ///
+/// The program listens for what tells it to stop before it says that it
+/// serves. Whoever reads that line in the log may tell it to stop at once,
+/// and it then ends as it does at any other moment: in order, and with
+/// success.
+///
 /// # Errors
 ///
-/// Fails when the address cannot be listened on or the server stops with an
-/// error.
+/// Fails when the address cannot be listened on, when the program cannot
+/// listen for what tells it to stop, or when the server stops with an error.
 pub(crate) async fn serve(listen: SocketAddr, site: Router, what: &str) -> anyhow::Result<()> {
     let listener = TcpListener::bind(listen)
         .await
@@ -32,40 +40,61 @@ pub(crate) async fn serve(listen: SocketAddr, site: Router, what: &str) -> anyho
     let address = listener
         .local_addr()
         .context("the address of the listener is unknown")?;
+    let told_to_stop = stop_signal()?;
     tracing::info!(url = %format_args!("http://{address}/"), "{what}");
     axum::serve(listener, site)
-        .with_graceful_shutdown(stop_signal())
+        .with_graceful_shutdown(told_to_stop)
         .await
         .context("the server stopped with an error")?;
     tracing::info!("stopped");
     Ok(())
 }
 
-/// Waits until the program is told to stop: by an interrupt from the
-/// keyboard or, where there is one, by the signal to terminate. Requests
-/// that are being answered at that moment are answered to the end.
-async fn stop_signal() {
-    let interrupt = async {
+/// What tells the program to stop: an interrupt from the keyboard or the
+/// signal to terminate. Requests that are being answered at that moment are
+/// answered to the end.
+///
+/// Both are listened for from the moment this returns, and not from the
+/// moment the returned wait is first asked. A signal that arrives in between
+/// is kept, and the wait then ends at once. Before that moment the same
+/// signal ends the program at once, as it does any program.
+///
+/// # Errors
+///
+/// Fails when a signal cannot be listened for. A server that could not be
+/// told to stop in order is not started.
+#[cfg(unix)]
+fn stop_signal() -> anyhow::Result<impl Future<Output = ()> + Send + 'static> {
+    use tokio::signal::unix::{SignalKind, signal};
+
+    let mut interrupt = signal(SignalKind::interrupt())
+        .context("the program cannot listen for an interrupt from the keyboard")?;
+    let mut terminate = signal(SignalKind::terminate())
+        .context("the program cannot listen for the signal to terminate")?;
+    Ok(async move {
+        tokio::select! {
+            _ = interrupt.recv() => {}
+            _ = terminate.recv() => {}
+        }
+    })
+}
+
+/// What tells the program to stop: an interrupt from the keyboard.
+///
+/// # Errors
+///
+/// Never, where only the keyboard can interrupt.
+#[cfg(not(unix))]
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "the same signature as where signals can fail to be listened for"
+)]
+fn stop_signal() -> anyhow::Result<impl Future<Output = ()> + Send + 'static> {
+    Ok(async {
         if tokio::signal::ctrl_c().await.is_err() {
-            // Without a way to be interrupted, only the other signal stops us.
+            // Without a way to be interrupted, the program runs until it is
+            // ended from outside.
             std::future::pending::<()>().await;
         }
-    };
-    #[cfg(unix)]
-    let terminate = async {
-        use tokio::signal::unix::{SignalKind, signal};
-        match signal(SignalKind::terminate()) {
-            Ok(mut terminate) => {
-                terminate.recv().await;
-            }
-            Err(_) => std::future::pending::<()>().await,
-        }
-    };
-    #[cfg(not(unix))]
-    let terminate = std::future::pending::<()>();
-
-    tokio::select! {
-        () = interrupt => {}
-        () = terminate => {}
-    }
+    })
 }
