@@ -115,6 +115,7 @@ fn a_record_becomes_a_place_and_an_observation() {
         place.id,
         PlaceId::for_source_record(source.slug(), &external)
     );
+    assert_eq!(place.external_id, Some(external.clone()));
     assert_eq!(place.kind, kind("toilet"));
     assert_eq!(place.name.ja(), "中央公園トイレ");
     assert_eq!(place.area, Some(mihon_city().code));

@@ -270,7 +270,7 @@ impl Batch {
                 continue;
             }
 
-            seen.insert(facts.external_id);
+            seen.insert(facts.external_id.clone());
             if let Some(area) = &facts.area {
                 // The first name that a file gives to a code is kept.
                 areas
@@ -279,6 +279,7 @@ impl Batch {
             }
             places.push(Place {
                 id: place,
+                external_id: Some(facts.external_id),
                 kind: facts.kind,
                 name: facts.name,
                 area: facts.area.map(|area| area.code),

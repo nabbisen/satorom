@@ -151,6 +151,10 @@ impl Whereabouts {
 pub struct Place {
     /// The identifier of the place.
     pub id: PlaceId,
+    /// The identifier that the publisher gave the record, when the place was
+    /// read from one. It is kept so that a publisher can be told exactly
+    /// which record is meant.
+    pub external_id: Option<ExternalId>,
     /// What kind of place it is.
     pub kind: PlaceKindKey,
     /// Its name.
