@@ -31,7 +31,7 @@ and the people who make the project. The states *Built*, *Designed* and
 The website has no accounts and accepts no request that changes anything:
 every method other than reading is refused, and a test says so.
 
-## Programs and the database (Built: RFC 001, unit 07, in review)
+## Programs and the database (Built: RFC 001, unit 07)
 
 **The operating system.** The program runs as a user of its own without
 administrative rights, cannot write to its own binary, and listens on an
@@ -61,10 +61,11 @@ so each site gets a database server of its own.
   cannot show a record, because the role has no right to read one.
 - At start, the website asks the database whether its role may use `core`
   or anything in it, may change anything in `pub` or `meta` or create a
-  schema, is an administrator of the server, or is a member of another
-  role, and refuses to start if one answer is yes. *The check that it can
-  change nothing is designed and not built: unit 07, second round. The
-  other checks are built.*
+  schema, owns the database or anything in the three schemas, is an
+  administrator of the server, or is a member of another role, and refuses
+  to start if one answer is yes. A right that everybody has counts as a
+  right of the role. Where something can be put right by a statement, the
+  refusal gives the statement.
 - Writers take a lock that the role of the website cannot take, so that a
   website whose role has fallen into the wrong hands cannot hold up an
   import.

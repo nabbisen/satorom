@@ -171,8 +171,9 @@ and decision records 0001 to 0004 and 0007 to 0012.
   that role is not an administrator of the database server, is a member of
   no other role, and has no right on the schema `core` or on anything in
   it; it can change nothing, which is to say that it has no right but to
-  read on the schemas `pub` and `meta` and on what they hold, and no right
-  to create a schema in the database; the schema is the expected one; the
+  read on the schemas `pub` and `meta` and on what they hold, no right to
+  create a schema in the database, and owns neither the database nor
+  anything in the three schemas; the schema is the expected one; the
   projection can be read. What an administrator is, the page on roles
   says. If one check fails, or the
   database cannot be reached, it does not start. The checks are made at

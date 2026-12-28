@@ -112,8 +112,10 @@ dataset is read in the same way. The platform never fills a gap with "no".
 Every observation and every description of a place carries its source: who
 published it, under which license, and the credit line that the license asks
 for. Licenses are never merged, and a record keeps the license it came with.
-The credit is shown on the page of every place that uses the source and on
-the page of all sources, to which every page links. See
+The credit and the license are shown on the page of every place that uses
+the source and on the page of all sources, to which every page links. The
+license is named from what the manifest states, never left to the wording
+of a credit line. See
 [Data sources and licenses](../reference/data-sources.md).
 
 ## Areas

@@ -7,7 +7,7 @@ To report a vulnerability, see `SECURITY.md` in the repository.
 ## Scope and method
 
 **Scope.** Three parts, each marked: the program as it is today (*Built*);
-the database of unit 07 (*Built*, and in review); contributions by people (*Proposed*),
+the database of unit 07 (*Built*); contributions by people (*Proposed*),
 listed so that their design answers them before it is accepted.
 
 **Method.**
@@ -102,7 +102,7 @@ Whatever arrives across a boundary is not trusted.
 | T-17 | B5 | Elevation | A pull request changes the gates or the workflow to let itself pass | A pull request from outside runs without secrets and with a token that can only read; the architect reviews changes of the gates | Low |
 | T-18 | B5 | Disclosure | A private path, a name of a machine or a secret is committed to the public repository | A gate looks for private paths; no secret exists yet | Low |
 
-## Threats to the store (Built: unit 07, in review)
+## Threats to the store (Built: unit 07)
 
 Unit 07 is accepted only when the controls of T-30 to T-37 exist and are
 tested. T-38 belongs to operations.
@@ -114,7 +114,7 @@ tested. T-38 belongs to operations.
 | T-32 | B4 | Disclosure | A password of the database is seen | Given through the environment, never on the command line, never logged | Low to medium, by how the operator keeps the file of settings |
 | T-33 | B3 | Tampering | An observation, or anything else on record, is changed or deleted | The role that writes has no right to update or delete anything in the records | Low. The owner of the database could; that role is used for migrations only |
 | T-34 | B3 | Tampering | A migration that was applied is changed afterwards | Checksums of applied migrations are compared at each run | Low |
-| T-35 | B3 | Tampering | The projection differs from the records | It is written in the transaction of the import, only by the publication step; it can be rebuilt; the two catalogs are tested against each other | Low |
+| T-35 | B3 | Tampering | The projection differs from the records | It is written in the transaction of the import, only by the publication step; it can be rebuilt; the two catalogs are tested against each other; the role of the website can change nothing in it, and the program refuses to start otherwise | Low |
 | T-36 | B3 | Repudiation | Nobody knows who imported what | Every batch records its source, the fingerprints of its file and of its manifest, and the time | Low |
 | T-37 | B4 | Tampering | Somebody with the role that writes inserts false batches | The role is used at the machine only. A batch can be traced by its source, fingerprint and time. Taking a batch or a source down with one command is *Proposed, for operations* | Medium, by how the machine is protected |
 | T-38 | — | Disclosure | A backup is taken | Backups are encrypted and kept apart. *Proposed, for operations* | Open until M3 |
