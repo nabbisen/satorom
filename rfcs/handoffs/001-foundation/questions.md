@@ -22,7 +22,25 @@ machine or an account, no path outside the repository, nothing secret.
 
 ## Open
 
-None.
+### 26. A place's page names the license only if the credit line does
+
+*2026-12-28. Unit 07, seen in its trial; the page is of unit 04. Holds up
+nothing that I know of.*
+
+The trial asks for the credit line and the license on the page of every
+place. **Tried:** with the dataset of question 25, every place's page in
+every language holds the credit line, and the license stands there because
+that line names it. **Read:** the page of a place shows the title and the
+credit line of each source and no license (`satorom-web`, `view/place.rs`);
+the page of sources shows the license by name, with a link. A manifest whose
+`attribution` leaves the license out gives places' pages that do not name it,
+and nothing refuses or warns about that. FR-108 asks for "the sources with
+their credit", so the page does what its requirement says.
+
+**Proposal:** show the license beside the credit on a place's page, from the
+license of the manifest, with its link, in a unit that changes
+`satorom-web`. Whether the trial's condition is met meanwhile is yours to
+judge.
 
 ## Answered
 
