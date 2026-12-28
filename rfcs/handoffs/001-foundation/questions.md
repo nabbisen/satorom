@@ -51,6 +51,15 @@ third sentence for the case, or drop the words `Nothing that is published has
 changed` after `This batch spoke for its source already`. Until you decide,
 the command prints the sentence of the RFC word for word.
 
+### 25. The file and the manifest for the trial with a real dataset
+
+*2026-12-28. Unit 07. Holds up acceptance criterion 3 only.*
+
+The unit asks for a real dataset imported with `import apply` and served with
+`serve`, and says that the architect gives the file and its manifest. Please
+give them, outside what is committed, and say where. The rest of the unit
+goes on meanwhile.
+
 ## Answered
 
 ### Second round, 2026-12-28
