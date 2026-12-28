@@ -164,7 +164,11 @@ lists: take its description from `core.batch_place`, load the observations
 that this batch makes of it, call `satorom_domain::publication::publish`,
 replace its rows in `pub`. Write no rule of publication in SQL beyond
 choosing that batch. The name of an area is the one that the newest of the
-batches which speak and name it gives, read from `core.batch_area`. A
+batches which speak and name it gives, read from `core.batch_area`: by the
+date, and between batches of one date, that of the source whose key comes
+first. The order of readings decides nothing between sources (question
+24), so an import after which the same batch speaks as before changes
+nothing in `pub`. A
 source for which a batch speaks has a row in `pub.source`, described as
 that batch's manifest states, also with no places.
 
@@ -191,6 +195,22 @@ its own message that says what to do. An administrator is a role with one
 or more of: superuser, creating roles, creating databases, replication,
 bypassing row security. A right on `core` is any right on the schema or on
 anything in it: ask the database both ways, and refuse on either.
+
+**Added after the first review (finding F1): the website can change
+nothing.** `serve` also refuses to start when `satorom_web` has any right
+but to read on the schemas `pub` and `meta` or on anything in them: to
+insert, update, delete or truncate, to reference, to add a trigger, to
+maintain, to create in the schema; or when it may create a schema in the
+database; or when it owns anything in the three schemas. The rights that
+PostgreSQL gives to everybody on a new database (to connect, to make
+temporary tables) are not refused in this unit: closing them belongs to
+the installation, in M3. One message for the case, which names what to
+revoke. Tests, beside those of test 12: a right to insert into a table of
+`pub`, a right to create in `pub`, the right to create in the database,
+each given to `satorom_web` and once to everybody. The running guide then
+says again that `serve` does not start when the website's role could do
+more than read the public places: until this is built, it names the checks
+that exist.
 
 **Words.** Where the RFC gives the words of a message, use them. Where it
 gives none (`db status`, `db migrate`, `publication rebuild`, the refusals
@@ -330,6 +350,22 @@ an environment that holds only what the test puts there.
    architect gives you the file and its manifest when you ask for them. The
    dataset is not committed.
 4. The documentation above is written.
+
+## After the first review (2026-12-28)
+
+The first round was conditionally approved on `6212488`. A second review
+request, round 2, owes:
+
+1. **Finding F1**: the check that the website can change nothing, with its
+   tests and its sentence in the running guide. See "`serve` at start".
+2. **Acceptance criterion 3**: the trial with the real dataset that the
+   architect gave, with the commands and their output.
+3. The last line of every gate on the commit of the request.
+
+Changed by the architect with the review, and not yours to do again: the
+rule for the name of an area between sources of one date (question 24), in
+the reference and in `speaking.rs` and `keeper.rs` together; wording of
+the running guide; the pages of the book that called the store planned.
 
 ## Prohibited shortcuts
 

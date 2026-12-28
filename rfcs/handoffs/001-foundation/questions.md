@@ -22,7 +22,16 @@ machine or an account, no path outside the repository, nothing secret.
 
 ## Open
 
-### 24. A batch that already speaks, read in again, can change the name of an area
+None.
+
+## Answered
+
+### Third round, 2026-12-28
+
+Asked while unit 07 was built. Answered with the review of its first
+round.
+
+#### 24. A batch that already speaks, read in again, can change the name of an area
 
 *2026-12-28. Unit 07. Holds up nothing: the store follows the catalog in
 memory meanwhile.*
@@ -51,7 +60,36 @@ third sentence for the case, or drop the words `Nothing that is published has
 changed` after `This batch spoke for its source already`. Until you decide,
 the command prints the sentence of the RFC word for word.
 
-### 25. The file and the manifest for the trial with a real dataset
+**Answer.** Neither of your two proposals: the sentence stays, and the rule
+changes so that the sentence is true. You found that an action which the
+command calls without effect had one. The honest ways out are to say so, or
+to make it so, and a rule under which reading in again what speaks already
+changes nothing is the better rule: it can be said in one line and relied
+on.
+
+The order of readings exists to let an operator correct what they read in
+about **one** source. The name of an area is not a thing of one source, so
+the order of readings decides nothing between sources any more:
+
+- An area that several sources name is called what the newest of their
+  newest files calls it, by the date. Between files of one date, the source
+  whose key comes first decides.
+- So what is published depends on the order of readings only between two
+  files of one source that have the same date, which is where an operator
+  needs it.
+
+It is arbitrary, as every such rule is, and it is fixed. The name of an
+area should come from the register of local governments one day, and not
+from whichever source names it; that is noted for later.
+
+The architect changed the reference and the store together, because test 8
+holds the two against each other and `main` has to stay green: the order in
+`MemoryCatalog::new`, the last `ORDER BY` of `speaking.rs`, and the writer,
+which makes the areas again when another batch speaks and not otherwise.
+Your history of one date stays in test 8 and passes. *In the domain model,
+"Publication"; RFC 001, section 7, steps 6 and 7; the data model.*
+
+#### 25. The file and the manifest for the trial with a real dataset
 
 *2026-12-28. Unit 07. Holds up acceptance criterion 3 only.*
 
@@ -60,7 +98,13 @@ The unit asks for a real dataset imported with `import apply` and served with
 give them, outside what is committed, and say where. The rest of the unit
 goes on meanwhile.
 
-## Answered
+**Answer.** Given. The file is the list of public toilets of 江東区 (Koto,
+Tokyo) as the open data catalog of the Tokyo Metropolitan Government holds
+it, under CC BY 4.0; 191 places, none set aside, read by `import check` on
+`6212488`. The file and its manifest are in the team's working folder,
+outside the repository, with a note that says where and what the trial has
+to show. The file is not ours and is never committed. *The result of the
+trial goes into the review request of the second round.*
 
 ### Second round, 2026-12-28
 
