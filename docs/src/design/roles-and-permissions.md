@@ -45,7 +45,7 @@ replication, bypassing row security.
 | Role | Used by | Schema `core` (records) | Schema `pub` (projection) |
 |---|---|---|---|
 | `satorom_owner` | `satorom db migrate`, by the operator | Owns it | Owns it |
-| `satorom_keeper` | `satorom import apply`; later the tools of review | Read and insert everywhere. Update only of descriptions: source, place. **No update and no delete of an observation or of its values**, nor of a batch or of the names that it gives to areas | Read, insert, update, delete |
+| `satorom_keeper` | `satorom import apply`; later the tools of review | Read and insert, and no more: **nothing in the records is ever updated or deleted**. One exception in form only: the right that PostgreSQL asks of whoever locks the table of the writers, which has no rows | Read, insert, update, delete |
 | `satorom_web` | `satorom serve`, the website | **Nothing** | Read |
 
 All three can read the schema `meta`, the record of applied migrations, so

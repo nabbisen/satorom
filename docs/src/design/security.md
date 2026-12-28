@@ -112,7 +112,7 @@ tested. T-38 belongs to operations.
 | T-30 | B3 | Tampering | A value of a request changes a query | Queries have parameters only; no statement is built from a value | Low |
 | T-31 | B3 | Disclosure | The website reads a record | Its role has no right on the records; the program checks this at start and refuses to run otherwise | Low |
 | T-32 | B4 | Disclosure | A password of the database is seen | Given through the environment, never on the command line, never logged | Low to medium, by how the operator keeps the file of settings |
-| T-33 | B3 | Tampering | An observation is changed or deleted | The role that writes has no right to update or delete one | Low. The owner of the database could; that role is used for migrations only |
+| T-33 | B3 | Tampering | An observation, or anything else on record, is changed or deleted | The role that writes has no right to update or delete anything in the records | Low. The owner of the database could; that role is used for migrations only |
 | T-34 | B3 | Tampering | A migration that was applied is changed afterwards | Checksums of applied migrations are compared at each run | Low |
 | T-35 | B3 | Tampering | The projection differs from the records | It is written in the transaction of the import, only by the publication step; it can be rebuilt; the two catalogs are tested against each other | Low |
 | T-36 | B3 | Repudiation | Nobody knows who imported what | Every batch records its source, the fingerprints of its file and of its manifest, and the time | Low |

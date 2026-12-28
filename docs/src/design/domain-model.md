@@ -134,24 +134,33 @@ attribute the condition. It does not return who observed, or the keys by
 which independent sources are told apart: those will identify contributors
 once people can contribute.
 
-A source publishes its dataset again and again. What is published of such a
-history of files follows one rule, which the catalog in memory implements
-and a catalog over a store has to follow:
+A source publishes its dataset again and again, and an operator reads each
+file in with a manifest that describes it. Every such reading is kept on
+record, in its order. What is published of that record follows three
+rules, which the catalog in memory implements and a catalog over a store
+has to follow
+([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)):
 
-**A source speaks through its newest file.** A file is newer than another
-when the date as of which its source spoke is later, or when the dates are
-equal and it was read in later. The newest file of a source describes the
-source, lists its places and makes its statements. An older file is
-history: it is kept on record, and nothing of it is published.
+1. **What was read in last about a file holds for that file.** A data file
+   can be read in under more than one manifest: with a corrected credit
+   line, with another date. The manifest of its last reading describes it.
+   The earlier descriptions were taken back.
+2. **A source speaks through its newest file.** A file is newer than
+   another when the date of its description is later, or when the dates are
+   equal and it was read in later. The newest file of a source describes
+   the source, lists its places and makes its statements.
+3. **Everything else is history.** It is kept on record, and nothing of it
+   is published.
 
-A file, here, is a batch: one data file as one manifest describes it
-([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)). The same
-file under a manifest of a later date is a newer statement of its source,
-so a publisher's return to an earlier file can be published. The same file
-under the same manifest is the same batch: reading it in again changes
-nothing, and its first reading is the one that counts.
+What follows from the rules:
 
-What follows from the rule:
+- **An operator's mistake can be corrected.** A file that was read in with
+  a wrong manifest is read in again with the right one, and the right one
+  holds, also when the right date is the earlier of the two. A site
+  therefore never has to go on showing a date of which its operator knows
+  that it is wrong.
+- **A publisher's return to an earlier file can be shown.** The file is
+  read in again under a manifest with the date of its return.
 
 - **A place that the newest file does not name is withdrawn.** It is not
   published, whatever an older file says. When a later file names it again,
@@ -161,9 +170,9 @@ What follows from the rule:
   shown as not known. That is never read as "no": an empty cell says
   nothing, about today as about yesterday.
 - **What is published does not depend on history.** Two sites that hold the
-  same newest files show the same, whatever older files either holds and in
-  whatever order they were read in, except between two files of the same
-  date.
+  same newest files under the same descriptions show the same, whatever
+  else either holds and in whatever order it was read in, except between
+  two files of the same date.
 - **An area that several sources name** is described by the newest of their
   newest files.
 - **A source whose newest file lists nothing** is still shown among the
@@ -174,6 +183,10 @@ A reader of a page can therefore rely on one thing: what a source is shown
 to say is what its file of the date shown says. Nothing is taken from the
 public pages without the operator's leave: see the lifecycle of a dataset
 on the page [Data lifecycle and correlation](data-lifecycle.md).
+
+A batch is a data file as one manifest describes it. The same file under
+the same manifest is the same batch, with the same identifiers, however
+often it is read in.
 
 The rule of one voice for each source, among the rules of conditions above,
 is a different matter: it will count once people observe a place more than

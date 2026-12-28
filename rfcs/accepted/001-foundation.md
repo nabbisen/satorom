@@ -84,31 +84,37 @@ sees, except that a site without the demonstration banner can exist.
 Rules of these commands that an operator must be able to rely on:
 
 - `import apply` prints the report of `import check` without its last
-  line, which says that nothing was stored, and then exactly one of:
-  - `Stored as batch <id>.` When a newer file of the source is published,
-    this follows: `A newer file of this source is published, so nothing
+  line, which says that nothing was stored, and then two sentences. The
+  first says what was recorded, and is one of:
+  - `Stored as batch <id>.`
+  - `Read in again as batch <id>: this file was imported before with this
+    manifest.`
+
+  The second says what speaks for the source afterwards, and is one of:
+  - `This batch speaks for its source now.`
+  - `This batch spoke for its source already. Nothing that is published has
+    changed.`
+  - `Batch <id>, as of <date>, speaks for this source as before. Nothing
     that is published has changed.`
-  - `This file was imported before with this manifest. Nothing was changed.`
-  - `This file was imported before with this manifest, and a newer file of
-    the source has been imported since. Nothing was changed. To publish
-    this file again, give the manifest the date on which the source
-    published it again.`
-- **A batch is a file with its manifest**
+  - `Batch <id>, as of <date>, speaks for this source now: it is newer than
+    this file as its manifest dates it.`
+- **A batch is a file with its manifest, and what was read in last about a
+  file holds**
   ([ADR 0013](../../docs/src/adr/0013-a-batch-is-a-file-with-its-manifest.md)).
-  The same file under a manifest that states something else, a later date
-  or a corrected credit line, is imported as a new batch.
-- **`import apply` takes nothing away silently.** When the file becomes the
-  newest edition of its source, and it no longer lists places or no longer
-  makes statements that are published, the command stores nothing, prints
-  what would leave the public pages, and ends with a failure, unless
-  `--allow-withdrawals` is given. It prints: how many places would be
-  withdrawn, with the names of the first ten; and how many statements would
-  no longer be made about places that both editions list, on how many
-  places, with the names of the first ten of those. A statement is one
-  attribute of one place; a value that changes is not one that is taken
-  away. Names come in the order of the public list. A file that is empty,
-  cut off or short of
-  a column therefore cannot empty a site by accident.
+  A manifest is corrected by importing the file again under the right one:
+  a credit line, a license, a date, also a date that moves back.
+- **`import apply` takes nothing away silently.** When an import changes
+  which batch speaks for a source, and the one that speaks afterwards no
+  longer lists places or no longer makes statements that are published, the
+  command stores nothing, prints what would leave the public pages, and
+  ends with a failure, unless `--allow-withdrawals` is given. It prints:
+  how many places would be withdrawn, with the names of the first ten; and
+  how many statements would no longer be made about places that both
+  batches list, on how many places, with the names of the first ten of
+  those. A statement is one attribute of one place; a value that changes is
+  not one that is taken away. Names come in the order of the public list.
+  A file that is empty, cut off or short of a column therefore cannot empty
+  a site by accident.
 - A command that needs the database reads `SATOROM_DATABASE_URL` from the
   environment. There is no option for it on the command line, because a
   command line can be seen by other users of the machine.
@@ -208,50 +214,53 @@ nothing.
 
 1. The file and the manifest are read as `import check` reads them. A file
    that cannot be read stores nothing.
-2. If this batch exists, the same file of the same source under a manifest
-   that states the same, nothing is changed. The command says whether that
-   batch speaks for its source.
-3. The batch, the names that it gives to areas, and the records set aside
-   are stored. The store numbers the batches in the order in which it
-   records them.
-4. **A source speaks through its newest batch.** A batch is newer than
-   another when its date (`as_of`) is later, or equal and it was recorded
-   later, which its number says. The newest batch of a source describes the
-   source, lists its places and makes its statements. An older batch is
-   history: it is kept, and nothing of it is published. The store keeps,
-   for each source, which batch is its newest.
-5. **A place follows the newest batch that lists it.** Each place that this
-   batch lists, and that is new or was described by an older batch, is
-   described by this batch from now on, and names it. A place is listed
-   while the batch that describes it is the newest of its source, and
-   withdrawn otherwise. Nothing is marked: a newer batch that does not list
-   a place withdraws it by being the newest, and an older batch that comes
-   later changes no place that a newer one describes.
-6. If this batch becomes the newest of its source, and a place that was
-   listed is withdrawn by it, or it no longer makes a statement that the
-   batch which spoke until now made about a place that both list, the whole
-   import is subject to `--allow-withdrawals`.
-7. Observations are inserted. They are never updated or deleted.
-8. If this batch is the newest of its source, the projection of every place
-   of the source is made again, from the observations of this batch. A
-   withdrawn place has no row in `pub`. The name of an area is the one that
-   the newest of the newest batches which name it gives. The counts of
-   areas and sources are made again.
+2. If the batch is not on record, it is stored: what its manifest states,
+   the names that it gives to areas, the places that it lists as it
+   describes them, its observations, and the records set aside. A place
+   that no batch has named before is recorded as a place. If the batch is
+   on record, the same file of the same source under a manifest that states
+   the same, nothing of it is stored again.
+3. **The reading is recorded.** The store numbers the readings in their
+   order.
+4. **What speaks for the source is worked out**, by the three rules of
+   [publication](../../docs/src/design/domain-model.md#publication): what
+   was read in last about a file holds for that file; a source speaks
+   through its newest file, by the date (`as_of`) of its description and,
+   among files of one date, by the number of its reading; everything else
+   is history.
+5. If another batch speaks for the source than before, and a place that
+   was listed is withdrawn by it, or it no longer makes a statement that
+   the batch which spoke until now made about a place that both list, the
+   whole import is subject to `--allow-withdrawals`. Without it nothing is
+   stored, the reading included.
+6. If another batch speaks for the source than before, the projection of
+   the source is made again from that batch: the source and the places as
+   it describes them, and the conditions from its observations. A place
+   that it does not list has no row in `pub`. The name of an area is the
+   one that the newest of the newest files which name it gives. The counts
+   of areas and sources are made again.
+
+**The record is never changed.** Every step above inserts into `core`, and
+none updates or deletes. The role that writes has no right to. Which batch
+speaks, and whether a place is listed, is not stored in `core`: it is
+worked out from the record, so there is nothing in it that could disagree
+with itself.
 
 **One writer at a time.** An import and a rebuild of the projection wait
 for one another, whatever their sources, because areas and counts are
 shared between sources. The lock is one that the role of the website
-cannot take. No writer works while a migration is applied, and the check
-of the schema that a writer makes holds for the whole of its transaction.
+cannot take: that of a table of `core` which has no rows and no other
+purpose. No writer works while a migration is applied, and the check of
+the schema that a writer makes holds for the whole of its transaction.
 
 **An older edition, imported later**, is stored, and changes nothing that
 is published.
 
-**The catalog in memory is the reference.** The rule above is the rule
+**The catalog in memory is the reference.** The rules above are the rules
 of [publication](../../docs/src/design/domain-model.md#publication),
 which `MemoryCatalog` implements and its tests state. For every history of
 imports, `PgCatalog` answers what `MemoryCatalog` answers for the same
-batches in the same order.
+readings in the same order.
 
 **The projection holds nothing of its own**, and `publication rebuild`
 makes all of it again from the records.
@@ -275,7 +284,7 @@ The [threat model](../../docs/src/design/security.md) is part of this
 design. Unit 07 is accepted only when the controls of T-30 to T-37 exist and
 are tested, among them two that are tested by refusal: the role of the
 website is refused when it reads a record, and the writing role is refused
-when it updates or deletes an observation. Unit 08 adds no surface: its
+when it updates or deletes anything on record. Unit 08 adds no surface: its
 crate is not part of the program.
 
 No personal data is handled by M1. A change that would add any is outside
@@ -328,6 +337,8 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | WebDriver from Rust tests | A test framework from the Node.js world | It would bring a second toolchain and its dependencies into the repository. WebDriver is a standard, and the driver comes with the browser |
 | A WebDriver client of our own in the test crate | The crates `fantoccini` and `thirtyfour` | When the development team tried them on 2026-12-28, the first could not be had without a dependency under a security advisory, and an exception in a gate is not made for convenience; the second brings a large tree of dependencies for the few calls that the checks need. The protocol is a standard over HTTP and JSON |
 | A batch is a file with its manifest | A batch is a file | A file that a publisher puts up again, and a manifest that an operator corrects, could not be imported ([ADR 0013](../../docs/src/adr/0013-a-batch-is-a-file-with-its-manifest.md)) |
+| The record is only ever added to: each batch keeps how it describes its places and its source, and every reading is recorded | One row for each place and each source, described again by each import, and a mark for the newest batch | A correction can make an earlier edition speak again, and the store has to be able to publish it without the file at hand. A row that is described again has lost what the earlier edition said. And a role that may update nothing cannot be misused to change a record |
+| What was read in last about a file holds | The later date decides between two batches of one file | A date that was typed too late could never be corrected: the wrong batch would have spoken until the publisher's next edition, and the site would have shown data as fresher than it is |
 | The names of areas are kept for each batch | One row for each area, described again by each import | Areas are shared between sources. When the source that named an area last no longer names it, the name that another source gives has to be there still |
 | axe-core downloaded and checked | Committing it | The repository holds only what is ours |
 
@@ -338,7 +349,7 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | The rules that derive a condition have met no real dispute: every place has one source | They are tested with constructed data. A pilot has to calibrate them |
 | A place that a source no longer lists is hidden, although people may know it | Right for M1, where no person has contributed. To be revisited in the RFC of contributions |
 | Whether injecting axe-core works under the policy of the pages, which allows no script | It does: tried by the development team on 2026-12-28, in both themes, with the inline script of a page still refused |
-| A file under a manifest that was recorded before cannot speak again when another file of the same date was recorded after it | The command says so and names the way out: a later date in the manifest. Editions of one day are rare, and a return within that day rarer |
+| Reading a batch in again can change what is published: among files of one date the one that was read in last speaks, and the last reading of a file takes back its other descriptions | It is what makes a mistake correctable. The command says each time what speaks for the source afterwards, and takes nothing away without `--allow-withdrawals` |
 | A site shows sizes of text that depend on the fonts of the machine, so a check of sizes can pass on one machine and fail on another | The gate prints the fonts that the browser used. A difference between the machines is a finding about the page, which should not depend on a font |
 | Whether `chromedriver` and the database image behave on the build server as on the developer's machine | Not tried. Each unit tries it in its first step |
 | Opening hours are not read | Deferred. A wrong reading would send somebody to a closed door |

@@ -35,10 +35,11 @@ The states *Built*, *Designed* and *Proposed* are used as the page
 | Thing | Identified by | Holds | Can it change? |
 |---|---|---|---|
 | **Vocabulary** | its version | The kinds of place; the attributes with their type, their kinds and their volatility | By a reviewed change of the data file, with a new version |
-| **Source** | An identifier derived from its key (`slug`) | Kind of source, title, publisher, license, credit line, web address | The key never. The rest follows the newest batch of the source |
-| **Batch** | An identifier derived from the key of the source, the fingerprint of the file and the fingerprint of what its manifest states ([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)) | The source, the two fingerprints, the date as of which the source spoke, when it was recorded | Never |
-| **Area** | The national code of a local government, five digits | Its name | The name follows the newest batch that names the area, among the newest batches of the sources |
-| **Place** | An identifier derived from the key of the source and the identifier of the record | Kind; name in Japanese with reading and English form; area; address; where at the address; position; the source of this description | The description follows the newest batch of its source. A place that this batch no longer names is withdrawn from what is published. A place is not deleted |
+| **Source** | An identifier derived from its key (`slug`) | Kind of source, title, publisher, license, credit line, web address | The key never. The rest is what the manifest of the newest file of the source states |
+| **Batch** | An identifier derived from the key of the source, the fingerprint of the file and the fingerprint of what its manifest states ([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)) | The source as the manifest describes it, the two fingerprints, the date as of which the source spoke, when it was recorded | Never |
+| **Reading** | Its place in the order of readings | The batch that was read in | Never. A batch that is read in again is a new reading |
+| **Area** | The national code of a local government, five digits | Its name | The name is the one that the newest file gives which names the area, among the newest files of the sources |
+| **Place** | An identifier derived from the key of the source and the identifier of the record | Kind; name in Japanese with reading and English form; area; address; where at the address; position; the source of this description | The description is the one that the newest file of its source gives. A place that this file does not name is withdrawn from what is published. A place is not deleted |
 | **Observation** | An identifier derived from its batch and the identifier of the record: the same file under the same manifest gives the same observations, and a changed file or another manifest gives new ones | The place; the date and whether it is the date of observing or of publishing; the method; the origin; when it was recorded; one value for each attribute it speaks of | **Never** |
 | **Record set aside** | The batch and the number of the record | Why it could not be read | Never |
 | **Condition** | Place and attribute | Leading value; agreed or disputed; date of last confirmation; fresh until; number of independent sources; methods; differing statements | Derived again whenever an observation is added |
@@ -119,13 +120,24 @@ read.
 
 | Table | One row is | Key | Notes |
 |---|---|---|---|
-| `source` | A source | `id`; `slug` is unique | Names the newest batch of the source |
-| `batch` | An import | `id`; (`source_id`, fingerprint of the file, fingerprint of the manifest) is unique | The same file under the same manifest is imported once. A number that the store counts up says in which order batches were recorded: it decides between batches of one date, and no clock does |
-| `batch_area` | The name that a batch gives to an area | (`batch_id`, `code`) | Rows are inserted and never changed. An area has no record of its own: areas are shared by sources, so its public name is worked out from these rows, and can be worked out again |
-| `place` | A place | `id`; (`source_id`, `external_id`) is unique | Position as a geography point. Names the batch that describes it: the newest batch of its source that lists it. (That batch, the area of the place) is a row of `batch_area`. The place is **listed** while that batch is the newest of its source, and **withdrawn** otherwise: this is read from the two, and no mark is stored that could disagree with them |
+| `source` | A source | `id`; `slug` is unique | The key and the kind of source. How a source is described is what a manifest states, and stands with the batch |
+| `batch` | A data file as one manifest describes it | `id`; (`source_id`, fingerprint of the file, fingerprint of the manifest) is unique | What the manifest states: the description of the source, and the date as of which the source spoke. Stored when it is read in for the first time |
+| `reading` | One time that a batch was read in | A number that the store counts up | The order of readings is this number, and no clock decides it. A batch that is read in again gets a new row here and nothing else |
+| `batch_area` | The name that a batch gives to an area | (`batch_id`, `code`) | An area has no record of its own: areas are shared by sources, so its public name is worked out from these rows |
+| `place` | A place | `id`; (`source_id`, `external_id`) is unique | That the place exists, and nothing that can change. A place is not deleted |
+| `batch_place` | How a batch describes a place that it lists | (`batch_id`, `place_id`) | Kind, names, address, position as a geography point. (The batch, the area of the place) is a row of `batch_area` |
 | `observation` | An observation | `id` | Rows are inserted and never updated or deleted. The role that writes has no right to do so |
 | `observation_value` | One value of an observation | (`observation_id`, `attribute`) | The value as JSON with its type: `{"boolean": true}`, `{"count": 2}` |
 | `rejection` | A record set aside | (`batch_id`, `record`) | |
+| `writing` | Nothing: the table has no rows | | Its lock is the lock of the writers. The role that writes may lock it, and the role of the website has no right on it |
+
+**Nothing in `core` is ever changed or deleted.** Every table of it is a
+record of what was read in, and the role that writes has the right to
+insert and to read, and no other. Which batch speaks for a source, whether
+a place is listed, what a source or an area is called: none of this is
+stored in `core`. It is worked out from the record by the three rules of
+[publication](domain-model.md#publication), and can be worked out again at
+any time.
 
 **Schema `meta`**
 
@@ -156,10 +168,9 @@ Rules that the unit must keep:
    name, compared byte by byte, then by identifier.
 6. **The catalog in memory is the reference.** For every history of
    imports, the catalog over the store answers what the catalog in memory
-   answers for the same batches in the same order: the
-   [rule of publication](domain-model.md#publication), that a source speaks
-   through its newest batch, is written once, in the domain, and the two
-   catalogs are tested against each other.
+   answers for the same readings in the same order: the
+   [rules of publication](domain-model.md#publication) are written once,
+   in the domain, and the two catalogs are tested against each other.
 
 ## What comes later (Proposed)
 
