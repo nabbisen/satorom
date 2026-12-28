@@ -23,7 +23,7 @@ The reasons are in the [decision records](../adr/README.md).
 | `satorom-import` | Adapters that turn the bytes of a published file into a batch of places and observations. | Store anything. An adapter is a function of its input. |
 | `satorom-web` | The public website: routes, pages, languages, the stylesheet, and the checks of accessibility that run in its tests. | Know where the data is kept. It reads through the `Catalog` port only. |
 | `satorom` | The command-line program: the demonstration, the check of a dataset, and the commands that need the database. | Hold logic that a test would have to reach. |
-| `satorom-store` | PostgreSQL: the records, which are only ever added to; the published projection; a `Catalog` over the projection; and one way in for each of three database roles. *Built in RFC 001, unit 07, which is in review.* | Decide what is published. That is a rule of the domain: the store chooses the batch that speaks for a source, and holds no other rule. |
+| `satorom-store` | PostgreSQL: the records, which are only ever added to; the published projection; a `Catalog` over the projection; and one way in for each of three database roles. | Decide what is published. That is a rule of the domain: the store chooses the batch that speaks for a source, and holds no other rule. |
 
 Dependencies point one way: every crate may use `satorom-domain`, and
 `satorom-domain` uses none of the others. `satorom-web` and `satorom-import`

@@ -96,8 +96,8 @@ it, and nothing proves that it does not.
 
 ## The numbers today
 
-As of 2026-12-28: 388 tests, all at levels 1 and 2. 355 of them need
-nothing but the repository; 33 need a database, which the gate `db` starts.
+As of 2026-12-28: 390 tests, all at levels 1 and 2. 356 of them need
+nothing but the repository; 34 need a database, which the gate `db` starts.
 
 | Crate | Tests |
 |---|---|
@@ -105,7 +105,7 @@ nothing but the repository; 33 need a database, which the gate `db` starts.
 | `satorom-import` | 50 |
 | `satorom-web` | 135 |
 | `satorom-store` | 30, of which 21 need a database |
-| `satorom` | 23, of which 12 need a database |
+| `satorom` | 25, of which 13 need a database |
 
 ## Not tested
 

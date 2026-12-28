@@ -107,7 +107,7 @@ that a publisher can be told exactly which record is meant.
 | Free text as a value | It cannot be compared or translated, and it can hold personal data |
 | The exact time of an observation in anything public | A date is enough to judge the information, and a time helps to find the person |
 
-## The store (Built: RFC 001, unit 07, in review)
+## The store (Built: RFC 001, unit 07)
 
 The store is PostgreSQL with PostGIS, with three schemas. Two of them are
 the [publication projection](../adr/0004-publication-projection.md): what is

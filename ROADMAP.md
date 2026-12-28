@@ -25,9 +25,11 @@ risks and the decisions, is in the book:
 ## Where the project stands (2026-12-28)
 
 - **Milestone M1 Foundation is in progress.** Seven of its eight units are
-  built: the seventh, the store, is in review, and its trial with the list
-  of a real municipality is still to be made. The eighth, the checks of
-  rendered pages in a browser, is handed over.
+  built. With the seventh, the store, the list of public toilets of a real
+  municipality was imported into a database and served in three languages.
+  That unit has one round left, on its tests: they have to hold when a
+  developer's machine stops them. The eighth, the checks of rendered pages
+  in a browser, is handed over and not started.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs

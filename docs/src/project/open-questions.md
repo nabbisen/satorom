@@ -69,6 +69,7 @@ recommendation for each; none is settled.
 | 14 | The [risks that are left](../design/security.md#risks-that-are-left) when M1 is released: accepted, or reduced first | release 0.1.0 |
 | 15 | Whether a read-only site with open data opens to the public after M2 and M3, who operates it, and whether the project runs a demonstration site | M3 ends |
 | 16 | Whether the vocabulary (the keys and the names of kinds of place and of attributes) is offered under CC0 1.0 as well as under Apache-2.0, so that open data which uses its terms carries no condition of the software's license | downloads of open data are designed (M6) |
+| 17 | Whether, how and in whose name the project tells a publisher about a fault that it finds in the publisher's file. The first import of a real list found one: [four readings of names](../reference/data-sources.md) | the first conversation with that publisher; no work waits for it |
 
 ## Open
 

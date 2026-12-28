@@ -62,6 +62,8 @@ Nothing has been released yet.
   about visitors.
 - Easy Japanese with a reading on every kanji of the site's own text. Names
   and addresses from a dataset are shown as their source wrote them.
+- The page of a place names each of its sources with the credit that the
+  source asks for and with its license.
 - An audit of twenty checks of accessibility that runs in the tests over
   every page in every language, and tests of the contrast of the stylesheet.
 
@@ -95,7 +97,7 @@ Nothing has been released yet.
 - `satorom publication rebuild`.
 - `satorom serve`: the website on the database, with a role that can read
   the public places and nothing else. It does not start when that role could
-  do more.
+  do more, and it then gives the statements that take away what is too much.
 - The setting `SATOROM_DATABASE_URL`, for a database on the same machine.
 - The gate `db`, which runs the tests against a PostgreSQL that it starts in
   a container.

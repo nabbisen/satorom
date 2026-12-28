@@ -33,7 +33,7 @@ page [Requirements](../project/requirements.md) defines them.
 ```
 
 Of what is inside the frame of the machine, the program and its database
-are *Built* (the database in unit 07, which is in review); the proxy, the
+are *Built*; the proxy, the
 service and the firewall are *Designed*, and an operator sets them up by
 hand today. The lines between the boxes are
 the boundaries of trust of the [threat model](security.md).
@@ -100,7 +100,7 @@ When accounts exist, a limit of rate will need the client's address, and the
 program will take it from the proxy, from the machine itself only.
 *Proposed (M4).*
 
-## Between the program and the database (Built: unit 07, in review)
+## Between the program and the database (Built: unit 07)
 
 - The database listens on the machine itself. It is not reachable from the
   network.

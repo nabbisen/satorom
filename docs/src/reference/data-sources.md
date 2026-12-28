@@ -65,6 +65,26 @@ leave cells empty where they mean "no", to repeat identifiers and to lack
 positions. The adapter sets such records aside or shows "no information";
 it does not guess.
 
+**Imported and served.** On 2026-12-28 the list of 江東区, as its file of
+2026-10-30, was imported into a database set up by the
+[running guide](../guide/running.md) and served: 191 places, each with its
+credit and its license on every page, in the three languages. Importing the
+same file again changed no page, and neither did making the publication
+again from the records.
+
+The trial also showed what a page inherits from a file. The site shows a
+publisher's words as the publisher wrote them, and it does not correct
+them: a correction of ours would be a statement that nobody made.
+
+- **A reading can be wrong.** 4 of the 191 readings in `名称_カナ` begin
+  コウクリツ where the name begins 江東区立 (コウトウクリツ). The page in
+  Easy Japanese prints the reading above the name, so the people who rely
+  on it most see the fault. It is for the publisher to correct.
+- **A name can be written for machines.** All 191 names in `名称_英語`
+  hold underscores in place of spaces. The English page shows them so.
+  What a page should do with such a name, and what a screen reader makes
+  of it, is a question for the work on experience (M2).
+
 ## Licenses
 
 Three kinds of thing have three kinds of terms. The license of the software
