@@ -20,8 +20,8 @@ or into the RFC, not kept in a note beside the work.
 | 04 | `satorom-web` | Architect | On `main` | Not reviewed by a second person. Looked at once in a browser |
 | 05 | `satorom` (the program) | Architect | On `main` | Not reviewed by a second person |
 | 06 | The book, the RFC process, the decision records | Architect | On `main` | Not reviewed by a second person |
-| [07](./07-store.md) | `satorom-store`: PostgreSQL, the projection, database roles | Development team | On `main` since `6212488` (2026-12-28). Not complete: the trial with a real dataset and one check that the review added are open | Round 1, 2026-12-28, on `6212488`: **conditionally approved**. Conditions: finding F1 (the website can change nothing) and the trial of acceptance criterion 3, in a second round |
-| [08](./08-rendered-pages.md) | Checks of rendered pages in a browser | Development team | Handed over by the owner on 2026-12-28. Read and questioned by the team; the answers are in the unit and in the RFC. Not started | |
+| [07](./07-store.md) | `satorom-store`: PostgreSQL, the projection, database roles | Development team | Built, on `main` at `5618f0a` (2026-12-28). Not complete: its tests have to hold through a pause of the machine | Round 1, 2026-12-28, on `6212488`: conditionally approved. Round 2, 2026-12-28, on `5618f0a`: **conditionally approved**. Both conditions of round 1 are met: the website can change nothing, and the list of a real municipality was imported and served. One condition is left, on the tests (findings F3 and F4), in a third round |
+| [08](./08-rendered-pages.md) | Checks of rendered pages in a browser | Development team | Handed over by the owner on 2026-12-28. Read and questioned by the team; the answers are in the unit and in the RFC. Not started: it comes after the third round of unit 07, and starts at the owner's word | |
 
 Units 01 to 06 have no file of their own: they were built together as the
 foundation, and the book, the change log and the code describe them. The

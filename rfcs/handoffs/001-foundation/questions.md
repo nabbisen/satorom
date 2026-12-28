@@ -22,7 +22,16 @@ machine or an account, no path outside the repository, nothing secret.
 
 ## Open
 
-### 26. A place's page names the license only if the credit line does
+None.
+
+## Answered
+
+### Fourth round, 2026-12-28
+
+Asked from the trial of unit 07. Answered with the review of its second
+round.
+
+#### 26. A place's page names the license only if the credit line does
 
 *2026-12-28. Unit 07, seen in its trial; the page is of unit 04. Holds up
 nothing that I know of.*
@@ -42,7 +51,18 @@ license of the manifest, with its link, in a unit that changes
 `satorom-web`. Whether the trial's condition is met meanwhile is yours to
 judge.
 
-## Answered
+**Answer.** Your proposal, and built: the page of a place names the license
+of each source by itself, with its link, from what the manifest states. A
+credit line is the publisher's wording, and a page must not depend on it
+to say under which terms the data stands: the terms are a fact that we
+hold. The page of a place now shows, for each source, its title with the
+way to the page of sources, its credit, and its license.
+
+The condition of the trial was met as it stood, because the credit of this
+dataset names the license; a dataset whose credit does not would have
+failed it, and no longer can. The website is the architect's unit, and the
+architect built this with the review. *In the requirements, FR-108;
+`satorom-web`: `view/place.rs`, `app/tests.rs`.*
 
 ### Third round, 2026-12-28
 

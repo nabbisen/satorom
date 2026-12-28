@@ -351,10 +351,58 @@ an environment that holds only what the test puts there.
    dataset is not committed.
 4. The documentation above is written.
 
+## After the second review (2026-12-28)
+
+The second round was conditionally approved on `5618f0a`. Both conditions
+of the first round are met, and nothing in the store is asked to change.
+What the section below asked for is done; it stays as the record.
+
+**One condition is left, and it is about the tests.** The architect's run
+of the gate `db` failed in four tests after the guard had stopped it for
+eleven minutes. A third review request, round 3, owes:
+
+1. **A stop of any length, at any moment, fails no test** (finding F3).
+   The tests of the built program wait with deadlines of the clock on the
+   wall, and the program does too (5 s for a connection, 10 s for a lock).
+   The guard stops the tests and the program together. The way is the one
+   that the team proposed: something in the test run sees that the process
+   was stopped, because a short sleep took far longer than asked; what
+   failed while that was so is run once more, and only then.
+   - Each second run is said in the output of the test, with its reason.
+   - On a machine that never stops a test, nothing is ever run twice: the
+     build server must not be able to hide a fault this way.
+   - No setting in the program that only tests use.
+   - The part that sees a stop has a test of its own.
+2. **What a test changes that other tests share is put back also when the
+   test fails** (finding F4). Today a test that gives `satorom_web` an
+   attribute of an administrator leaves it there when a call in between
+   panics, and every later test that starts `serve` fails for it. The same
+   holds for the other tests that run alone. The means are the team's.
+3. **Evidence**: the gate `db` passes with the tests and the program
+   stopped for at least two minutes at each of a login, a start of
+   `serve`, a stop of `serve`, and the wait for a lock. How that is
+   arranged is the team's choice; the request says what was run.
+4. The page for contributors: the paragraph on what a pause can do goes,
+   or says what is left.
+
+Place what sees a stop so that unit 08 can use it for its browser.
+
+Not part of this round: the program said that it serves before it listened
+for the signal to stop (finding F5). That was a fault of unit 05, and the
+architect corrected it with the review; pull `main` first.
+
+Left open on purpose, for the installation in M3: the schema `public` of a
+database that was upgraded from an old PostgreSQL, rights on types, and the
+rights that everybody has on a new database.
+
+Added to the check of F1 by the team, and accepted: `serve` also refuses a
+role of the website that owns the database, that may run a function or use
+a sequence in `pub` or `meta`, or that may pass on its right to read.
+
 ## After the first review (2026-12-28)
 
 The first round was conditionally approved on `6212488`. A second review
-request, round 2, owes:
+request, round 2, owed:
 
 1. **Finding F1**: the check that the website can change nothing, with its
    tests and its sentence in the running guide. See "`serve` at start".
