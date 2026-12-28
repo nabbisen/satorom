@@ -172,9 +172,15 @@ What follows from the rules:
 - **What is published does not depend on history.** Two sites that hold the
   same newest files under the same descriptions show the same, whatever
   else either holds and in whatever order it was read in, except between
-  two files of the same date.
-- **An area that several sources name** is described by the newest of their
-  newest files.
+  two files of one source that have the same date.
+- **An area that several sources name** is called what the newest of their
+  newest files calls it, by the date. Between files of one date, the source
+  whose key comes first decides. The order of readings decides nothing
+  between sources: it is there to let an operator correct what they read
+  in about one source, and a name of an area is not a thing of one source.
+- **Reading in again a batch that speaks already changes nothing that is
+  published.** It follows from the rules, and the command can say so and
+  be right.
 - **A source whose newest file lists nothing** is still shown among the
   sources, with its date and no places, so that a reader sees that the list
   was read and is empty.

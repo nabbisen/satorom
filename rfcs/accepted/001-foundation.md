@@ -170,8 +170,11 @@ and decision records 0001 to 0004 and 0007 to 0012.
 - **`serve` checks itself at start**: it is connected as `satorom_web`;
   that role is not an administrator of the database server, is a member of
   no other role, and has no right on the schema `core` or on anything in
-  it; the schema is the expected one; the projection can be read. What an
-  administrator is, the page on roles says. If one check fails, or the
+  it; it can change nothing, which is to say that it has no right but to
+  read on the schemas `pub` and `meta` and on what they hold, and no right
+  to create a schema in the database; the schema is the expected one; the
+  projection can be read. What an administrator is, the page on roles
+  says. If one check fails, or the
   database cannot be reached, it does not start. The checks are made at
   start, not again while it runs.
 - **The expected schema.** The schema is the expected one when exactly the
@@ -237,8 +240,11 @@ nothing.
    the source is made again from that batch: the source and the places as
    it describes them, and the conditions from its observations. A place
    that it does not list has no row in `pub`. The name of an area is the
-   one that the newest of the newest files which name it gives. The counts
-   of areas and sources are made again.
+   one that the newest of the newest files which name it gives: by the
+   date, and between files of one date, that of the source whose key comes
+   first. The counts of areas and sources are made again.
+7. If the same batch speaks for the source as before, nothing that is
+   published changes, whatever was read in.
 
 **The record is never changed.** Every step above inserts into `core`, and
 none updates or deletes. The role that writes has no right to. Which batch
@@ -339,6 +345,7 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | A batch is a file with its manifest | A batch is a file | A file that a publisher puts up again, and a manifest that an operator corrects, could not be imported ([ADR 0013](../../docs/src/adr/0013-a-batch-is-a-file-with-its-manifest.md)) |
 | The record is only ever added to: each batch keeps how it describes its places and its source, and every reading is recorded | One row for each place and each source, described again by each import, and a mark for the newest batch | A correction can make an earlier edition speak again, and the store has to be able to publish it without the file at hand. A row that is described again has lost what the earlier edition said. And a role that may update nothing cannot be misused to change a record |
 | What was read in last about a file holds | The later date decides between two batches of one file | A date that was typed too late could never be corrected: the wrong batch would have spoken until the publisher's next edition, and the site would have shown data as fresher than it is |
+| Between sources of one date, the key of the source decides the name of an area | The file that was read in last decides, as it does within one source | Reading in again a batch that speaks already would then change a name on the public pages, although every source says what it said. Found by the development team while building unit 07 |
 | The names of areas are kept for each batch | One row for each area, described again by each import | Areas are shared between sources. When the source that named an area last no longer names it, the name that another source gives has to be there still |
 | axe-core downloaded and checked | Committing it | The repository holds only what is ours |
 

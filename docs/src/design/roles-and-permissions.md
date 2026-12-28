@@ -31,7 +31,7 @@ and the people who make the project. The states *Built*, *Designed* and
 The website has no accounts and accepts no request that changes anything:
 every method other than reading is refused, and a test says so.
 
-## Programs and the database (Designed: RFC 001, unit 07)
+## Programs and the database (Built: RFC 001, unit 07, in review)
 
 **The operating system.** The program runs as a user of its own without
 administrative rights, cannot write to its own binary, and listens on an
@@ -60,8 +60,11 @@ so each site gets a database server of its own.
 - The website connects as `satorom_web`. A mistake in one of its queries
   cannot show a record, because the role has no right to read one.
 - At start, the website asks the database whether its role may use `core`
-  or anything in it, is an administrator of the server, or is a member of
-  another role, and refuses to start if one answer is yes.
+  or anything in it, may change anything in `pub` or `meta` or create a
+  schema, is an administrator of the server, or is a member of another
+  role, and refuses to start if one answer is yes. *The check that it can
+  change nothing is designed and not built: unit 07, second round. The
+  other checks are built.*
 - Writers take a lock that the role of the website cannot take, so that a
   website whose role has fallen into the wrong hands cannot hold up an
   import.

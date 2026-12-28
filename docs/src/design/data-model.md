@@ -38,7 +38,7 @@ The states *Built*, *Designed* and *Proposed* are used as the page
 | **Source** | An identifier derived from its key (`slug`) | Kind of source, title, publisher, license, credit line, web address | The key never. The rest is what the manifest of the newest file of the source states |
 | **Batch** | An identifier derived from the key of the source, the fingerprint of the file and the fingerprint of what its manifest states ([ADR 0013](../adr/0013-a-batch-is-a-file-with-its-manifest.md)) | The source as the manifest describes it, the two fingerprints, the date as of which the source spoke, when it was recorded | Never |
 | **Reading** | Its place in the order of readings | The batch that was read in | Never. A batch that is read in again is a new reading |
-| **Area** | The national code of a local government, five digits | Its name | The name is the one that the newest file gives which names the area, among the newest files of the sources |
+| **Area** | The national code of a local government, five digits | Its name | The name is the one that the newest file gives which names the area, among the newest files of the sources: by the date, and between files of one date by the key of the source, the first in order |
 | **Place** | An identifier derived from the key of the source and the identifier of the record | Kind; name in Japanese with reading and English form; area; address; where at the address; position; the source of this description | The description is the one that the newest file of its source gives. A place that this file does not name is withdrawn from what is published. A place is not deleted |
 | **Observation** | An identifier derived from its batch and the identifier of the record: the same file under the same manifest gives the same observations, and a changed file or another manifest gives new ones | The place; the date and whether it is the date of observing or of publishing; the method; the origin; when it was recorded; one value for each attribute it speaks of | **Never** |
 | **Record set aside** | The batch and the number of the record | Why it could not be read | Never |
@@ -93,8 +93,7 @@ could be traced to a person.
 
 The identifier that the publisher gave a record is kept with the place, so
 that a publisher can be told exactly which record is meant.
-*Designed (unit 07): today it is used to derive the identifier and then
-dropped.*
+*Built with the store (unit 07).*
 
 ## What the model does not have, on purpose
 
@@ -108,7 +107,7 @@ dropped.*
 | Free text as a value | It cannot be compared or translated, and it can hold personal data |
 | The exact time of an observation in anything public | A date is enough to judge the information, and a time helps to find the person |
 
-## The store (Designed: RFC 001, unit 07)
+## The store (Built: RFC 001, unit 07, in review)
 
 The store is PostgreSQL with PostGIS, with three schemas. Two of them are
 the [publication projection](../adr/0004-publication-projection.md): what is
