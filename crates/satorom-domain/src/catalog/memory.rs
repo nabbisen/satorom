@@ -1,6 +1,6 @@
 //! A catalog that is held in memory.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::future::ready;
 
 use time::Date;
@@ -38,45 +38,56 @@ struct Entry {
 }
 
 impl MemoryCatalog {
-    /// Publishes the batches and keeps the result.
+    /// Publishes what was read in and keeps the result.
     ///
-    /// The batches are the history of what was read in, in the order in
-    /// which it was read in. One rule decides what of it is published, and
-    /// a catalog over a store follows the same rule:
+    /// The batches are the readings: every time that a file was read in
+    /// with its manifest, in that order. A batch that was read in more
+    /// than once stands in the list more than once. Three rules decide what
+    /// of it is published, and a catalog over a store follows the same
+    /// rules:
     ///
-    /// **A source speaks through its newest batch.** A batch is newer than
-    /// another when its date is later, or when the dates are equal and it
-    /// comes later in the list. The newest batch of a source describes the
-    /// source, lists its places and makes its statements. An older batch is
-    /// history: it is kept, and nothing of it is published.
+    /// 1. **What was read in last about a file holds for that file.** Of
+    ///    the batches that one data file of a source gave under different
+    ///    manifests, the one that was read in last describes the file. The
+    ///    others are descriptions that were taken back.
+    /// 2. **A source speaks through its newest file.** A file is newer than
+    ///    another when the date of its description is later, or when the
+    ///    dates are equal and it was read in later. The newest file of a
+    ///    source describes the source, lists its places and makes its
+    ///    statements.
+    /// 3. **Everything else is history.** It is kept, and nothing of it is
+    ///    published.
     ///
-    /// The same file under the same manifest is one batch, however often it
-    /// was read in: its first reading counts, and a later one changes
-    /// nothing.
-    ///
-    /// So a place that the newest batch does not name is withdrawn, and a
+    /// So a place that the newest file does not name is withdrawn, and a
     /// statement that it does not make is no longer published, whatever an
-    /// older batch says. An area that several sources name is described by
-    /// the newest of their newest batches.
+    /// older file says. A manifest that was wrong is corrected by reading
+    /// the file in again under the right one, also when the right date is
+    /// the earlier one. An area that several sources name is described by
+    /// the newest of their newest files.
     #[must_use]
     pub fn new(vocabulary: &Vocabulary, batches: &[Batch]) -> Self {
-        // A batch that was read in before is not read in again.
-        let mut read = BTreeSet::new();
-        // Oldest first. The sort keeps batches of one date in their order.
-        let mut history: Vec<&Batch> = batches
-            .iter()
-            .filter(|batch| read.insert(batch.id))
-            .collect();
-        history.sort_by_key(|batch| batch.header.as_of);
+        // What was read in last about a file describes it. The number is
+        // the place of that reading in the list.
+        let mut described = BTreeMap::new();
+        for (reading, batch) in batches.iter().enumerate() {
+            let file = (batch.header.source.id(), &batch.header.fingerprint);
+            described.insert(file, (reading, batch));
+        }
 
-        // The newest batch of each source, still oldest first.
-        let mut spoken = BTreeSet::new();
-        let mut newest: Vec<&Batch> = history
-            .into_iter()
-            .rev()
-            .filter(|batch| spoken.insert(batch.header.source.id()))
-            .collect();
-        newest.reverse();
+        // The newest file of each source, the newest of them last.
+        let mut speaking: BTreeMap<SourceId, (Date, usize, &Batch)> = BTreeMap::new();
+        for (reading, batch) in described.into_values() {
+            let candidate = (batch.header.as_of, reading, batch);
+            let newest = speaking
+                .entry(batch.header.source.id())
+                .or_insert(candidate);
+            if (candidate.0, candidate.1) > (newest.0, newest.1) {
+                *newest = candidate;
+            }
+        }
+        let mut newest: Vec<(Date, usize, &Batch)> = speaking.into_values().collect();
+        newest.sort_by_key(|&(as_of, reading, _)| (as_of, reading));
+        let newest: Vec<&Batch> = newest.into_iter().map(|(_, _, batch)| batch).collect();
 
         let mut sources: BTreeMap<SourceId, (Source, Date)> = BTreeMap::new();
         let mut areas = BTreeMap::new();

@@ -480,11 +480,11 @@ async fn a_file_that_comes_back_at_a_later_date_speaks_for_its_source_again() {
     assert_eq!(sources[0].as_of, date!(2028 - 04 - 01));
 }
 
-/// The same file under the same manifest is one batch. Reading it in again
-/// changes nothing, also when another file of the same date was read in
-/// between: the first reading counts.
+/// What was read in last about a file holds. Among files of one date, the
+/// one that was read in last speaks, also when that reading is a second
+/// one of the same batch.
 #[tokio::test]
-async fn the_same_file_under_the_same_manifest_is_read_in_once() {
+async fn a_batch_that_is_read_in_again_counts_as_read_in_last() {
     let day = date!(2026 - 04 - 01);
     let first = edition('a', day, three_toilets());
     let mut without_station = three_toilets();
@@ -493,17 +493,49 @@ async fn the_same_file_under_the_same_manifest_is_read_in_once() {
     let again = edition('a', day, three_toilets());
     assert_eq!(first.id, again.id);
 
-    let read_twice = MemoryCatalog::new(&vocabulary(), &[first.clone(), second.clone(), again]);
-    let read_once = MemoryCatalog::new(&vocabulary(), &[first, second]);
-    assert_eq!(answers(&read_twice).await, answers(&read_once).await);
+    let total = async |batches: &[Batch]| {
+        let catalog = MemoryCatalog::new(&vocabulary(), batches);
+        catalog.places(&PlaceQuery::default()).await.unwrap().total
+    };
+    assert_eq!(total(&[first.clone(), second.clone()]).await, 2);
+    assert_eq!(total(&[first.clone(), second.clone(), again]).await, 3);
+
+    // Read in twice in a row, it is what it was after the first time.
+    let once = MemoryCatalog::new(&vocabulary(), &[second.clone(), first.clone()]);
+    let twice = MemoryCatalog::new(&vocabulary(), &[second, first.clone(), first]);
+    assert_eq!(answers(&twice).await, answers(&once).await);
+}
+
+/// An operator who gave a file a date that is too late corrects it by
+/// reading the file in again under the right manifest. The wrong
+/// description is taken back, although its date is the later one.
+#[tokio::test]
+async fn a_date_that_is_corrected_to_an_earlier_one_takes_effect() {
+    let wrong = edition('a', date!(2027 - 04 - 01), three_toilets());
+    let right = edition('a', date!(2026 - 04 - 01), three_toilets());
+    let catalog = MemoryCatalog::new(&vocabulary(), &[wrong.clone(), right.clone()]);
+    let sources = catalog.sources().await.unwrap();
+    assert_eq!(sources[0].as_of, date!(2026 - 04 - 01));
+    let station = catalog.place(id("3")).await.unwrap().unwrap();
     assert_eq!(
-        read_twice
-            .places(&PlaceQuery::default())
-            .await
-            .unwrap()
-            .total,
-        2
+        station.place.conditions[0].condition.last_confirmed_on,
+        date!(2026 - 04 - 01)
     );
+
+    // An edition between the two dates was hidden by the wrong date. With
+    // the correction it is the newest file, and speaks.
+    let mut without_station = three_toilets();
+    without_station.truncate(2);
+    let between = edition('b', date!(2026 - 10 - 01), without_station);
+    let catalog = MemoryCatalog::new(&vocabulary(), &[between, wrong.clone(), right.clone()]);
+    let sources = catalog.sources().await.unwrap();
+    assert_eq!(sources[0].as_of, date!(2026 - 10 - 01));
+    assert_eq!(sources[0].places, 2);
+
+    // The first description holds again when it is read in again.
+    let catalog = MemoryCatalog::new(&vocabulary(), &[wrong.clone(), right, wrong]);
+    let sources = catalog.sources().await.unwrap();
+    assert_eq!(sources[0].as_of, date!(2027 - 04 - 01));
 }
 
 /// A source whose newest file lists nothing is still shown, with its date

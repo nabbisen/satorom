@@ -38,10 +38,10 @@ Nothing has been released yet.
   side reads through. A source speaks through the newest edition of its
   dataset: a place that it no longer lists and a statement that it no
   longer makes are no longer published, and older editions are history.
-- An edition is a data file as its manifest describes it. The same file
-  under the same manifest is read in once; under a manifest of a later
-  date, or a corrected one, it is a new edition that can speak for its
-  source, so that a publisher's return to an earlier file can be shown
+- An edition is a data file as its manifest describes it, and what was
+  read in last about a file holds: a manifest that was wrong, its date
+  included, is corrected by reading the file in again under the right one,
+  and a publisher's return to an earlier file can be shown
   ([ADR 0013](./docs/src/adr/0013-a-batch-is-a-file-with-its-manifest.md)).
 
 **Import** (unit 03)
