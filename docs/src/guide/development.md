@@ -65,8 +65,8 @@ starts the built program, runs inside `again_if_stopped`
 was stopped, because a short sleep took far longer than asked, and a test
 that failed during such a stop is run again from its beginning. It says so,
 also when it then passes: look for `RUN AGAIN`. A test that fails in a run
-without a stop fails, and so does one that has failed ten times, stops or
-not. The build server never stops a test, so nothing is run twice there, and
+without a stop fails, and so does one that has failed thirty times, stops
+or not. The build server never stops a test, so nothing is run twice there, and
 its result is the one that counts.
 
 On a machine that does stop the tests, a fault that shows only now and then

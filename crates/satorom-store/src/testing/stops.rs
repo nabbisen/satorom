@@ -24,8 +24,10 @@ const TICK: Duration = Duration::from_millis(50);
 pub(crate) const STOP: Duration = Duration::from_secs(2);
 
 /// A test that has failed this many times, each time in a run with a stop,
-/// fails.
-pub(crate) const MOST_RUNS: u32 = 10;
+/// fails. A machine that stays hot stops it again and again: the test of a
+/// database that goes away, which has to wait for seconds, has needed seven
+/// runs.
+pub(crate) const MOST_RUNS: u32 = 30;
 
 /// What the looks at the clock have shown.
 #[derive(Debug)]
