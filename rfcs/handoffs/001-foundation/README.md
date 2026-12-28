@@ -20,8 +20,8 @@ or into the RFC, not kept in a note beside the work.
 | 04 | `satorom-web` | Architect | On `main` | Not reviewed by a second person. Looked at once in a browser |
 | 05 | `satorom` (the program) | Architect | On `main` | Not reviewed by a second person |
 | 06 | The book, the RFC process, the decision records | Architect | On `main` | Not reviewed by a second person |
-| [07](./07-store.md) | `satorom-store`: PostgreSQL, the projection, database roles | Development team | Handed over by the owner on 2026-12-28. Not started | |
-| [08](./08-rendered-pages.md) | Checks of rendered pages in a browser | Development team | Handed over by the owner on 2026-12-28. Not started | |
+| [07](./07-store.md) | `satorom-store`: PostgreSQL, the projection, database roles | Development team | Handed over by the owner on 2026-12-28. Read and questioned by the team; the answers are in the unit and in the RFC. Not started | |
+| [08](./08-rendered-pages.md) | Checks of rendered pages in a browser | Development team | Handed over by the owner on 2026-12-28. Read and questioned by the team; the answers are in the unit and in the RFC. Not started | |
 
 Units 01 to 06 have no file of their own: they were built together as the
 foundation, and the book, the change log and the code describe them. The
@@ -61,7 +61,8 @@ starts when the owner says so, from the newest commit of `main`.
 8. **The repository is public.** No real dataset, no data about a person, no
    secret, no name of a machine, no path of a home directory.
 9. **Heavy runs** go through the guard, one at a time. See the page for
-   contributors.
+   contributors. A container tool never runs through the guard: paused, it
+   keeps a lock that other work on the machine waits for.
 
 ## How the work reaches `main`
 

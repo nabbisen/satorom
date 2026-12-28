@@ -24,7 +24,8 @@ Read, in this order:
 4. [Data lifecycle and correlation](../../../docs/src/design/data-lifecycle.md),
    "A dataset and its batches" and "A place".
 5. [Threat model](../../../docs/src/design/security.md), T-30 to T-37.
-6. [ADR 0004](../../../docs/src/adr/0004-publication-projection.md).
+6. [ADR 0004](../../../docs/src/adr/0004-publication-projection.md) and
+   [ADR 0013](../../../docs/src/adr/0013-a-batch-is-a-file-with-its-manifest.md).
 7. [Domain model](../../../docs/src/design/domain-model.md), the section
    "Publication": the rule for a history of files.
 8. In the code: `satorom-domain` `catalog.rs` with `catalog/memory.rs` (the
@@ -36,7 +37,9 @@ Read, in this order:
 
 - A new crate `crates/satorom-store`, added to the workspace.
 - `satorom`: the commands `db status`, `db migrate`, `import apply`,
-  `publication rebuild`, `serve`.
+  `publication rebuild`, `serve`. In `check.rs` the report may be split, so
+  that `import apply` prints it without its last line; what `import check`
+  prints stays the same, byte for byte.
 - `satorom-domain`: `Place` gains the identifier that the publisher gave the
   record, as an optional field, set by `Batch::assemble`. Nothing else.
 - `tools/gate.py`: a gate `db`. `.github/workflows/ci.yml`: a database for
@@ -58,14 +61,18 @@ Read, in this order:
 **Dependencies.** `tokio-postgres`, `deadpool-postgres`, `postgres-types`
 with its features for `uuid`, `time` and JSON, and `serde_json`. Add them to
 the workspace dependencies in their newest releases and record the versions
-in your review request. No other new dependency without asking. `cargo deny`
-must stay clean without a new exception.
+in your review request. No other crate that is new to the workspace without
+asking; a crate that the workspace has already may be used. `satorom-import`
+may be a dependency of the tests of the store (a dev-dependency), for the
+datasets of the demonstration, and of nothing else in the crate.
+`cargo deny` must stay clean without a new exception.
 
 **Migrations.** SQL files under `crates/satorom-store/migrations/`, named
 `0001_name.sql`, built into the program. A runner applies those that wait,
 each in a transaction, in order, and records version, name and SHA-256 in
 `meta.migration`. Before applying, it compares the checksums of those
-already applied and stops if one differs. Two runners do not run at once.
+already applied and stops if one differs. Two runners do not run at once,
+and no import or rebuild works while a migration is applied.
 A database without the table `meta.migration` is one to which no migration
 was applied: `db status` says so and creates nothing. The schema is *the
 expected one* when exactly the migrations that are built into the program
@@ -74,8 +81,11 @@ are applied, with the same checksums: not fewer and not more.
 **Migration 0001** creates the schemas `meta`, `core` and `pub`, the tables
 of the data model, and the rights of the three roles exactly as the page
 on roles states them. It revokes everything from `PUBLIC` on the three
-schemas. If a role or the PostGIS extension is missing, it stops with a
-message that contains the statements an operator has to run.
+schemas. If a role, the PostGIS extension or the owner's right to create
+schemas in the database is missing, it stops with a message that contains
+the statements an operator has to run. A database that is not encoded in
+UTF-8 is refused, by `db migrate` and by every command that checks the
+schema: the order of lists rests on the encoding.
 
 **Columns.** The tables and keys are those of the data model. The columns
 mirror the fields of the domain types. Give the mapping, field by column, in
@@ -91,22 +101,43 @@ your review request. Fixed points:
   does not have this shape is an error, never a guess;
 - every foreign key is declared, and every column that the domain type
   requires is `NOT NULL`;
+- `core.batch` has a number that the database counts up (an identity
+  column). It is the order of recording, and nothing else is: not
+  `recorded_at`, which comes from a clock;
+- `core.batch_area`, `core.batch`, `core.observation` and
+  `core.observation_value` are only ever inserted into;
+- whether a place is listed is read from the batch that describes it and
+  the newest batch of its source. No column says it a second time;
 - `pub.place` has the sort key of the name. Lists are ordered by
   `sort_key COLLATE "C", id`, which is the order of the catalog in memory.
 
 **The writer.** A function that takes a batch and does what section 7 of the
-RFC lists, in one transaction, and returns what happened: stored, or
-imported before; how many places are new, described again, withdrawn; how
-many statements the batch before made that this one no longer makes. A
-lock on the source makes a second import of the same source wait.
-Without `--allow-withdrawals`, a transaction that would withdraw a place
-or take a statement from the public pages is rolled back, and the result
-names how many places, the first ten of them, and how many statements.
+RFC lists, in one transaction, and returns what happened: stored, and
+whether the batch speaks for its source; or imported before, and whether
+that batch speaks for its source; how many places are new, described
+again, withdrawn; how many statements the batch that spoke until now made
+that this one no longer makes. Without `--allow-withdrawals`, a
+transaction that would withdraw a place or take a statement from the
+public pages is rolled back, and the result names what section 5 of the
+RFC lists: the numbers, and the first ten names of each kind in the order
+of the public list (sort key, then identifier).
+
+**One writer at a time.** Every writer, an import or a rebuild, takes the
+same lock at the start of its transaction and checks the schema after it
+has the lock. The lock must be one that `satorom_web` cannot take: a lock
+on a table of `core`, not an advisory lock, which every role can take.
+Locking `core.source` in a mode that excludes other writers and admits
+readers is the expected way, since the keeper may update that table; this
+was not tried. How the runner of migrations keeps writers out is yours to
+propose in the review request.
 
 **Publication.** For each place that is listed: load the observations that
 the newest batch of its source makes of it, call
 `satorom_domain::publication::publish`, replace its rows in `pub`. Write no
-rule of publication in SQL beyond choosing that batch.
+rule of publication in SQL beyond choosing that batch. The name of an area
+is the one that the newest of the newest batches which name it gives, read
+from `core.batch_area`. A source that has a newest batch has a row in
+`pub.source`, also with no places.
 
 **`PgCatalog`.** Implements `Catalog` over `pub` and nothing else. Every
 statement has parameters. An error of the database becomes a `CatalogError`;
@@ -114,8 +145,10 @@ the pages already answer it with "cannot answer" and log the cause.
 
 **Connection.** From `SATOROM_DATABASE_URL`. Refuse any host that is not a
 local socket, `localhost`, `127.0.0.1` or `::1`, with the sentence that the
-RFC gives. A pool of at most eight connections; give up after 5 seconds.
-Never print or log the address.
+RFC gives. This holds for every host that the address names, in whatever
+form it names it (a list of hosts, `hostaddr`), and an address without a
+host is refused as well. A pool of at most eight connections; give up after
+5 seconds. Never print or log the address.
 
 **One role for each command.** Before it reads or writes anything else, a
 command asks the database which role it is connected as, and refuses any
@@ -125,7 +158,17 @@ role that the command needs and the role that it was given. The names of
 the roles are not secret; the address and the password are.
 
 **`serve` at start.** The checks of the RFC, section 6. Each failure has
-its own message that says what to do.
+its own message that says what to do. An administrator is a role with one
+or more of: superuser, creating roles, creating databases, replication,
+bypassing row security. A right on `core` is any right on the schema or on
+anything in it: ask the database both ways, and refuse on either.
+
+**Words.** Where the RFC gives the words of a message, use them. Where it
+gives none (`db status`, `db migrate`, `publication rebuild`, the refusals
+of `serve`, the refusal of a withdrawal, the refusal of an encoding), word
+it yourself: say what is wrong and what to do, name the role or the
+setting, never the address. List every such message in your review
+request; they are reviewed as part of what an operator sees.
 
 **The commands** behave as section 5 of the RFC says, word for word where it
 gives words.
@@ -139,6 +182,23 @@ PostGIS in a container, creates a fresh database with the three roles, sets
 the address for the tests, runs them with `--ignored`, and removes the
 container. Each test below is required, and its name is its sentence.
 
+**The gate and the container.**
+
+- The gate starts its own container on a developer's machine and on the
+  build server alike: one path. It uses `podman` where it finds it, and
+  `docker` otherwise, and prints which.
+- **No container command runs through the guard.** The guard pauses what it
+  runs when the machine is hot, and a paused container tool keeps a lock
+  that every other session of the machine waits for. Only the build and the
+  tests go through the guard. No test calls a container tool.
+- The image is `docker.io/postgis/postgis:18-3.7`, pinned in the gate by
+  the digest that the development team found on 2026-12-28
+  (`sha256:5444531ee802df86c55f9c9b36f95b1c56b99768278c48105e9e927fe8359a7a`).
+  A change of the pin is a change for review.
+- Roles belong to the whole server. The tests that change a role, or a
+  right of one (tests 3 and 12), do not run at the same time as any other
+  test on that server, and each leaves the roles as it found them.
+
 Where a test has to meet a command as an operator does, by its exit status
 and by what it writes to standard error, it starts the built program as
 `crates/satorom/tests/process.rs` does: alone, in an empty directory, with
@@ -149,9 +209,12 @@ an environment that holds only what the test puts there.
 2. A migration that was applied and then changed stops the runner.
 3. A missing role stops the migration with the statements to create it.
 4. Importing a file stores its batch, places and observations; importing it
-   again changes nothing.
+   again under the same manifest changes nothing, and the answer says
+   whether the batch speaks for its source. The same file under a
+   corrected manifest is a new batch, and the source is described by it.
 5. A newer edition describes its places again. An older edition, imported
-   afterwards, is stored and changes nothing that is published.
+   afterwards, is stored and changes nothing that is published. A file
+   that comes back under a later date speaks for its source again.
 6. A newer edition that no longer lists a place, or no longer makes a
    statement that the edition before it made, is refused without the
    option, and stores nothing. With the option the place is withdrawn and
@@ -165,9 +228,12 @@ an environment that holds only what the test puts there.
    tests of `MemoryCatalog` use (`catalog/tests.rs` of the domain: a later
    file, the same files in the other order, two files of one date, a place
    that is no longer listed, a place that is listed again, an older file
-   that comes later, a newest file that no longer makes a statement, an
-   area that two sources name), imported in the order of the history with
-   withdrawals allowed. Build each history in the tests of the store, from
+   that comes later, a newest file that no longer makes a statement, a
+   file that comes back at a later date, the same file read in twice, a
+   source whose newest file lists nothing, an area that two sources name,
+   an area that takes the name of another source when the last one no
+   longer names it), imported in the order of the history with withdrawals
+   allowed. Build each history in the tests of the store, from
    public items of the domain; give the same batches to a `MemoryCatalog`;
    and compare every answer of the two catalogs, so that the test holds no
    expected answer of its own. The fixtures of the domain's tests are
@@ -178,24 +244,32 @@ an environment that holds only what the test puts there.
     `core`.
 11. **The writing role is refused** when it updates or deletes a row of
     `core.observation` or `core.observation_value`.
-12. `serve` refuses to start: as the keeper; as the owner; as an
-    administrator of the server; when `satorom_web` was given a right on
-    `core`; when `satorom_web` was made a member of the keeper's role; when
+12. `serve` refuses to start: as the keeper; as the owner; when
+    `satorom_web` was made an administrator, once for each of the five
+    attributes; when `satorom_web` was given a right on the schema `core`,
+    and when it was given a right on a table of it without one on the
+    schema; when `satorom_web` was made a member of the keeper's role; when
     a migration waits; when the database holds a migration that the program
-    does not know.
+    does not know; when the database is not encoded in UTF-8.
 13. A host that is not local is refused before any connection is made.
     (This test needs no database.)
 14. `publication rebuild` on an emptied `pub` gives the same projection as
     before.
 15. When the database goes away while the website runs, pages answer that
     the site cannot answer and `/readyz` says not ready; when it comes back,
-    both recover.
+    both recover. The test takes the database away with a relay of its own
+    on the machine itself, through which the website connects: the relay
+    closes the connections that are open and accepts no new one, and later
+    accepts again. It does not stop the container.
 16. `import apply` refuses the role of the website and the role of the
     owner, and `db migrate` refuses every role but the owner's. Each refusal
     names the role that is needed and the role that was given, and nothing
     of the address.
 17. `db status` on an empty database lists every migration as waiting and
     creates nothing.
+18. Two writers do not work at the same time: a second import, of another
+    source, waits until the first has ended. And the role of the website
+    cannot take the writers' lock.
 
 ## Required documentation
 
@@ -205,7 +279,7 @@ an environment that holds only what the test puts there.
 - [Development](../../../docs/src/guide/development.md): the gate `db` and
   what it needs.
 - [Requirements](../../../docs/src/project/requirements.md): the state and
-  the evidence of FR-106, FR-113, FR-114, QR-S5.
+  the evidence of FR-106, FR-113, FR-114, QR-S5, QR-M5 and QR-R2.
 - `CHANGELOG.md`: what the unit brought.
 - Tell the architect which sentences of the data model, the threat model
   and the page on networking are now built. You do not edit those pages.
@@ -230,7 +304,10 @@ an environment that holds only what the test puts there.
 - A test that passes when no database is there.
 - Giving the writing role the right to update or delete observations
   because a test is easier that way.
-- A superuser in any test except to set up the fresh database.
+- A program under test that connects as a superuser, except where the
+  test is that it refuses to. A test may use a superuser to arrange its
+  case: to make the fresh database, to take a role away, to give a right
+  that must be refused.
 - Catching an error of the database and answering with an empty list.
 
 ## Boundaries in the code
@@ -254,28 +331,30 @@ output of a command.
 
 ## Known risks, and what was not tried
 
-The architect designed this unit without building it. **Try these first, in
-a scratch folder, and report before you build on them:**
+The architect designed this unit without building it. The development team
+tried the five points on 2026-12-28, before building:
 
-1. That an image of PostgreSQL 18 with PostGIS 3.7 can be pulled and
-   started without administrative rights, with the container tool that this
-   machine has. Pin the image by its digest.
-2. That `deadpool-postgres` and `tokio-postgres` in their newest releases
-   pass `cargo deny` with the list of licenses as it stands.
-3. That `COLLATE "C"` gives the order of the catalog in memory for Japanese
-   sort keys. Test 8 decides.
-4. That the build server offers a service container with PostGIS to the
-   job.
-5. That a role without the right to create extensions can use PostGIS once
-   an administrator has created the extension.
+| Point | Result |
+|---|---|
+| 1. An image of PostgreSQL 18 with PostGIS 3.7 can be pulled and started without administrative rights | It can: PostgreSQL 18.7 and PostGIS 3.7.0, with rootless `podman` |
+| 2. The drivers pass `cargo deny` | They do: `tokio-postgres` 0.7.19, `deadpool-postgres` 0.15.0, `postgres-types` 0.2.15, `serde_json` 1.0.157. Resolved and checked, not compiled |
+| 3. `COLLATE "C"` gives the order of the catalog in memory for Japanese sort keys | It does in a database in UTF-8, and not in one in EUC-JP: hence the rule on the encoding. Test 8 decides |
+| 4. The build server can give the gate its database | **Open.** The gate starts its own container there. Only the first run on the build server can answer |
+| 5. A role without the right to create extensions can use PostGIS once an administrator has created the extension | It can, once the owner's role may create schemas in the database: hence the statement in the message of migration 0001 |
+
+Not tried by anybody yet: that the keeper can take the writers' lock on
+`core.source` in the mode that is needed. Try it first.
 
 ## Evidence that the review request owes
 
 - The last line of every gate, with the commit.
 - The mapping of fields to columns.
 - The versions of the new dependencies and the digest of the image.
+- Every message that you worded, and where it is printed.
+- How the runner of migrations and the writers keep out of each other's
+  way.
 - The output of the trial with a real dataset.
-- The results of the five trials above.
+- What the first run on the build server showed for point 4.
 
 ## When to stop and ask
 

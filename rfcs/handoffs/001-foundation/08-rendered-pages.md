@@ -50,20 +50,45 @@ Read:
 inside the test process, with a fixed date, on a free port of the machine
 itself, and stops it at the end.
 
-**The browser.** Chromium, headless, driven through `chromedriver` with the
-crate `fantoccini`. The test starts `chromedriver` on a free port as a
-child process and ends it afterwards, also when the test fails. Where
-`chromedriver` or Chromium is missing, the gate fails with a message that
-says what to install. It never passes without running.
+**The browser.** Chromium, headless, driven through `chromedriver`. The
+test starts `chromedriver` on a free port as a child process and ends it
+afterwards, also when the test fails. Where `chromedriver` or Chromium is
+missing, the gate fails with a message that says what to install. It never
+passes without running.
 
-**Pages.** Every route of the site in every language: the start, the list
-(plain, narrowed to an area, with a filter, on its second page), a place of
-each demonstration dataset, the sources, about, accessibility, and the page
-for an address that does not exist. Reuse the list of the level-2 test where
-you can, so that the two cannot drift apart.
+**The client.** The test crate speaks the WebDriver protocol itself, with a
+small client of its own: the few calls that the checks need (a session and
+its end, the size of the window, going to an address, running a script,
+pressing a key) and no more. It talks to `chromedriver` on the machine
+itself only. Build it on crates that the lock file holds already, an HTTP
+client and JSON; name in your review request each crate that the test
+crate depends on, and ask before one that is new to the lock file. A
+ready-made client is not used: see the alternatives in the RFC. A call of
+the driver that fails fails the test with what the driver answered.
 
-**Themes.** Everything runs in the light theme, and again in the dark theme
-with the browser started with `--force-dark-mode`.
+**Fonts.** The site names no font of its own, so sizes follow the fonts of
+the machine. The gate prints which font the browser used for Japanese and
+for Latin text. On the build server the job installs one named package of
+Japanese fonts from the server's own package archive, so that Japanese
+pages are not measured in a font that lacks their characters.
+
+**Pages.** Every kind of page of the site in every language: the start, the
+list (plain, narrowed to an area, with a filter, on its second page), a
+place of each demonstration dataset, the sources, about, accessibility, and
+the page for an address that does not exist. The list of pages is the test
+crate's own. So that it cannot fall behind the site, a test follows every
+link of every page that is checked: a link that stays on the site and
+leads to a kind of page that the list does not hold fails the test. The
+kind of a page is its path with the language and an identifier taken out,
+without its query.
+
+**Themes and windows.** Everything runs in the light theme, and again in
+the dark theme with the browser started with `--force-dark-mode`. Each
+check runs in a window whose inner size is 320 by 800 pixels and in one of
+1280 by 800, except check 2, which is about the narrow one. A check first
+makes sure that the window has the size it believes: started with a size
+of 320 on its command line, the headless browser gave the architect a
+window 485 pixels wide.
 
 **Check 1: a second opinion.** Run axe-core on each page, limited to the
 rule tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`. A
@@ -74,20 +99,38 @@ axe-core is not committed. The gate downloads one named version from the
 public package registry, checks its SHA-256 against the value in the gate,
 and keeps it under `target/`. A file with another checksum is refused.
 
-**Check 2: reflow.** At a window of 320 by 800 pixels, no page is wider than
-the window: the width that can be scrolled equals the width of the window.
+**Check 2: reflow.** In the narrow window no page scrolls sideways: the
+width of the document that can be scrolled (`scrollWidth`) is not larger
+than the width that is visible (`clientWidth`). Where the browser draws a
+scrollbar, the visible width is less than 320, and the check is then a
+little stricter than the standard asks. That is intended.
 
 **Check 3: keyboard.** On each page, pressing the tab key from the top:
 
-- the first element that takes the focus is the skip link, and using it
-  brings the main content into view;
+- the first element that takes the focus is the skip link. After it is
+  used, the next press of the tab key reaches the first link or control
+  that lies in the main content or after it, and none before it;
 - then every link and control takes the focus exactly once, in the order of
   the document, and the focus returns to the browser after the last;
-- each element that has the focus shows an outline at least 2 pixels wide
-  in a color other than its background, and lies inside the visible area.
+- each element that has the focus shows an outline at least 2 pixels wide,
+  and lies inside the visible area. The color of the outline has a contrast
+  of 3 to 1 or more against the background on which it is drawn: that of
+  the nearest element around it that has a background.
 
 **Check 4: targets.** Every link and control is at least 24 by 24 pixels,
-except a link inside a sentence of running text.
+except a link inside running text. A link is inside running text when the
+block that holds it also holds text that belongs to no link and no control,
+white space not counted. A link that stands alone in its block is a target
+of its own and has to have the size. The exception that WCAG 2.2 makes for
+a small target with space around it is left out on purpose: the check asks
+more than the standard.
+
+The development team measured links of 22 pixels in height that stand alone
+in a block on the English pages (2026-12-28). They were findings of this
+check. The architect corrected the stylesheet on the same day, and measured
+28 pixels or more on thirteen pages in both windows afterwards, by hand and
+in one theme. The check is what proves it from now on: do not loosen it
+for a finding.
 
 ## Required tests
 
@@ -104,6 +147,8 @@ that the gate `test` reports them as ignored and never as passed.
 - [Development](../../../docs/src/guide/development.md): the gate `e2e` and
   what it needs on a machine.
 - `CHANGELOG.md`.
+- Tell the architect which checks came out differently on the two
+  machines, with the fonts that each used.
 - Tell the architect what the pages
   [Accessibility](../../../docs/src/design/accessibility.md) and
   [Testing strategy](../../../docs/src/design/testing-strategy.md) should
@@ -127,6 +172,7 @@ that the gate `test` reports them as ignored and never as passed.
 - Waiting with a fixed pause for a page to be ready. Wait for a condition.
 - Running the same failing check again until it passes.
 - Committing axe-core, or downloading it without checking the checksum.
+- An exception in `deny.toml`, for a client or for anything else.
 - A gate that reports success when the browser was not there.
 
 ## Boundaries in the code
@@ -148,28 +194,33 @@ under test; start it with a profile directory of its own under `target/`.
 
 ## Known risks, and what was not tried
 
-The architect designed this unit without building it. **Try these first,
-and report before you build on them:**
+The architect designed this unit without building it. The development team
+tried the five points on 2026-12-28, with Chromium 159 and its
+`chromedriver`, speaking the protocol directly:
 
-1. That a script injected through WebDriver runs on a page whose policy
-   allows no script. It is expected to, because the driver does not load it
-   as the page would. If it does not, stop and ask: the policy is not
-   loosened for a test.
-2. That `--force-dark-mode` makes the page use its dark theme in the
-   headless browser. The architect saw it do so once, in a screenshot.
-3. That Chromium and a matching `chromedriver` are present on the build
-   server.
-4. That the crate `fantoccini` and what it brings pass `cargo deny` with
-   the list of licenses as it stands.
-5. That the outline of the focus can be read from the computed style as
-   check 3 needs it.
+| Point | Result |
+|---|---|
+| 1. A script injected through WebDriver runs on a page whose policy allows no script | It runs, and axe-core with it, in both themes. The inline script of a page stays refused. The policy is not loosened for a test |
+| 2. `--force-dark-mode` makes the page use its dark theme | It does |
+| 3. Chromium and a matching `chromedriver` are present on the build server | **Open.** Only the first run on the build server can answer |
+| 4. A ready-made client passes `cargo deny` | `fantoccini` does not: it cannot be had without a dependency under a security advisory. Hence the client of the test crate's own |
+| 5. The outline of the focus can be read from the computed style | It can |
+
+axe-core for the gate: version 4.14.1, under MPL-2.0, taken from the public
+package registry and never committed or passed on. The gate pins the
+SHA-256 of the archive
+(`e6b0ce02b84d892e2e33e403485e7f3d6c29e2be6df65daf44d89ba564139745`) and of
+the script inside it
+(`29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c`), as the
+development team found them. A change of the pin is a change for review.
 
 ## Evidence that the review request owes
 
 - The last line of every gate, with the commit.
 - The version and the checksum of axe-core; the versions of Chromium and
   `chromedriver` on both machines.
-- The results of the five trials above.
+- What the first run on the build server showed for point 3.
+- The crates that the test crate depends on.
 - Every finding and every incomplete result.
 
 ## When to stop and ask
