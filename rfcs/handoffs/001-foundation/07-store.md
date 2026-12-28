@@ -351,6 +351,31 @@ an environment that holds only what the test puts there.
    dataset is not committed.
 4. The documentation above is written.
 
+## After the third review (2026-12-29)
+
+**The unit is approved and complete**, on `6424ca1`. What the two sections
+below asked for is done; they stay as the record.
+
+Where the third round went beyond their wording, and was right to:
+
+- A test that failed while the run was stopped is run again from its
+  beginning, **as often as each failed run had a stop, up to thirty runs**,
+  and not "once more" as the section below says. A machine that stays hot
+  stops a test again and again, and "a stop of any length, at any moment,
+  fails no test" asks for this.
+- Any failure in a run with a stop is run again, an assertion too. On a
+  machine that stops tests, that can hide a fault that shows only now and
+  then. Against this the architect added to the gate tool (unit 01): the
+  last lines of a gate name the number of second runs, and on the build
+  server, where nothing stops a test, a second run fails the gate.
+
+For whoever writes a test that needs a database or starts the program: the
+page for contributors, under "The gate `db`", says how.
+
+One thing is left as a recommendation, with the next change of that file: a
+change of the server that cannot be taken back fails the test that made it,
+when that test is not failing already, and does not only say so.
+
 ## After the second review (2026-12-28)
 
 The second round was conditionally approved on `5618f0a`. Both conditions
