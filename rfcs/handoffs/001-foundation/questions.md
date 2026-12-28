@@ -22,7 +22,34 @@ machine or an account, no path outside the repository, nothing secret.
 
 ## Open
 
-None.
+### 24. A batch that already speaks, read in again, can change the name of an area
+
+*2026-12-28. Unit 07. Holds up nothing: the store follows the catalog in
+memory meanwhile.*
+
+`import apply` says `This batch spoke for its source already. Nothing that
+is published has changed.` when the batch that speaks is the same before
+and after. That is not always so.
+
+Two sources give one area different names, and their speaking files have the
+same date. The area is named by the one that was read in last. Read the other
+batch in again, and it becomes the one that was read in last: `MemoryCatalog`
+then gives the area its name, although each source speaks through the same
+batch as before. The history *A, B, A* of one date shows it.
+
+**Tried:** I built the history in the tests of the store (test 8). A writer
+that makes the areas again only when another batch speaks fails test 8 and
+test 14 on it, so the writer makes the names and counts of areas again on
+every import. **Only reasoned:** nothing else of the projection can change
+in that case, and the other sentence with `Nothing that is published has
+changed` (`speaks for this source as before`) stays true.
+
+It needs two sources, one date and two names for one code, so it is rare.
+
+**Proposal:** keep the writer as it is, and have section 5 of the RFC give a
+third sentence for the case, or drop the words `Nothing that is published has
+changed` after `This batch spoke for its source already`. Until you decide,
+the command prints the sentence of the RFC word for word.
 
 ## Answered
 
