@@ -20,7 +20,7 @@ fn an_identifier_follows_from_a_key() {
         "choice-toilet-wheelchair_accessible-sliding"
     );
     assert_eq!(super::method(Method::OnSite), "method-on_site");
-    assert_eq!(super::unit(Unit::Millimetre), "unit-mm");
+    assert_eq!(super::unit(Unit::Millimeter), "unit-mm");
 }
 
 /// The vocabulary that is built into the program has a name for everything
@@ -47,7 +47,7 @@ fn everything_in_the_vocabulary_has_a_name_in_every_language() {
     }
     identifiers.extend(Method::ALL.into_iter().map(super::method));
     identifiers.extend(
-        [Unit::Millimetre, Unit::Permille]
+        [Unit::Millimeter, Unit::Permille]
             .into_iter()
             .map(super::unit),
     );

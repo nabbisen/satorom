@@ -45,7 +45,7 @@ enum ImportCommand {
     /// Read a dataset as an import would and report what it would bring in.
     /// Nothing is stored.
     Check {
-        /// The manifest that describes the dataset: its source, its licence
+        /// The manifest that describes the dataset: its source, its license
         /// and its date.
         manifest: PathBuf,
         /// The file of the dataset.

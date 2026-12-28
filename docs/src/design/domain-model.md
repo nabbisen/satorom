@@ -5,7 +5,7 @@ platform depends on keeping them apart.
 
 | | Is | Changes |
 |---|---|---|
-| **Place** | A thing in the town: a toilet, later an entrance, a lift, a crossing | Rarely. Its description comes from a source. |
+| **Place** | A thing in the town: a toilet, later an entrance, an elevator, a crossing | Rarely. Its description comes from a source. |
 | **Observation** | The event of somebody stating something about a place, as of a date and by a method | Never. A later observation is a new event. |
 | **Condition** | What the observations of one attribute of one place say when they are read together | Whenever an observation is added. It is derived, not stored as a fact. |
 
@@ -23,7 +23,7 @@ An identifier is a UUID without a timestamp. For a place from a dataset it is
 derived from the key of the source and the identifier of the record in it, so
 importing the same file twice gives the same places.
 
-Today every place belongs to one source. Recognising that two sources
+Today every place belongs to one source. Recognizing that two sources
 describe the same place is not built, and it will be a reviewed step, not an
 automatic merge.
 
@@ -90,7 +90,7 @@ fast the thing changes:
 | Volatility | Examples | Fresh for | Dispute window |
 |---|---|---|---|
 | structural | equipment, doors, steps | 365 days | 60 days |
-| operational | a lift in service, opening hours | 90 days | 7 days |
+| operational | an elevator in service, opening hours | 90 days | 7 days |
 | temporary | construction, a closure | 30 days | 3 days |
 
 These numbers are starting values in the vocabulary file. A pilot has to
@@ -107,14 +107,14 @@ An attribute of the vocabulary that no observation of a place speaks of is
 listed on the page of the place as "not known yet". An empty cell in a
 dataset is read in the same way. The platform never fills a gap with "no".
 
-## Sources and licences
+## Sources and licenses
 
 Every observation and every description of a place carries its source: who
-published it, under which licence, and the credit line that the licence asks
-for. Licences are never merged, and a record keeps the licence it came with.
+published it, under which license, and the credit line that the license asks
+for. Licenses are never merged, and a record keeps the license it came with.
 The credit is shown on the page of every place that uses the source and on
 the page of all sources, to which every page links. See
-[Data sources and licences](../reference/data-sources.md).
+[Data sources and licenses](../reference/data-sources.md).
 
 ## Areas
 

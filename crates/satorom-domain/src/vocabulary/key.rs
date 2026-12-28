@@ -1,7 +1,7 @@
 //! The keys by which the vocabulary names its entries.
 //!
 //! Keys are written once and then travel far: into the database, into
-//! message catalogues and into exports. They are therefore restricted to a
+//! message catalogs and into exports. They are therefore restricted to a
 //! form that is safe everywhere: lower-case ASCII letters, digits and
 //! underscores, each segment starting with a letter.
 

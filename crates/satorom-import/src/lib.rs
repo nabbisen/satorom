@@ -2,7 +2,7 @@
 //!
 //! A dataset arrives as two files: the data file as its publisher made it,
 //! and a [`manifest`] in which the operator states who published it, under
-//! which licence, and as of which date. [`import`] reads both into a
+//! which license, and as of which date. [`import`] reads both into a
 //! [`Batch`] of places and observations. It performs no input or output of
 //! its own: the caller reads the files and decides what happens to the batch.
 //!

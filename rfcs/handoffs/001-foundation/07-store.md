@@ -261,7 +261,7 @@ a scratch folder, and report before you build on them:**
    started without administrative rights, with the container tool that this
    machine has. Pin the image by its digest.
 2. That `deadpool-postgres` and `tokio-postgres` in their newest releases
-   pass `cargo deny` with the list of licences as it stands.
+   pass `cargo deny` with the list of licenses as it stands.
 3. That `COLLATE "C"` gives the order of the catalog in memory for Japanese
    sort keys. Test 8 decides.
 4. That the build server offers a service container with PostGIS to the

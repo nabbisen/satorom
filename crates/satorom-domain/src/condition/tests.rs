@@ -329,12 +329,12 @@ fn every_current_difference_is_listed_and_only_the_most_recent_earlier_one() {
 #[test]
 fn measurements_within_the_tolerance_support_each_other() {
     let width = ValueType::Quantity {
-        unit: Unit::Millimetre,
+        unit: Unit::Millimeter,
         tolerance: 20,
     };
-    let measured = |millimetres, day, source_number| {
+    let measured = |millimeters, day, source_number| {
         claim(
-            AttributeValue::Quantity(millimetres),
+            AttributeValue::Quantity(millimeters),
             day,
             Method::OnSite,
             source_number,

@@ -33,7 +33,7 @@ const FORMAT: u32 = 1;
 pub enum Volatility {
     /// Built features, such as the width of a door or the equipment of a toilet.
     Structural,
-    /// Things that work or do not, such as a lift.
+    /// Things that work or do not, such as an elevator.
     Operational,
     /// Things that come and go, such as construction work on a path.
     Temporary,
@@ -120,7 +120,7 @@ impl AttributeDef {
         self.volatility
     }
 
-    /// Whether the attribute is shown where a place is only summarised.
+    /// Whether the attribute is shown where a place is only summarized.
     #[must_use]
     pub const fn is_headline(&self) -> bool {
         self.headline

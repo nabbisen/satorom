@@ -29,7 +29,7 @@ listed so that their design answers them before it is accepted.
 that is hard to repair, such as a leak of personal data or wrong information
 shown as current; **medium** means a site that cannot serve, or wrong
 information that is marked as such; **low** means a nuisance. *Likelihood*
-is high, medium or low by judgement. The risk that is left after the
+is high, medium or low by judgment. The risk that is left after the
 controls is given in the last column.
 
 ## What is to be protected
@@ -94,10 +94,10 @@ Whatever arrives across a boundary is not trusted.
 | T-09 | B2 | Spoofing | Reaching the program around the proxy | It listens on the machine itself by default | Low, while the operator keeps the default |
 | T-10 | B6 | Denial, tampering | A file that is huge, malformed or in an unexpected encoding | 64 MiB at most, checked before reading; strict decoding; strict reading; a record that cannot be read is set aside, a file that cannot be read is refused | Low |
 | T-11 | B6 | Spoofing | A file that is not what the publisher published | The fingerprint of the file is recorded and shown. Publishers do not sign their files, so the program cannot check the origin | **Medium.** The operator downloads from the publisher over HTTPS and looks at the report before importing |
-| T-12 | B4 | Tampering | A manifest with a wrong licence, credit or date | An unknown licence and a date more than a day ahead are refused; the report shows what will be credited | **Medium: a date that is wrong but plausible makes old information look current.** The documentation defines the date; nothing can check it |
+| T-12 | B4 | Tampering | A manifest with a wrong license, credit or date | An unknown license and a date more than a day ahead are refused; the report shows what will be credited | **Medium: a date that is wrong but plausible makes old information look current.** The documentation defines the date; nothing can check it |
 | T-13 | B4 | Tampering | A wrong clock on the server | "Today" is the date in Japan, from the clock of the machine | Low. Keeping the clock right is the operator's |
 | T-14 | all | Elevation | A flaw of memory safety | `unsafe` is forbidden in the workspace | Low. Dependencies contain `unsafe`; they are widely used and watched for advisories |
-| T-15 | B5 | Tampering | A dependency with a known vulnerability, or one that turns hostile | Only the public registry; the lock file is committed; advisories and licences are a gate | **Medium.** A hostile release is found only after somebody reports it. Code of dependencies runs during the build |
+| T-15 | B5 | Tampering | A dependency with a known vulnerability, or one that turns hostile | Only the public registry; the lock file is committed; advisories and licenses are a gate | **Medium.** A hostile release is found only after somebody reports it. Code of dependencies runs during the build |
 | T-16 | B5 | Tampering | A build action is replaced under its tag | Actions are pinned to commits; the token of the gates can only read; the build holds no secret | Low |
 | T-17 | B5 | Elevation | A pull request changes the gates or the workflow to let itself pass | A pull request from outside runs without secrets and with a token that can only read; the architect reviews changes of the gates | Low |
 | T-18 | B5 | Disclosure | A private path, a name of a machine or a secret is committed to the public repository | A gate looks for private paths; no secret exists yet | Low |
@@ -130,7 +130,7 @@ The RFC of contributions has to answer each of these. None has a control that is
 | T-42 | Misuse | False statements: vandalism, a business against a rival, an owner who embellishes | The method is always shown, so that a statement of an owner is never read as a sighting; differing reports are shown; review of new contributors; reports of problems |
 | T-43 | Misuse | Many accounts of one person fake a confirmation | One voice for each independent source; what counts as independent is the hard question, and it needs a design |
 | T-44 | Misuse | Insults, or personal data about others, in text | Values are never free text; any text is reviewed before it is public |
-| T-45 | Linking | A contributor is recognised through places, dates and contexts | [Data lifecycle and correlation](data-lifecycle.md); [ADR 0005](../adr/0005-location-privacy.md); [ADR 0006](../adr/0006-context-not-profile.md) |
+| T-45 | Linking | A contributor is recognized through places, dates and contexts | [Data lifecycle and correlation](data-lifecycle.md); [ADR 0005](../adr/0005-location-privacy.md); [ADR 0006](../adr/0006-context-not-profile.md) |
 | T-46 | Elevation | A steward or an administrator misuses their rights | Capabilities with a scope and an end; nobody reviews their own; every act on record; see [Roles and permissions](roles-and-permissions.md) |
 | T-47 | Disclosure | Data of accounts leaks | Hold as little as a way to sign in; a written procedure for a leak |
 | T-48 | Disclosure | Signing in reveals whether an address has an account | The same answer whether or not it has |

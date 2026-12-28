@@ -39,7 +39,7 @@ and the process are proven before personal data makes mistakes expensive.
 
 ## 3. Non-goals
 
-- Accounts, contributions, review, issues, organisations: M4 and M5.
+- Accounts, contributions, review, issues, organizations: M4 and M5.
 - A map inside a page, search by name, routes.
 - Any personal data. M1 handles none, and nothing in it needs any.
 - A claim of conformance to an accessibility standard.
@@ -63,7 +63,7 @@ their design.
 | 07 | `satorom-store`: PostgreSQL, the projection, database roles; `serve`, `import apply`, `db`, `publication` | FR-113, FR-114 (the store and the refusal), QR-S5; completes FR-106 and QR-M5 |
 | 08 | Checks of rendered pages in a browser | QR-A3 |
 
-## 5. Behaviour that people see
+## 5. Behavior that people see
 
 **A visitor** sees the pages that [Architecture](../../docs/src/design/architecture.md)
 lists under "The website". Units 07 and 08 change nothing that a visitor
@@ -117,7 +117,7 @@ stand in the commit that accepts this RFC. They are binding for M1:
 [Data model](../../docs/src/design/data-model.md),
 [Accessibility](../../docs/src/design/accessibility.md),
 [Vocabulary](../../docs/src/reference/vocabulary.md),
-[Data sources and licences](../../docs/src/reference/data-sources.md),
+[Data sources and licenses](../../docs/src/reference/data-sources.md),
 and decision records 0001 to 0004 and 0007 to 0012.
 
 ### Unit 07: the store
@@ -305,7 +305,7 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 | A statement that the newest edition no longer makes disappears from the public pages, although the fact may still hold | The program cannot tell a retraction from an omission, and "not known" is the answer that sends nobody to a facility that is gone. The operator sees the number before it happens and has to allow it. The statement stays on record; whether to show such history is an open question |
 | No command takes a batch or a source down again | For M1 an operator makes the database again from the files that stay. A command for it is planned with operations, and the RFC of contributions decides what withdrawal means once people have contributed |
 | Roles belong to a database server, so two sites on one server would share the three roles | Operators are told to give each site a database server of its own |
-| Forced colours and overridden text spacing are not checked by unit 08 | Deferred to a later unit, and listed as not checked on the page about accessibility |
+| Forced colors and overridden text spacing are not checked by unit 08 | Deferred to a later unit, and listed as not checked on the page about accessibility |
 | The roadmap was approved after this RFC was accepted | The owner approved it on 2026-12-28 with M1 as it stands here. Nothing in this RFC had to change |
 
 ## 14. Acceptance criteria

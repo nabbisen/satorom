@@ -20,7 +20,7 @@ version = "0.1.0"
 fresh_days = 365
 dispute_window_days = 60
 
-[recency.operational]  # things that work or do not: lifts, opening hours
+[recency.operational]  # things that work or do not: elevators, opening hours
 fresh_days = 90
 dispute_window_days = 7
 

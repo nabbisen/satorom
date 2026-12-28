@@ -157,7 +157,7 @@ filter = true
     let toilet = PlaceKindKey::new("toilet").unwrap();
     assert_eq!(vocabulary.place_kinds(), [entrance.clone(), toilet.clone()]);
     assert!(vocabulary.has_place_kind(&toilet));
-    assert!(!vocabulary.has_place_kind(&PlaceKindKey::new("lift").unwrap()));
+    assert!(!vocabulary.has_place_kind(&PlaceKindKey::new("elevator").unwrap()));
 
     let width = vocabulary
         .attribute(&attribute_key("entrance.door_clear_width"))
@@ -165,7 +165,7 @@ filter = true
     assert_eq!(
         width.value_type(),
         &ValueType::Quantity {
-            unit: Unit::Millimetre,
+            unit: Unit::Millimeter,
             tolerance: 20
         }
     );
@@ -328,7 +328,7 @@ volatility = "operational"
 #[test]
 fn a_malformed_key_is_refused() {
     assert!(matches!(
-        parse("[[place_kind]]\nkey = \"Lift\""),
+        parse("[[place_kind]]\nkey = \"Elevator\""),
         Err(VocabularyError::Key(_))
     ));
     let attribute = r#"
@@ -355,9 +355,9 @@ fn an_attribute_must_apply_to_defined_kinds_of_place() {
     );
     assert_eq!(
         problem(&attribute_with(
-            "kinds = [\"lift\"]\nvalue = \"boolean\"\nvolatility = \"structural\""
+            "kinds = [\"elevator\"]\nvalue = \"boolean\"\nvolatility = \"structural\""
         )),
-        AttributeProblem::UnknownPlaceKind("lift".to_owned())
+        AttributeProblem::UnknownPlaceKind("elevator".to_owned())
     );
     assert_eq!(
         problem(&attribute_with(

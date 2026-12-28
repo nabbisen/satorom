@@ -504,13 +504,13 @@ async fn an_area_is_described_by_the_newest_file_that_names_it() {
         code: mihon_city().code,
         name: "新見本市".to_owned(),
     };
-    let mut harbour = toilet(1, "1", "港トイレ", "ミナトトイレ", &[]);
-    harbour.area = Some(renamed_city.clone());
+    let mut harbor = toilet(1, "1", "港トイレ", "ミナトトイレ", &[]);
+    harbor.area = Some(renamed_city.clone());
     let older = batch(SLUG, 'a', three_toilets());
     let newer = Batch::assemble(
         &vocabulary(),
         header("another-town-toilets", 'c', date!(2027 - 04 - 01)),
-        vec![harbour],
+        vec![harbor],
         vec![],
     );
 

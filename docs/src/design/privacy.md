@@ -54,7 +54,7 @@ been reviewed, and no exact time of an observation. Publication is a step
 with rules that can be read and tested. See
 [ADR 0004](../adr/0004-publication-projection.md).
 
-**3. Positions are generalised in a stable way.**
+**3. Positions are generalized in a stable way.**
 An observation is attached to a public place, or to a cell of the national
 grid (JIS X 0410). The position of the device is not published, and routes
 of movement are not collected by default. A random offset is never used: it
@@ -106,7 +106,7 @@ collected.
 - Where data is stored abroad or handled by a provider abroad, the person
   must be told about the country. A site is hosted in Japan unless the owner
   decides otherwise.
-- A photograph in which a person can be recognised is personal data.
+- A photograph in which a person can be recognized is personal data.
   Photographs are not accepted until the platform can review them.
 
 ## Before the platform collects personal data

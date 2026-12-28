@@ -19,7 +19,7 @@ An observation with the exact position and time of a person's device says where 
 ## Consequences
 
 - A published position never says where a person stood, only which place or which part of the town an observation is about.
-- Observations about barriers between places, such as a stretch of pavement, need places for such things, or stay as coarse as a cell until they have one.
+- Observations about barriers between places, such as a stretch of sidewalk, need places for such things, or stay as coarse as a cell until they have one.
 - The size of the cell is a parameter that a pilot has to set, with the people concerned, for dense and for sparse areas.
 
 ## Look again when

@@ -68,9 +68,11 @@ so that somebody can check it.
 
 ### M1 Foundation
 
+*Planned work.*
+
 **For.** A foundation that later work does not have to undo: the model of
 places, observations and conditions; the import of open data with its
-origin and licence; pages that anybody can read.
+origin and license; pages that anybody can read.
 
 **Contains.** The domain and its rules. The import of the standard list of
 public toilets. The website in Japanese, Easy Japanese and English, without
@@ -112,6 +114,8 @@ Design: [RFC 001](./rfcs/accepted/001-foundation.md). Work:
 
 ### M2 Experience
 
+*Planned work.*
+
 **For.** Deciding, before any interface for contributions is designed, who
 uses the platform, with what, and how, and proving that the pages of M1
 work for them. An interface that is designed first and tested with people
@@ -122,7 +126,7 @@ afterwards is rebuilt.
 1. **The environments of use.** Which devices, operating systems, browsers
    and assistive technologies the platform supports: screen readers that
    are used in Japan, magnification, voice control, switches, keyboards,
-   touch; small and large screens; enlarged text; forced colours; slow and
+   touch; small and large screens; enlarged text; forced colors; slow and
    metered connections; old devices; paper. Each is given one of three
    levels: checked in the gates, checked by hand at every release, or
    expected to work. This is the definition against which every later
@@ -167,6 +171,8 @@ Parts 2 and 5 need the co-design group, which is the owner's to convene.
 6. the owner approves release 0.2.0.
 
 ### M3 Operate
+
+*Planned work.*
 
 **For.** A small operator, such as a community group with one person who
 looks after a server, can run a site without reading the source code. A
@@ -219,6 +225,9 @@ M7, because there is none before M4.
 
 ### M4 Contribute
 
+*Direction. Its order and purpose are agreed; what follows is defined again
+after M2, and is not yet a commitment.*
+
 **For.** The first half of the loop: local knowledge enters the platform
 from the people who have it.
 
@@ -236,7 +245,7 @@ test site, by invitation.
 people. Public profiles, points and rankings.
 
 **Before it starts.** M2 and M3 are done, and M4 to M7 are defined again.
-The first scope and the licence of contributions are decided (they were, on
+The first scope and the license of what people observe are decided (they were, on
 2026-12-28). **Before anybody outside the
 project uses an account**: an operator is named, a lawyer has answered the
 open questions of law, and a privacy impact assessment has been reviewed.
@@ -255,12 +264,15 @@ open questions of law, and a privacy impact assessment has been reviewed.
 
 ### M5 Respond
 
+*Direction. Its order and purpose are agreed; what follows is defined again
+after M2, and is not yet a commitment.*
+
 **For.** The second half of the loop: taking part leads somewhere. A
 report that nobody answers teaches people not to report.
 
 **Contains.** Observations of a barrier gathered into an issue with a
 visible course: received, checked, referred, answered, followed up, closed.
-Referral to the body that can act. Organisations with representatives who
+Referral to the body that can act. Organizations with representatives who
 answer for them. Statements of the owner of a place, shown as such. After
 an answer that announces an improvement, a request for a new observation.
 Plain words, before anybody has written anything, where a matter is an
@@ -277,10 +289,13 @@ and to answer issues in a test.
 1. its units are reviewed and on `main`, and the gates pass;
 2. in a test with a real partner, an issue has gone the whole course, and
    an improvement was confirmed by a new observation;
-3. the threat model covers organisations and their representatives;
+3. the threat model covers organizations and their representatives;
 4. the owner approves release 0.5.0.
 
 ### M6 Understand
+
+*Direction. Its order and purpose are agreed; what follows is defined again
+after M2, and is not yet a commitment.*
 
 **For.** What people contributed becomes evidence that a council, a
 planner or a group of residents can use, and a commons that outlasts the
@@ -288,7 +303,7 @@ site.
 
 **Contains.** For an area: how much is known, how current it is, and the
 course of issues, as counts that cannot point to a person. Downloads of the
-published data, with the origin and the licence of every record, and with
+published data, with the origin and the license of every record, and with
 sources under different terms kept apart. Lists, forms for town walks and
 summaries on paper. A summary of evidence for a council or a plan.
 
@@ -307,6 +322,9 @@ persons.
 4. the owner approves release 0.6.0.
 
 ### M7 Pilot readiness
+
+*Direction. Its order and purpose are agreed; what follows is defined again
+after M2, and is not yet a commitment.*
 
 **For.** Everything that a site with people's contributions owes the
 public and the law before it opens.
@@ -347,7 +365,7 @@ Four things are not units of code, and they decide more than code does.
 
 | Track | What it is | Which milestones wait for it |
 |---|---|---|
-| **Partners** | A group of people with disabilities and of organisations who co-design, and how their work is paid. Later, a pilot area and its municipality | M2 cannot end without the group. M5 needs a body that answers. M7 needs the pilot area |
+| **Partners** | A group of people with disabilities and of organizations who co-design, and how their work is paid. Later, a pilot area and its municipality | M2 cannot end without the group. M5 needs a body that answers. M7 needs the pilot area |
 | **Operator and law** | Who operates a site and answers for personal data; a lawyer; a privacy impact assessment; the legal texts | Nobody outside the project uses an account (M4) before the first three. M7 needs the texts |
 | **Evidence of accessibility** | What has been checked, how, and by whom, at each release | Every milestone. It is planned in M2 and proven before the pilot in M7 |
 | **Languages** | Japanese and Easy Japanese that readers of both have reviewed; documents in Japanese for operators and partners | M2 for the interface, M3 for the operator's guide, M7 for the legal texts |
@@ -365,7 +383,7 @@ Each is the owner's to place, or to leave out.
 | A read-only public site of a first municipality | After M2 and M3 |
 | Notice of changes: "tell me when this place is confirmed again" | After M4 |
 | An interface for other programs | After M6, when the downloads have shown what is wanted |
-| Data under licences that ask for sharing alike | With the downloads of M6 that keep sources apart |
+| Data under licenses that ask for sharing alike | With the downloads of M6 that keep sources apart |
 
 **Not on the roadmap at all:** route planning, tracks of movement,
 automatic publication by a model, photographs, an application to install,
@@ -387,7 +405,7 @@ coverage of the whole country. See the non-goals of the
 | M7 starts | The pilot area, with its municipality; a contact that does not need the web; where the site is hosted |
 
 Decided on 2026-12-28, beside this roadmap: the name and the tagline in
-English, the direction of the first pilot, and the licence under which
+English, the direction of the first pilot, and the license under which
 people contribute. What was decided, and the state of what is open, is kept
 in the book:
 [Open questions and decisions](./docs/src/project/open-questions.md).

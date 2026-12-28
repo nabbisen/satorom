@@ -115,7 +115,7 @@ impl Columns {
         let mut positions: HashMap<String, usize> = HashMap::new();
         for (index, header) in headers.iter().enumerate() {
             // The first of two columns with the same header is the one that counts.
-            positions.entry(normalise_header(header)).or_insert(index);
+            positions.entry(normalize_header(header)).or_insert(index);
         }
         let one = |header: &str| positions.get(header).copied();
         let first = |headers: &[&'static str]| {
@@ -163,7 +163,7 @@ impl Columns {
 
 /// A header without the differences that do not matter: surrounding
 /// whitespace and the width of its parentheses.
-fn normalise_header(header: &str) -> String {
+fn normalize_header(header: &str) -> String {
     header
         .chars()
         .filter(|character| !character.is_whitespace() && *character != '\u{feff}')

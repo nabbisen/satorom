@@ -34,13 +34,13 @@ do not know each other outside tests.
 ```text
  published file     adapter       batch          records           projection        pages
  + manifest    ──▶  (strict) ──▶  derived   ──▶  places,      ──▶  what the     ──▶  Catalog ──▶ HTML
- (source, licence,                identifiers    observations      public may see
+ (source, license,                identifiers    observations      public may see
   credit, date)                                  never changed     publish()
 ```
 
 1. **A manifest states the origin.** A data file does not say who published
    it or under which terms. The operator writes that into a manifest: source,
-   licence, credit line, and the date as of which the file speaks.
+   license, credit line, and the date as of which the file speaks.
 2. **An adapter reads strictly.** A record that cannot be read as the layout
    defines it is set aside with its reason. Nothing is repaired by guessing:
    an empty cell is "the publisher said nothing", never "no".
@@ -67,7 +67,7 @@ do not know each other outside tests.
 | `/{locale}/` | Start page: the areas, and how to read the information |
 | `/{locale}/places` | The list of places, narrowed by `area`, `having` and `page` |
 | `/{locale}/places/{id}` | One place: what is known, what is not, and the sources |
-| `/{locale}/sources` | Every source with its licence and credit |
+| `/{locale}/sources` | Every source with its license and credit |
 | `/{locale}/about`, `/{locale}/accessibility` | What the site is, and what is known of its accessibility |
 | `/assets/{file}` | The stylesheet, under a name that changes with its content |
 | `/robots.txt` | What a search engine may read: nothing of a demonstration, everything of a real site |
@@ -90,7 +90,7 @@ query or a browser name.
 | Privacy | No account, cookie or script in this milestone; a log without personal data; publication as a separate step. [Privacy](privacy.md) |
 | Security | A small surface: one program, read-only pages, a strict content security policy, forbidden `unsafe`, checked dependencies. [Security](security.md) |
 | Maintainability | Four small crates with one direction of dependency; rules as plain functions with tests beside them; lints as errors |
-| Openness | Apache-2.0 code; the vocabulary as a reviewed data file; the origin and the licence of every record shown |
+| Openness | Apache-2.0 code; the vocabulary as a reviewed data file; the origin and the license of every record shown |
 | Sustainability | One binary and one database; no service of a third party at run time; modest hardware |
 
 ## Planned, not built
@@ -114,12 +114,12 @@ disagreed or went further than a small operator can carry, this design chose:
   separate front-end application. One binary with clear modules does the
   same work and can be run by a small group.
 - **Capabilities, not a role column.** What a person may do will depend on
-  the area and the organisation they act for, so a single role per user is
+  the area and the organization they act for, so a single role per user is
   not enough. Accounts are not built yet; the decision is recorded for them.
 - **Database roles, not session variables, as the boundary.** A setting that
   the application sets for itself protects nothing if the application is
   wrong. The public side gets its own role and its own schema.
-- **Stable generalisation of positions, not random offsets.** Random offsets
+- **Stable generalization of positions, not random offsets.** Random offsets
   can be averaged away. A position is snapped to a public place or to a cell
   of the national grid.
 - **"Privacy-masked", not "anonymous".** Masked data can still be personal

@@ -1,7 +1,7 @@
 //! Places: the lasting things in the world that can be observed.
 //!
 //! A place is public by nature: a toilet in a park, the entrance of a
-//! station, a stretch of pavement. A person's home is never a place. What
+//! station, a stretch of sidewalk. A person's home is never a place. What
 //! is known about the state of a place is not kept here but in the
 //! observations that refer to it.
 
@@ -164,6 +164,6 @@ pub struct Place {
     /// Its position, when known.
     pub location: Option<LonLat>,
     /// The source of this description: its name, address and position are
-    /// shown with the credit and under the licence of that source.
+    /// shown with the credit and under the license of that source.
     pub source: SourceId,
 }

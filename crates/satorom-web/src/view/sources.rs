@@ -33,7 +33,7 @@ pub(crate) fn content(frame: &Frame<'_>, sources: &[SourceListing]) -> Html {
         }
         @for listing in sources {
             @let source = &listing.source;
-            @let licence = source.licence();
+            @let license = source.license();
             section id=(anchor(source)) {
                 h2 { (parts::japanese(frame, source.title())) }
                 dl {
@@ -42,9 +42,9 @@ pub(crate) fn content(frame: &Frame<'_>, sources: &[SourceListing]) -> Html {
                         dd { (parts::japanese(frame, source.publisher())) }
                     }
                     div {
-                        dt { (words.html("source-licence-label")) }
+                        dt { (words.html("source-license-label")) }
                         dd {
-                            (parts::external(frame, licence.url, &html! { span lang="en" { (licence.name) } }))
+                            (parts::external(frame, license.url, &html! { span lang="en" { (license.name) } }))
                         }
                     }
                     div {

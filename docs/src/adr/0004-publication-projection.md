@@ -5,14 +5,14 @@
 
 ## Context
 
-The platform will keep things that the public must not see: who contributed, exact times, text that has not been reviewed, positions before they are generalised. If the public pages read the same tables through a filter, one forgotten condition in one query is a leak. The proposals suggested protecting rows by a setting of the database session; a setting that the application gives itself does not protect against a mistake in the application.
+The platform will keep things that the public must not see: who contributed, exact times, text that has not been reviewed, positions before they are generalized. If the public pages read the same tables through a filter, one forgotten condition in one query is a leak. The proposals suggested protecting rows by a setting of the database session; a setting that the application gives itself does not protect against a mistake in the application.
 
 ## Decision
 
 What is kept and what is published are **two stores with one explicit step between them**.
 
 - The public side reads only a projection. In code it reads through the `Catalog` port, which has no way to ask for anything else.
-- `publish` in the domain crate is the one place that decides what is in the projection. Every rule about what is withheld, generalised or reworded lives there and is tested there.
+- `publish` in the domain crate is the one place that decides what is in the projection. Every rule about what is withheld, generalized or reworded lives there and is tested there.
 - In the database the projection is a schema of its own. The web server connects with a role that can read that schema and nothing else. A second role writes the records and the projection; a third owns the schemas and runs migrations.
 - The web server checks at start that its role cannot use the schema of the records, and refuses to start if it can.
 

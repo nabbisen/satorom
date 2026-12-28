@@ -2,7 +2,7 @@
 
 satorom is an open-source platform for making towns in Japan more accessible
 and inclusive, together. It connects residents, people with disabilities,
-community organisations, businesses and municipalities, so that what people
+community organizations, businesses and municipalities, so that what people
 know and experience locally turns into improvements of the places they share.
 
 It is public-interest technology. It is not a rating site, and it is not, first
@@ -31,7 +31,7 @@ program does two things:
   Japanese municipality publishes as open data, strictly, and reports what
   an import would bring in. Nothing is stored.
 
-Behind both is the same code: it keeps the licence and the credit of each
+Behind both is the same code: it keeps the license and the credit of each
 source, and it derives what is known about a place from the observations of
 it, by rules that a reader can follow, without a score.
 
@@ -57,7 +57,7 @@ been checked and how.
 | see what is undecided | [Open questions and decisions](project/open-questions.md) |
 | try the program or check a dataset | [Running satorom](guide/running.md) |
 | plan to run a site | [Operations](guide/operations.md) |
-| publish data that satorom can read | [Data sources and licences](reference/data-sources.md) |
+| publish data that satorom can read | [Data sources and licenses](reference/data-sources.md) |
 | understand the data | [Domain model](design/domain-model.md), [Data model](design/data-model.md), [Data lifecycle and correlation](design/data-lifecycle.md) |
 | understand who may do what, and what talks to what | [Roles and permissions](design/roles-and-permissions.md), [Networking](design/networking.md) |
 | understand the risks | [Threat model](design/security.md), [Privacy](design/privacy.md) |

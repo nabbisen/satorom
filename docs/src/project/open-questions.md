@@ -25,8 +25,8 @@ below, from which these have left.
 |---|---|
 | 1 | **The roadmap.** The second proposal is approved: M1 to M3 are planned work. M4 to M7 are the direction, and what they contain is defined again, by the owner and the architect together, when M2 has shown what people need |
 | 2 | **The name and the tagline, in English.** "Accessibility information for our towns, made together, and made to lead somewhere. A participatory platform for accessibility and inclusive town co-creation in Japan." The project does not call itself a map, and it says "town", not "urban". The Japanese wording is still open, below |
-| 3 | **The direction of the first pilot.** One district of a municipality that has, or is preparing, a basic concept or a master plan under the Barrier-Free Act: a station and the ways to the public facilities around it, with the office in charge and one or more organisations of people with disabilities. If no municipality has committed when M6 ends: a partner that is not a municipality. Kinds of place come in this order: public toilets; public facilities and stations; shops and restaurants whose owners take part; ways and pavements only as issues, never as a network for routes. The project does not choose which disabilities come first. It chooses which kinds of information come first, with the co-design group, and the pilot covers one or more needs beyond wheelchair access from its first day |
-| 5 | **The licence of contributions.** CC0 1.0 for what a person observes: the structured statements and their short notes. It is said in plain words where a person contributes, in Easy Japanese as well. Imported data keeps its own licence, and open data that the platform offers names the licence of each record. Whether the waiver works as intended in Japan, and how the terms must be shown, are questions for the legal review (7). Photographs are not covered (11) |
+| 3 | **The direction of the first pilot.** One district of a municipality that has, or is preparing, a basic concept or a master plan under the Barrier-Free Act: a station and the ways to the public facilities around it, with the office in charge and one or more organizations of people with disabilities. If no municipality has committed when M6 ends: a partner that is not a municipality. Kinds of place come in this order: public toilets; public facilities and stations; shops and restaurants whose owners take part; ways and sidewalks only as issues, never as a network for routes. The project does not choose which disabilities come first. It chooses which kinds of information come first, with the co-design group, and the pilot covers one or more needs beyond wheelchair access from its first day |
+| 5 | **The license of what people observe.** CC0 1.0 for what a person states about a place on a site: the structured statements and their short notes. This is about data, not about the software: the software stays under Apache-2.0, and so does a change that somebody proposes to this repository ([Licenses](../reference/data-sources.md#licenses)). It is said in plain words where a person contributes, in Easy Japanese as well, together with what cannot be undone: what was published and copied by others cannot be recalled. No name of a contributor is published, because no credit is owed. Imported data keeps its own license, and open data that the platform offers names the license of each record. Whether the waiver works as intended in Japan, and how the terms must be shown, are questions for the legal review (7). Photographs are not covered (11) |
 | | **Who builds.** The development team builds units 07 and 08 of RFC 001, on the trunk that the team shares. For the gates of the two units, two downloads are authorized, each pinned: a container image of PostgreSQL with PostGIS, and axe-core |
 
 The municipality of the pilot is not decided: it is agreed with that
@@ -58,7 +58,7 @@ recommendation for each; none is settled.
 |---|---|---|
 | 2 | The name and the tagline in Japanese: a working wording by the owner for the first conversations, which the co-design group (6) confirms or changes before anything public carries it | the first conversation with a partner |
 | 4 | Who operates a public site and is responsible for personal data | any personal data is collected |
-| 6 | A group of people with disabilities and of organisations who co-design, and how their work is paid | M2 can end: its sessions need the group |
+| 6 | A group of people with disabilities and of organizations who co-design, and how their work is paid | M2 can end: its sessions need the group |
 | 7 | A legal review and a privacy impact assessment as a condition of going live | any personal data is collected |
 | 8 | A way to reach the project that is not a code-hosting site: for feedback on accessibility and for people who do not use the web | a public site |
 | 9 | Where a public site is hosted | the pilot |
@@ -68,6 +68,7 @@ recommendation for each; none is settled.
 | 13 | A code of conduct, and how the project says that it is developed with the help of AI models | contributions from outside |
 | 14 | The [risks that are left](../design/security.md#risks-that-are-left) when M1 is released: accepted, or reduced first | release 0.1.0 |
 | 15 | Whether a read-only site with open data opens to the public after M2 and M3, who operates it, and whether the project runs a demonstration site | M3 ends |
+| 16 | Whether the vocabulary (the keys and the names of kinds of place and of attributes) is offered under CC0 1.0 as well as under Apache-2.0, so that open data which uses its terms carries no condition of the software's license | downloads of open data are designed (M6) |
 
 ## Open
 
@@ -107,7 +108,7 @@ the people concerned.
   The program cannot tell, and shows the attribute as not known: a source
   speaks through its newest file. The earlier statement stays on record.
   Whether such history should be shown to readers is open.
-- When two sources describe the same place, how are they recognised as one?
+- When two sources describe the same place, how are they recognized as one?
   Today each source has its own places.
 - How long does a statement stay current? The numbers of days in the
   vocabulary are starting values that a pilot has to calibrate.
@@ -119,7 +120,7 @@ the people concerned.
 - There is no search by name. Japanese text needs folding of character
   forms before a search is dependable.
 - The descriptions of sources are assumed to be in Japanese.
-- A licence that asks for sharing alike, such as the Open Database License,
+- A license that asks for sharing alike, such as the Open Database License,
   is refused, so OpenStreetMap data cannot be imported.
 - The list of places has no credit line of its own. The credits are on the
   page of each place and on the page of sources.

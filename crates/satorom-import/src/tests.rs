@@ -14,7 +14,7 @@ format = 1
 slug = "mihon-city-public-toilets"
 title = "公衆トイレ一覧"
 publisher = "見本市"
-licence = "CC-BY-4.0"
+license = "CC-BY-4.0"
 attribution = "見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成"
 
 [dataset]

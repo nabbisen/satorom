@@ -15,7 +15,7 @@ fn utf_8_is_read_with_and_without_its_mark() {
 }
 
 #[test]
-fn shift_jis_is_recognised_when_the_bytes_are_not_utf_8() {
+fn shift_jis_is_recognized_when_the_bytes_are_not_utf_8() {
     assert_eq!(
         decode(TOILET_SHIFT_JIS),
         Ok(("公衆トイレ".to_owned(), Encoding::ShiftJis))

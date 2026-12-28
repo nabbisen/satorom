@@ -75,7 +75,7 @@ look at the record, and not the first.
 |---|---|
 | People with disabilities, older people, people with prams or luggage, and those who go out with them | Dependable information before going out, and a say in what gets improved |
 | Residents | A way to contribute what they see, and to learn what came of it |
-| Community and disability organisations | A shared record, tools for town walks and joint checks, and ways to enter information on behalf of people who do not use the web |
+| Community and disability organizations | A shared record, tools for town walks and joint checks, and ways to enter information on behalf of people who do not use the web |
 | Businesses and facility owners | A way to state what they offer, to answer, and to show improvements |
 | Municipalities | Evidence for plans and budgets, a manageable flow of issues, and a channel that reaches people whom hearings miss |
 
@@ -131,7 +131,7 @@ The requirements that follow from these goals are on the page
    site, not a translation that comes later. Paper, telephone and entry by a
    trusted helper are part of the design.
 8. **Open.** The code, the vocabulary and the published data are open, with
-   the origin and the licence of every record. Anyone can run the platform.
+   the origin and the license of every record. Anyone can run the platform.
 9. **Built to last.** The platform is small, plain and cheap to run, so that
    a community group or a town can keep it going without the people who
    started it.

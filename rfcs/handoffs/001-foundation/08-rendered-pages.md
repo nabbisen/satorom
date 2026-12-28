@@ -84,7 +84,7 @@ the window: the width that can be scrolled equals the width of the window.
 - then every link and control takes the focus exactly once, in the order of
   the document, and the focus returns to the browser after the last;
 - each element that has the focus shows an outline at least 2 pixels wide
-  in a colour other than its background, and lies inside the visible area.
+  in a color other than its background, and lies inside the visible area.
 
 **Check 4: targets.** Every link and control is at least 24 by 24 pixels,
 except a link inside a sentence of running text.
@@ -160,7 +160,7 @@ and report before you build on them:**
 3. That Chromium and a matching `chromedriver` are present on the build
    server.
 4. That the crate `fantoccini` and what it brings pass `cargo deny` with
-   the list of licences as it stands.
+   the list of licenses as it stands.
 5. That the outline of the focus can be read from the computed style as
    check 3 needs it.
 

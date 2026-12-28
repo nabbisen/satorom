@@ -35,7 +35,7 @@ text.
 The Act for Eliminating Discrimination against Persons with Disabilities
 (障害者差別解消法), as amended with effect from 1 April 2024, obliges private
 businesses as well as public bodies to provide reasonable accommodation
-(合理的配慮). Before, businesses only had to endeavour to.
+(合理的配慮). Before, businesses only had to endeavor to.
 
 For the design: an operator of a site is itself bound. A person who cannot
 use the website must be able to reach the operator in another way, which is
@@ -84,7 +84,7 @@ The Act on the Protection of Personal Information (個人情報保護法, APPI).
 | Abroad | Where data is kept or handled abroad, the person is told about the country (Art. 28 and the Commission's Q&A; *to confirm*) | Host in Japan unless decided otherwise |
 | Rights of the person | Disclosure, correction, and under conditions the end of use (Arts. 33 to 35). No unconditional right to deletion | The platform promises more than the law: deletion reaches everything it controls |
 | Masked data | Data from which names are removed is not thereby anonymously processed information (匿名加工情報), which has rules of its own | Say "privacy-masked", not "anonymous" |
-| Photographs | A photograph in which a person can be recognised is personal information | Photographs wait |
+| Photographs | A photograph in which a person can be recognized is personal information | Photographs wait |
 | Amendment of 2026 | An amending act was passed in 2026 and comes into force in steps over two years. It is reported to add rules for children under 16, for biometric data and for processors, and administrative fines (*to confirm in full*) | A legal review before personal data is collected |
 
 **Questions for a lawyer**
@@ -92,7 +92,7 @@ The Act on the Protection of Personal Information (個人情報保護法, APPI).
 1. Is a context attached to an observation, such as "seen from a wheelchair",
    special care-required information when it is not linked to an account?
    When it is?
-2. Does publishing observations under an open licence count as provision to
+2. Does publishing observations under an open license count as provision to
    third parties, and what consent does it need?
 3. Which duties does the operator have when a helper enters an observation
    for another person?
@@ -113,5 +113,5 @@ The Act on the Protection of Personal Information (個人情報保護法, APPI).
 | Terms of the Geospatial Information Authority | Map tiles may be displayed with credit |
 | Open Database License | Applies to OpenStreetMap. A derived database must be shared alike |
 
-See [Data sources and licences](data-sources.md) for how the program keeps
+See [Data sources and licenses](data-sources.md) for how the program keeps
 these terms.

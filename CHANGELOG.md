@@ -32,7 +32,7 @@ Nothing has been released yet.
   overwritten.
 - A vocabulary as a data file: one kind of place (`toilet`) with five
   attributes.
-- Sources with licence and credit; areas by the national code of local
+- Sources with license and credit; areas by the national code of local
   governments; identifiers without timestamps.
 - Publication as an explicit step, and a catalog in memory that the public
   side reads through. A source speaks through the newest edition of its
@@ -41,7 +41,7 @@ Nothing has been released yet.
 
 **Import** (unit 03)
 
-- Manifests that state the source, licence, credit and date of a data file.
+- Manifests that state the source, license, credit and date of a data file.
 - An adapter for the list of public toilets of the standard open dataset for
   local governments and its predecessor, in UTF-8 or Shift_JIS. It reads
   strictly: an empty cell is never "no", and a record that cannot be read is

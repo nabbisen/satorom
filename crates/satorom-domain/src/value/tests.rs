@@ -19,7 +19,7 @@ fn a_value_of_the_right_type_is_accepted() {
     );
     assert_eq!(ValueType::Count.check(&AttributeValue::Count(0)), Ok(()));
     let width = ValueType::Quantity {
-        unit: Unit::Millimetre,
+        unit: Unit::Millimeter,
         tolerance: 20,
     };
     assert_eq!(width.check(&AttributeValue::Quantity(850)), Ok(()));
@@ -84,10 +84,10 @@ fn several_choices_need_at_least_one_and_only_known_ones() {
 #[test]
 fn quantities_agree_within_the_tolerance_and_not_beyond_it() {
     let width = ValueType::Quantity {
-        unit: Unit::Millimetre,
+        unit: Unit::Millimeter,
         tolerance: 20,
     };
-    let measured = |millimetres| AttributeValue::Quantity(millimetres);
+    let measured = |millimeters| AttributeValue::Quantity(millimeters);
     assert!(width.agree(&measured(850), &measured(870)));
     assert!(width.agree(&measured(870), &measured(850)));
     assert!(!width.agree(&measured(850), &measured(871)));
@@ -105,7 +105,7 @@ fn other_values_agree_only_when_equal() {
 
 #[test]
 fn units_round_trip_through_their_names() {
-    for unit in [Unit::Millimetre, Unit::Permille] {
+    for unit in [Unit::Millimeter, Unit::Permille] {
         assert_eq!(Unit::from_name(unit.as_str()), Some(unit));
     }
     assert_eq!(Unit::from_name("cm"), None);

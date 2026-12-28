@@ -1,4 +1,4 @@
-# Data sources and licences
+# Data sources and licenses
 
 satorom starts with what public bodies already publish. This page says which
 data the program reads, how it reads it, and what the terms of the publishers
@@ -65,12 +65,25 @@ leave cells empty where they mean "no", to repeat identifiers and to lack
 positions. The adapter sets such records aside or shows "no information";
 it does not guess.
 
-## Licences
+## Licenses
 
-A source is accepted only under a licence that the platform knows, because
-each licence asks for something and the platform has to do it.
+Three kinds of thing have three kinds of terms. The license of the software
+says nothing about the data that a site holds, and the license of data says
+nothing about the software.
 
-| Code | Licence | What it asks of an operator |
+| What | License | State |
+|---|---|---|
+| The software: code, documentation, the vocabulary and the invented data of the demonstration, which is everything in the repository | Apache License 2.0 | In force |
+| A change that somebody proposes to the repository | Apache License 2.0, as its section 5 says | In force |
+| Data that a site imports | The license of its publisher. Every record keeps it, and licenses are never merged | Built |
+| What people state about places on a site: structured statements and their short notes | CC0 1.0: no rights are kept, anybody may use it for any purpose, and no credit is owed, so no name of a contributor has to be published | Decided by the owner on 2026-12-28. Not in effect: no site accepts observations yet, and a legal review comes before the first one |
+
+### Licenses of imported data
+
+A source is accepted only under a license that the platform knows, because
+each license asks for something and the platform has to do it.
+
+| Code | License | What it asks of an operator |
 |---|---|---|
 | `CC-BY-4.0` | Creative Commons Attribution 4.0 International | Credit the publisher; say if the data was changed |
 | `CC-BY-2.1-JP` | Creative Commons Attribution 2.1 Japan | Credit the publisher |
@@ -78,21 +91,21 @@ each licence asks for something and the platform has to do it.
 | `PDL-1.0` | Public Data License 1.0 (公共データ利用規約 第1.0版) | Credit the source; say if the data was edited |
 | `Apache-2.0` | Apache License 2.0 | Used by the invented data of the demonstration |
 
-This table is a reading aid. The text of the licence and the terms on the
+This table is a reading aid. The text of the license and the terms on the
 publisher's site decide, and the operator who imports a file is responsible
 for the credit line in its manifest.
 
 **How the platform keeps the terms**
 
-- The licence and the credit stay with every record. Licences are never
+- The license and the credit stay with every record. Licenses are never
   merged into one.
 - The credit is shown on the page of every place that uses the source, and
   on the page of all sources. The list of places has no credit line of its
   own: like every page, it links to the page of all sources.
-- Data under a licence that requires sharing alike, such as the Open
+- Data under a license that requires sharing alike, such as the Open
   Database License (ODbL), cannot be mixed into a dataset that is published
   under other terms. Until exports exist that keep such sources apart,
-  **such a licence is not accepted**: the program refuses a manifest that
+  **such a license is not accepted**: the program refuses a manifest that
   names one. OpenStreetMap data therefore cannot be imported yet.
 
 ## Sources that are being looked at
@@ -111,6 +124,6 @@ Not read by the program. Listed so that nobody has to find them again.
 
 If you publish for a municipality: use the standard layout as it is defined,
 keep the identifier of a record stable from one edition to the next, write
-`無` where you mean "no", give both coordinates, and state the licence and
+`無` where you mean "no", give both coordinates, and state the license and
 the date of the last update beside the file. Those five things decide how
 much of your work reaches the people who need it.

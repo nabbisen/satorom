@@ -8,7 +8,7 @@
     fmt     the code is formatted
     clippy  the linter finds nothing, with warnings as errors
     test    every test passes
-    deny    dependencies: no known vulnerability, only allowed licences
+    deny    dependencies: no known vulnerability, only allowed licenses
     docs    the documentation builds, the book and the API documentation,
             and every link between files of the repository leads somewhere
     rules   the rules of this repository that a machine can check
@@ -37,6 +37,34 @@ ON_BUILD_SERVER = bool(os.environ.get("CI"))
 # It is put together here so that this file does not name it either.
 PRIVATE_FOLDER = ".git" + "-exclude"
 HOME_PATH = re.compile(r"/(?:home|Users)/[A-Za-z0-9_.-]+/")
+# English is written in American spelling. These are the British forms that
+# were found in this repository or are likely to come back. Each is put
+# together from two halves, so that this file does not hold one itself.
+BRITISH_FORMS = re.compile(
+    r"\b\w*(?:"
+    + "|".join(
+        head + tail
+        for head, tail in [
+            ("col", "our"), ("lice", "nce"), ("behav", "iour"), ("organ", "is"),
+            ("recogn", "is"), ("general", "is"), ("summar", "is"), ("author", "is"),
+            ("normal", "is"), ("standard", "is"), ("minim", "is"), ("priorit", "is"),
+            ("anonym", "is"), ("local", "is"), ("serial", "is"), ("initial", "is"),
+            ("custom", "is"), ("synchron", "is"), ("categor", "is"), ("apolog", "is"),
+            ("me", "tres?\\b"), ("cen", "tres?\\b"), ("neighb", "our"), ("hon", "our"),
+            ("fav", "our"), ("harb", "our"), ("lab", "our"), ("endeav", "our"),
+            ("gr", "ey\\b"), ("catal", "ogue"), ("judg", "ement"), ("pract", "ised"),
+            ("anal", "ys(?:e|ed|ing)\\b"), ("progr", "amme"), ("def", "ence"),
+            ("canc", "elled"), ("trav", "elled"), ("mod", "elled"), ("mod", "elling"),
+            ("label", "led\\b"), ("wh", "ilst"), ("am", "ongst"),
+        ]
+    )
+    + r")\w*",
+    re.IGNORECASE,
+)
+# Files that are not ours to respell: the license text, the lock file, and
+# the policy of the RFC process, which is adopted as its author wrote it.
+NOT_OURS_TO_RESPELL = {"LICENSE", "Cargo.lock", "rfcs/done/000-rfc-lifecycle-policy.md"}
+
 RFC_FOLDERS = {
     "draft": "Draft",
     "proposed": "Proposed",
@@ -159,6 +187,10 @@ def gate_rules(beside: bool) -> bool:
         found = HOME_PATH.search(text)
         if found:
             problems.append(f"{name}: names a home directory ({found.group(0)})")
+        if name not in NOT_OURS_TO_RESPELL:
+            british = sorted({found.group(0) for found in BRITISH_FORMS.finditer(text)})
+            if british:
+                problems.append(f"{name}: British spelling ({', '.join(british[:5])})")
         if path.suffix == ".rs":
             # One layout for modules and one place for tests.
             if path.name == "mod.rs":

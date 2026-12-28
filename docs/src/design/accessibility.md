@@ -27,9 +27,9 @@ has not been done, and the site says so on its own accessibility page.
 | A list first, a map never required | A map cannot be read by a screen reader; a position is given as text and as a link to GSI Maps |
 | One `h1`, headings in order, landmarks with names, a skip link | People who navigate by structure find their way |
 | Names and values as description lists | "Wheelchair toilet: yes" is read as a pair |
-| State in words, not in colour | "May be out of date" and "Reports differ" are text; the border style differs as well |
-| A focus ring of two colours; the links of the navigation, the buttons, the fields of the filter and the links between the pages of the list are at least 44 pixels high at the default text size | Visible on any background; usable with limited dexterity. A link inside a sentence has the height of its line, and the size of every target is measured in a browser only by unit 08 |
-| Light and dark colours from tested tokens | Contrast is checked in the gates for both |
+| State in words, not in color | "May be out of date" and "Reports differ" are text; the border style differs as well |
+| A focus ring of two colors; the links of the navigation, the buttons, the fields of the filter and the links between the pages of the list are at least 44 pixels high at the default text size | Visible on any background; usable with limited dexterity. A link inside a sentence has the height of its line, and the size of every target is measured in a browser only by unit 08 |
+| Light and dark colors from tested tokens | Contrast is checked in the gates for both |
 | No animation, no time limit, nothing that moves | Nothing to stop or to wait for |
 | Sizes in `rem`, one column on narrow screens | So that text can be enlarged and the page reflows on a narrow screen |
 | Every part in another language is marked | A screen reader switches voice; Japanese names on English pages carry `lang="ja"` |
@@ -81,9 +81,9 @@ checks. Each check has a test that proves that it finds a broken page.
 | The page does not move the focus, start anything or reload | 2.2.1, 3.2.1, 3.2.5 |
 | No script and no style inside the page; nothing that should speak is empty; no message is missing; a reading has one base, one reading and brackets for browsers without `ruby` | project rules |
 
-The stylesheet has its own tests: 18 pairs of colours meet their contrast
+The stylesheet has its own tests: 18 pairs of colors meet their contrast
 ratios in the light and the dark theme, the focus ring has at least 3:1
-against each of the three backgrounds, colours appear only as tokens, and
+against each of the three backgrounds, colors appear only as tokens, and
 there is no animation, no `outline: none` and no size in pixels outside
 borders.
 
@@ -96,7 +96,7 @@ as its source wrote it.
 **Level 3: rendered pages and people.** Not automated yet. On 2026-12-27 the
 pages were opened once in headless Chromium at widths of 800 and 320 pixels
 and in the dark theme, and looked at as images: nothing overflowed, and the
-marks and the focus colours were as designed. That is an observation by the
+marks and the focus colors were as designed. That is an observation by the
 developer, not a test.
 
 ## Not checked
@@ -104,7 +104,7 @@ developer, not a test.
 - Any screen reader, any voice control, any switch device.
 - Keyboard operation in a browser, including the order and the visibility of
   focus.
-- Forced colours (the high-contrast mode of Windows) and text enlarged to
+- Forced colors (the high-contrast mode of Windows) and text enlarged to
   200 % in a real browser.
 - Whether Easy Japanese is easy for the people it is for.
 - How screen readers read furigana.

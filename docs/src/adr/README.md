@@ -20,7 +20,7 @@ listed under [Open questions and decisions](../project/open-questions.md).
 | [0006](0006-context-not-profile.md) | Context, not profile | Not yet: there are no contributors |
 | [0007](0007-jurisdiction-is-not-tenancy.md) | Jurisdiction is not tenancy | Yes: an area is a property of a place |
 | [0008](0008-vocabulary-as-data.md) | Vocabulary as data | Yes |
-| [0009](0009-provenance-and-licences.md) | Provenance and licences | Yes |
+| [0009](0009-provenance-and-licenses.md) | Provenance and licenses | Yes |
 | [0010](0010-accessibility-target.md) | Accessibility target and evidence | Yes, at the first two levels of evidence |
 | [0011](0011-languages-and-easy-japanese.md) | Languages and Easy Japanese | Yes |
 | [0012](0012-no-third-party-runtime-services.md) | No third-party runtime services | Yes |

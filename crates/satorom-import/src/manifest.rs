@@ -12,7 +12,7 @@
 //! slug = "mihon-city-public-toilets"
 //! title = "公衆トイレ一覧"
 //! publisher = "見本市"
-//! licence = "CC-BY-4.0"
+//! license = "CC-BY-4.0"
 //! attribution = "見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成"
 //! url = "https://example.org/opendata/public-toilets"
 //!
@@ -21,7 +21,7 @@
 //! as_of = "2026-10-01"
 //! ```
 //!
-//! The manifest is where the duties of a licence are met: the credit line is
+//! The manifest is where the duties of a license are met: the credit line is
 //! written as the terms of the publisher ask, and it is shown wherever the
 //! data is shown.
 
@@ -97,7 +97,7 @@ impl Manifest {
             kind: SourceKind::PublicDataset,
             title: &raw.source.title,
             publisher: &raw.source.publisher,
-            licence: &raw.source.licence,
+            license: &raw.source.license,
             attribution: &raw.source.attribution,
             url: raw.source.url.as_deref(),
         })?;
@@ -174,7 +174,7 @@ struct RawSource {
     slug: String,
     title: String,
     publisher: String,
-    licence: String,
+    license: String,
     attribution: String,
     url: Option<String>,
 }

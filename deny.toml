@@ -2,7 +2,7 @@
 #
 # The program is meant to be run by public bodies and community groups for
 # many years. Every dependency is therefore from the public registry, under
-# a licence that allows that use, and free of known vulnerabilities.
+# a license that allows that use, and free of known vulnerabilities.
 
 [graph]
 all-features = true
@@ -14,8 +14,8 @@ yanked = "deny"
 [licenses]
 version = 2
 confidence-threshold = 0.9
-# Licences that allow use, change and redistribution, and that go together
-# with the Apache License 2.0 of this project. A licence that is not listed
+# Licenses that allow use, change and redistribution, and that go together
+# with the Apache License 2.0 of this project. A license that is not listed
 # fails the gate: adding one is a decision, not a side effect of an update.
 allow = [
     "Apache-2.0",

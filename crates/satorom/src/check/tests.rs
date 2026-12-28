@@ -12,7 +12,7 @@ format = 1
 slug = "mihon-city-public-toilets"
 title = "公衆トイレ一覧"
 publisher = "見本市"
-licence = "CC-BY-4.0"
+license = "CC-BY-4.0"
 attribution = "見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成"
 
 [dataset]
@@ -33,7 +33,7 @@ fn the_report_says_what_an_import_would_bring_in() {
     let expected = "\
 Source        公衆トイレ一覧 (mihon-city-public-toilets)
 Publisher     見本市
-Licence       CC-BY-4.0
+License       CC-BY-4.0
 Credit        見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成
 Data as of    2026-10-01
 Encoding      UTF-8

@@ -138,7 +138,7 @@ Their work is cut when their RFCs are written. What is known now:
 
 | Milestone | Its design needs first |
 |---|---|
-| M4 Contribute | M2 and M3; the first scope of the pilot; the licence of contributions; whether people under 16 can have an account; the answers of a lawyer, if an operator is named by then |
+| M4 Contribute | M2 and M3; the first scope of the pilot; the license of what people observe; whether people under 16 can have an account; the answers of a lawyer, if an operator is named by then |
 | M5 Respond | A body that is willing to answer issues in a test |
 | M6 Understand | What the closed tests of M4 and M5 have shown that partners need |
 | M7 Pilot readiness | The pilot area and its partners; the operator |
@@ -149,7 +149,7 @@ Their work is cut when their RFCs are written. What is known now:
  Engineering    M1 ─┬─▶ M3 ─┐
                     └─▶ M2 ─┴─▶ M4 ───▶ M5 ───▶ M6 ───▶ M7 ───┐
                          ▲       ▲                            │
- Decisions      environments   scope, licence                 ▼
+ Decisions      environments   scope, license                 ▼
  Partners       co-design group ─▶ sessions ─▶ closed tests ─▶ PILOT
                 a pilot area ─────▶ agreed with the municipality ▲
  Operator, law  operator ─▶ lawyer ─▶ impact assessment ─▶ notices┤
@@ -170,7 +170,7 @@ engineering. If they begin late, the engineering waits finished.
 | Nothing | M1 is completed | Units 07 and 08 depend on no open decision |
 | The co-design group | M2 can end | Principle 1 of the charter |
 | Nothing from outside | M3 | It concerns open data only |
-| The first scope, and the licence of contributions: decided on 2026-12-28 | The RFC of M4 is accepted | They shape the data model of contributions |
+| The first scope, and the license of what people observe: decided on 2026-12-28 | The RFC of M4 is accepted | They shape the data model of contributions |
 | An operator, a lawyer's answers, an impact assessment | Anybody outside the project uses a site with accounts | [Privacy](../design/privacy.md) |
 | A pilot area and its partners | M7 | Operations and legal texts are written for a real site |
 
@@ -189,7 +189,7 @@ engineering. If they begin late, the engineering waits finished.
 | M7 starts | The pilot area, with its municipality; a contact that does not need the web; where the site is hosted | M7 is written for no real site |
 
 Decided on 2026-12-28: this plan and the roadmap, the name and the tagline
-in English, the direction of the first pilot, and the licence of
+in English, the direction of the first pilot, and the license of
 contributions. The other requests, with options and a recommendation for
 each, are with the owner. What was decided and what is open is on the page
 [Open questions and decisions](open-questions.md).

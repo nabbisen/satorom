@@ -11,7 +11,7 @@ format = 1
 slug = "mihon-city-public-toilets"
 title = "公衆トイレ一覧"
 publisher = "見本市"
-licence = "CC-BY-4.0"
+license = "CC-BY-4.0"
 attribution = "見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成"
 url = "https://example.org/opendata/public-toilets"
 
@@ -26,7 +26,7 @@ fn a_manifest_states_the_source_the_layout_and_the_date() {
     assert_eq!(manifest.source.slug().as_str(), "mihon-city-public-toilets");
     assert_eq!(manifest.source.title(), "公衆トイレ一覧");
     assert_eq!(manifest.source.publisher(), "見本市");
-    assert_eq!(manifest.source.licence().code, "CC-BY-4.0");
+    assert_eq!(manifest.source.license().code, "CC-BY-4.0");
     assert_eq!(
         manifest.source.attribution(),
         "見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成"
@@ -103,7 +103,7 @@ fn a_source_under_unknown_terms_is_refused() {
     let text = MANIFEST.replace("CC-BY-4.0\"", "Proprietary\"");
     assert_eq!(
         Manifest::parse(&text),
-        Err(ManifestError::Source(SourceError::UnknownLicence(
+        Err(ManifestError::Source(SourceError::UnknownLicense(
             "Proprietary".to_owned()
         )))
     );

@@ -11,7 +11,7 @@ A participatory platform for accessibility and inclusive town co-creation in Jap
 ## Overview
 
 satorom connects residents, people with disabilities, community
-organisations, businesses and municipalities, so that what people know and
+organizations, businesses and municipalities, so that what people know and
 experience locally turns into improvements of the places they share.
 
 One foundation serves two needs:
@@ -41,7 +41,7 @@ against each:
 |---|---|
 | One mark, "accessible", without a date, a source, or "for whom" | Every statement shows its date, method and source. No score. Reports that differ are shown as differing |
 | Reports that lead nowhere | An issue has a visible course, from receipt to follow-up *(planned)* |
-| Services that end and take the knowledge with them | Open code, open data with its origin and licence, one small program that a community group can run |
+| Services that end and take the knowledge with them | Open code, open data with its origin and license, one small program that a community group can run |
 
 Use it today to **try the idea** with the built-in demonstration, or to
 **check whether it can read your municipality's dataset**. It cannot run a
@@ -83,7 +83,7 @@ explains the manifest and the report.
   addresses from a dataset are shown as their source wrote them.
 - **Privacy by design.** No profile of anybody's disability, ever. The public
   reads a projection that holds no data about persons.
-- **Provenance and licences.** Every record keeps its source, its licence
+- **Provenance and licenses.** Every record keeps its source, its license
   and its credit line.
 - **One program.** Rust, one binary, PostgreSQL later. `unsafe` is forbidden.
 
@@ -95,4 +95,10 @@ explains the manifest and the report.
 - [rfcs/](./rfcs/README.md): the designs that are built
 - [CONTRIBUTING.md](./CONTRIBUTING.md), [SECURITY.md](./SECURITY.md), [CHANGELOG.md](./CHANGELOG.md)
 
-Licensed under the [Apache License 2.0](./LICENSE).
+## License
+
+The software is licensed under the [Apache License 2.0](./LICENSE). Data is
+not the software: every record that a site imports keeps the license of
+its publisher, and what people will state about places on a site is given
+to the public domain under CC0 1.0. See
+[Licenses](./docs/src/reference/data-sources.md#licenses).

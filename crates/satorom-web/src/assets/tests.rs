@@ -28,10 +28,10 @@ fn the_fingerprint_is_the_known_one() {
     );
 }
 
-/// The colours of one theme, by name.
+/// The colors of one theme, by name.
 type Theme = BTreeMap<String, [u8; 3]>;
 
-/// Reads the colours that a block of the stylesheet names.
+/// Reads the colors that a block of the stylesheet names.
 fn theme(block: &str) -> Theme {
     block
         .lines()
@@ -54,7 +54,7 @@ fn themes() -> (Theme, Theme) {
     (theme(light), theme(dark))
 }
 
-/// The relative luminance of a colour (WCAG 2.2).
+/// The relative luminance of a color (WCAG 2.2).
 fn luminance([red, green, blue]: [u8; 3]) -> f64 {
     let linear = |channel: u8| {
         let value = f64::from(channel) / 255.0;
@@ -67,7 +67,7 @@ fn luminance([red, green, blue]: [u8; 3]) -> f64 {
     0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
 }
 
-/// The contrast ratio of two colours (WCAG 2.2).
+/// The contrast ratio of two colors (WCAG 2.2).
 fn contrast(one: [u8; 3], other: [u8; 3]) -> f64 {
     let (one, other) = (luminance(one), luminance(other));
     (one.max(other) + 0.05) / (one.min(other) + 0.05)
@@ -78,12 +78,12 @@ fn the_contrast_formula_gives_the_known_values() {
     assert!((contrast([0, 0, 0], [255, 255, 255]) - 21.0).abs() < 1e-9);
     assert!((contrast([255, 255, 255], [255, 255, 255]) - 1.0).abs() < 1e-9);
     // #767676 on white is the well-known edge of 4.5 to 1.
-    let grey = contrast([0x76, 0x76, 0x76], [255, 255, 255]);
-    assert!((4.5..4.6).contains(&grey), "{grey}");
+    let gray = contrast([0x76, 0x76, 0x76], [255, 255, 255]);
+    assert!((4.5..4.6).contains(&gray), "{gray}");
 }
 
 #[test]
-fn both_themes_name_the_same_colours() {
+fn both_themes_name_the_same_colors() {
     let (light, dark) = themes();
     assert_eq!(
         light.keys().collect::<Vec<_>>(),
@@ -92,7 +92,7 @@ fn both_themes_name_the_same_colours() {
     assert_eq!(light.len(), 15);
 }
 
-/// Every pair of colours that the stylesheet puts on top of each other, with
+/// Every pair of colors that the stylesheet puts on top of each other, with
 /// the contrast that the pair needs: 4.5 to 1 for text (1.4.3) and 3 to 1
 /// for the outline of a control or a state (1.4.11). Body text is held to 7
 /// to 1 (1.4.6), which costs nothing here.
@@ -118,7 +118,7 @@ const PAIRS: [(&str, &str, f64); 18] = [
 ];
 
 #[test]
-fn every_pair_of_colours_has_enough_contrast_in_both_themes() {
+fn every_pair_of_colors_has_enough_contrast_in_both_themes() {
     let (light, dark) = themes();
     let mut weak = Vec::new();
     for (name, theme) in [("light", &light), ("dark", &dark)] {
@@ -136,7 +136,7 @@ fn every_pair_of_colours_has_enough_contrast_in_both_themes() {
 
 #[test]
 fn the_focus_ring_stands_out_from_every_background() {
-    // The ring has two colours. One of them must stand out (2.4.7, 1.4.11).
+    // The ring has two colors. One of them must stand out (2.4.7, 1.4.11).
     let (light, dark) = themes();
     for (name, theme) in [("light", &light), ("dark", &dark)] {
         for back in ["bg", "surface", "note"] {
@@ -148,22 +148,22 @@ fn the_focus_ring_stands_out_from_every_background() {
 }
 
 #[test]
-fn colours_are_written_in_the_themes_only() {
+fn colors_are_written_in_the_themes_only() {
     let (_, rest) = STYLESHEET
         .split_once("@media (prefers-color-scheme: dark)")
         .expect("a dark theme");
     let rules = rest.split_once("*,").expect("the end of the themes").1;
     for (number, line) in rules.lines().enumerate() {
-        let colour = line.contains('#') || line.contains("rgb(") || line.contains("hsl(");
+        let color = line.contains('#') || line.contains("rgb(") || line.contains("hsl(");
         assert!(
-            !colour,
-            "a colour outside the themes, line {number} of the rules: {line}"
+            !color,
+            "a color outside the themes, line {number} of the rules: {line}"
         );
     }
 }
 
 #[test]
-fn every_colour_that_is_named_is_used_and_every_one_used_is_named() {
+fn every_color_that_is_named_is_used_and_every_one_used_is_named() {
     let (light, _) = themes();
     let used: std::collections::BTreeSet<&str> = STYLESHEET
         .split("var(--")

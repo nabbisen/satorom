@@ -16,7 +16,7 @@
 
 <!-- The units of work, and the requirements that each covers. -->
 
-## 5. Behaviour that people see
+## 5. Behavior that people see
 
 <!-- Pages, commands, formats, messages. What a user can rely on. -->
 

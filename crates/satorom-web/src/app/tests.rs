@@ -268,7 +268,7 @@ fn staged() -> Staged {
         kind: SourceKind::PublicDataset,
         title: "公衆トイレ一覧",
         publisher: "見本市",
-        licence: "CC-BY-4.0",
+        license: "CC-BY-4.0",
         attribution: "見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成",
         url: Some("https://example.org/opendata/toilets"),
     })
@@ -426,7 +426,7 @@ async fn text_from_data_that_looks_like_markup_is_shown_as_text() {
         kind: SourceKind::PublicDataset,
         title: HOSTILE,
         publisher: HOSTILE,
-        licence: "CC-BY-4.0",
+        license: "CC-BY-4.0",
         attribution: HOSTILE,
         url: Some("https://example.org/opendata/toilets"),
     })
@@ -535,7 +535,7 @@ async fn a_place_says_where_its_information_comes_from() {
         ["source-sample-city-public-toilets"]
     );
     assert_eq!(sources.texts("main h2"), ["公衆トイレ一覧"]);
-    // The credit that the licence asks for is given here in full as well.
+    // The credit that the license asks for is given here in full as well.
     assert!(
         sources
             .texts("main section dd")

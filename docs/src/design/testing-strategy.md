@@ -7,7 +7,7 @@ the tests, is on the page [Development](../guide/development.md).
 ## What a test is for
 
 1. **A test states a rule of the design.** It is written in words that a
-   reader of the design would recognise, and its name is a sentence:
+   reader of the design would recognize, and its name is a sentence:
    `a_source_has_one_voice_and_it_is_its_latest`.
 2. **A failing test has two possible meanings**: the code is wrong, or the
    design has to change first. A test is never adjusted to make it pass.
@@ -36,14 +36,14 @@ the tests, is on the page [Development](../guide/development.md).
 | **The program as a process** | The built program, started alone in an empty directory with an empty environment, serves the demonstration over a socket from what is compiled into it, writes no file, logs to standard error only, and stops with success when it is told to. A failure is reported on standard error and by the exit status | `satorom`: `tests/process.rs` | Built, for `demo` and for one failure of `import check` |
 | **The audit of pages** | Every page of the demonstration and of a place in every state, in every language, passes twenty checks of accessibility | `satorom-web`: `audit` | Built |
 | **Checks of the checks** | Each check of the audit fails on a page that is broken in that way | `satorom-web`: `audit/tests.rs` | Built |
-| **The stylesheet** | Colours meet their contrast in both themes; the focus is visible; nothing moves; colours are tokens | `satorom-web`: `assets/tests.rs` | Built |
+| **The stylesheet** | Colors meet their contrast in both themes; the focus is visible; nothing moves; colors are tokens | `satorom-web`: `assets/tests.rs` | Built |
 | **The catalogs** | Three languages have the same messages and variables; every kanji of Easy Japanese has a reading; every message is used, and every message used exists | `satorom-web`: `messages/tests.rs`, `view/tests.rs`, `terms/tests.rs` | Built |
 | **Hostile input** | Markup inside data is shown as text on every page that shows text from data, in every language; the log holds nothing that a visitor sent; no cookie is set; nothing can be changed over the network | `satorom-web` | Built |
 | **Two implementations agree** | The catalog over the database answers every question as the catalog in memory does | `satorom-store` | Designed (unit 07) |
 | **The database** | Migrations apply to an empty database and are checked; importing a file twice changes nothing; a later edition takes away what it no longer lists or states, and only when the operator allows it; the role of the website is refused when it reads a record | `satorom-store` | Designed (unit 07) |
 | **Rights, tested by refusal** | The website's role is refused when it reads a record; the writing role is refused when it changes an observation | `satorom-store` | Designed (unit 07) |
-| **Rendered pages** | Keyboard order and visible focus; no sideways scrolling at 320 pixels; text spacing and enlargement; forced colours; a second opinion from an established rule set | A browser driven by tests | Designed (unit 08) |
-| **Real data** | An adapter reads what publishers really publish | By hand, recorded on the page of data sources. The files are not committed | Practised |
+| **Rendered pages** | Keyboard order and visible focus; no sideways scrolling at 320 pixels; text spacing and enlargement; forced colors; a second opinion from an established rule set | A browser driven by tests | Designed (unit 08) |
+| **Real data** | An adapter reads what publishers really publish | By hand, recorded on the page of data sources. The files are not committed | Practiced |
 | **Upgrades** | A site of each released version can be upgraded with its data | | Proposed, from the second release |
 | **Random input** | An adapter, the parser of manifests and the parser of queries never fail in an uncontrolled way | | Proposed |
 | **Changed rules** | When a rule of the domain is altered at random, some test notices | | Proposed |
@@ -110,7 +110,7 @@ As of 2026-12-28: 333 tests, all at levels 1 and 2.
 Stated so that nobody assumes otherwise.
 
 - Any browser, any screen reader, any person. (Level 3.)
-- Speed, size of pages, and behaviour under load.
+- Speed, size of pages, and behavior under load.
 - The program behind a real proxy, and over days of running.
 - Any platform other than Linux on x86-64.
 - The workflow of the build server itself.

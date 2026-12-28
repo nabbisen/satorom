@@ -1,5 +1,5 @@
 use super::{
-    HttpUrl, LICENCES, Licence, Source, SourceError, SourceFacts, SourceId, SourceKind, SourceSlug,
+    HttpUrl, LICENSES, License, Source, SourceError, SourceFacts, SourceId, SourceKind, SourceSlug,
 };
 use crate::text::TextError;
 
@@ -9,7 +9,7 @@ fn facts() -> SourceFacts<'static> {
         kind: SourceKind::PublicDataset,
         title: " 公衆トイレ一覧 ",
         publisher: "見本市",
-        licence: "CC-BY-4.0",
+        license: "CC-BY-4.0",
         attribution: "見本市「公衆トイレ一覧」（CC BY 4.0）",
         url: Some("https://example.org/opendata/toilets"),
     }
@@ -23,7 +23,7 @@ fn a_source_is_made_from_checked_and_cleaned_facts() {
     assert_eq!(source.kind(), SourceKind::PublicDataset);
     assert_eq!(source.title(), "公衆トイレ一覧");
     assert_eq!(source.publisher(), "見本市");
-    assert_eq!(source.licence().code, "CC-BY-4.0");
+    assert_eq!(source.license().code, "CC-BY-4.0");
     assert_eq!(
         source.attribution(),
         "見本市「公衆トイレ一覧」（CC BY 4.0）"
@@ -73,39 +73,39 @@ fn a_slug_is_lower_case_groups_joined_by_single_hyphens() {
 fn a_source_under_unknown_terms_is_refused() {
     assert_eq!(
         Source::new(SourceFacts {
-            licence: "All-Rights-Reserved",
+            license: "All-Rights-Reserved",
             ..facts()
         }),
-        Err(SourceError::UnknownLicence(
+        Err(SourceError::UnknownLicense(
             "All-Rights-Reserved".to_owned()
         ))
     );
 }
 
 /// Data that must be shared alike cannot be kept apart in what the platform
-/// publishes yet. Its licence is refused, and the refusal says why, so that
+/// publishes yet. Its license is refused, and the refusal says why, so that
 /// nobody takes it for a mistake in the manifest.
 #[test]
-fn a_source_under_a_licence_that_asks_for_sharing_alike_is_refused_with_the_reason() {
-    for code in Licence::SHARE_ALIKE {
-        assert_eq!(Licence::by_code(code), None);
+fn a_source_under_a_license_that_asks_for_sharing_alike_is_refused_with_the_reason() {
+    for code in License::SHARE_ALIKE {
+        assert_eq!(License::by_code(code), None);
         let refused = Source::new(SourceFacts {
-            licence: code,
+            license: code,
             ..facts()
         })
         .unwrap_err();
-        assert_eq!(refused, SourceError::ShareAlikeLicence(code.to_owned()));
+        assert_eq!(refused, SourceError::ShareAlikeLicense(code.to_owned()));
         let said = refused.to_string();
         assert!(said.contains(code) && said.contains("shared under the same terms"));
     }
 }
 
 #[test]
-fn the_refusal_of_an_unknown_licence_names_the_licences_that_are_accepted() {
-    let said = SourceError::UnknownLicence("All-Rights-Reserved".to_owned()).to_string();
+fn the_refusal_of_an_unknown_license_names_the_licenses_that_are_accepted() {
+    let said = SourceError::UnknownLicense("All-Rights-Reserved".to_owned()).to_string();
     assert_eq!(
         said,
-        "the licence `All-Rights-Reserved` is not known to the platform, which accepts: \
+        "the license `All-Rights-Reserved` is not known to the platform, which accepts: \
          Apache-2.0, CC-BY-4.0, CC-BY-2.1-JP, CC0-1.0, PDL-1.0"
     );
 }
@@ -176,13 +176,13 @@ fn only_plain_web_addresses_are_accepted() {
 }
 
 #[test]
-fn licences_are_found_by_their_code_and_point_to_their_text() {
-    for licence in &LICENCES {
-        assert_eq!(Licence::by_code(licence.code), Some(licence));
-        assert!(HttpUrl::new(licence.url).is_ok());
-        assert_ne!(licence.name, "");
+fn licenses_are_found_by_their_code_and_point_to_their_text() {
+    for license in &LICENSES {
+        assert_eq!(License::by_code(license.code), Some(license));
+        assert!(HttpUrl::new(license.url).is_ok());
+        assert_ne!(license.name, "");
     }
-    assert_eq!(Licence::by_code("cc-by-4.0"), None);
+    assert_eq!(License::by_code("cc-by-4.0"), None);
 }
 
 #[test]

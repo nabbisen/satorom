@@ -7,7 +7,7 @@ format = 1
 slug = "demo-mihon-city-public-toilets"
 title = "公衆トイレ一覧（デモ用の架空データ）"
 publisher = "見本市（架空の自治体）"
-licence = "Apache-2.0"
+license = "Apache-2.0"
 attribution = "見本市（架空の自治体）「公衆トイレ一覧」。satorom のデモ用に作成した架空のデータです。"
 
 [dataset]

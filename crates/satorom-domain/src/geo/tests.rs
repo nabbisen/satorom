@@ -27,7 +27,7 @@ fn the_limits_of_each_axis_are_accepted() {
 }
 
 #[test]
-fn positions_in_japan_are_recognised_from_wakkanai_to_yonaguni() {
+fn positions_in_japan_are_recognized_from_wakkanai_to_yonaguni() {
     let wakkanai = LonLat::new(141.673, 45.415).unwrap();
     let yonaguni = LonLat::new(122.934, 24.449).unwrap();
     let minamitorishima = LonLat::new(153.980, 24.283).unwrap();

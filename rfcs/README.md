@@ -50,7 +50,7 @@ the last four rows may change.
 | Experience: the environments of use, the patterns and words of the interface, the plan of accessibility | M2 |
 | Operate: deployment, releases, installation, upgrade, backup and restore | M3 |
 | Contributions: accounts, observations by people, review, withdrawal | M4 |
-| Issues: referral, answers, organisations | M5 |
+| Issues: referral, answers, organizations | M5 |
 | Evidence: overviews, downloads of open data, material on paper | M6 |
 | Readiness for a public site | M7 |
 
@@ -59,7 +59,7 @@ An RFC gets its number when it is written, the next that is free.
 ## How this project uses RFCs
 
 - **What an RFC contains.** The form is [templates/rfc.md](./templates/rfc.md):
-  problem, goals, non-goals, scope, behaviour, design, data and lifecycle,
+  problem, goals, non-goals, scope, behavior, design, data and lifecycle,
   compatibility, security, operations, testing, alternatives, risks,
   acceptance criteria, boundaries, release.
 - **Who accepts.** The architect writes an RFC and the owner accepts it, by

@@ -14,7 +14,7 @@ site collects personal data.
 
 | Class | What | Examples | Held today |
 |---|---|---|---|
-| **A. Public reference** | Made to be public | The vocabulary, the names of licences, the messages of the interface | Yes |
+| **A. Public reference** | Made to be public | The vocabulary, the names of licenses, the messages of the interface | Yes |
 | **B. Public source data** | Published by somebody else, under terms | Datasets of municipalities; manifests | Yes, in memory |
 | **C. Published projection** | Derived from B and, later, from D, by the publication step | Published places, conditions, counts | Yes, in memory |
 | **D. Contributions** | What people state about places | An observation from a visit; its context; a report of a barrier | No (M4) |
@@ -74,7 +74,7 @@ person.
 
 ### Joins that the platform makes, by review
 
-- **Two sources, one place.** Recognising that two sources describe the same
+- **Two sources, one place.** Recognizing that two sources describe the same
   place links their statements. It is done by a reviewer, as a link that
   keeps both places, and can be undone. *Proposed (M5).*
 - **Observations into an issue.** A reviewer gathers observations about one

@@ -24,7 +24,7 @@ are the measure. In short, and in this order when they conflict:
 ### Before code: design (in force)
 
 - A milestone has an **RFC** that is accepted before it is built. The RFC
-  states goals, non-goals, behaviour, data, security, operations, tests,
+  states goals, non-goals, behavior, data, security, operations, tests,
   alternatives, risks and acceptance criteria.
 - A decision that shapes the design has a **decision record**.
 - Work is cut into **units** in a handoff. A unit states its scope, what it
@@ -42,7 +42,7 @@ build server. A gate is never switched off to let a change pass.
 | `fmt` | Formatting that differs |
 | `clippy` | Lints, as errors: no `unsafe`, no `unwrap` outside tests, no undocumented public item, the pedantic set |
 | `test` | A rule of the design that no longer holds; a page that fails the audit of accessibility; a message that is missing in a language |
-| `deny` | A dependency with a known vulnerability, an unlisted licence or an unknown origin |
+| `deny` | A dependency with a known vulnerability, an unlisted license or an unknown origin |
 | `docs` | Documentation that does not build |
 | `rules` | A private path or a home directory in a file; a module or a test in the wrong place; an RFC whose status and folder disagree |
 
@@ -84,7 +84,7 @@ checks of rendered pages (unit 08).
 5. the evidence of [accessibility](../design/accessibility.md) is brought up
    to date, and the site's own statement claims no more than it;
 6. the change log says what changed for an operator, including migrations;
-7. the licences of the dependencies that are shipped are listed with the
+7. the licenses of the dependencies that are shipped are listed with the
    release;
 8. an upgrade from the previous release has been tried with data;
 9. the owner approves.
@@ -109,7 +109,7 @@ checks of rendered pages (unit 08).
   and a developer build the same thing.
 - A dependency is added only where writing the code ourselves would be
   worse. Each one is a risk that somebody else can introduce.
-- Licences are allowed by a list. Adding a licence to the list is a
+- Licenses are allowed by a list. Adding a license to the list is a
   decision, not a side effect of an update.
 - Actions of the build server are pinned to commits.
 - *Proposed:* the gate `deny` also runs on a schedule, weekly, so that a new

@@ -24,7 +24,7 @@ of your municipality and tell us what it set aside.
 | Size of the change | Path |
 |---|---|
 | A correction: a typo, a wrong sentence, a small defect | A pull request |
-| A change of behaviour, of a format, of the vocabulary, of the interface | An issue first; then a pull request that names it |
+| A change of behavior, of a format, of the vocabulary, of the interface | An issue first; then a pull request that names it |
 | A new function, or a change of design | An RFC under [`rfcs/`](./rfcs/README.md), accepted before it is built |
 
 A decision of design is recorded in a
@@ -73,11 +73,15 @@ Every change is reviewed against the design, not only against its tests.
 Say in your pull request what you ran and what you did not run. Nothing
 counts as passed that was not executed.
 
-## Licence of contributions
+## License of your changes
 
 The project is licensed under the [Apache License 2.0](./LICENSE). By
-contributing you agree that your contribution is licensed under the same
-terms, as section 5 of the licence says.
+proposing a change to this repository you agree that your change is
+licensed under the same terms, as section 5 of the license says.
+
+This is about code and documentation. What people state about places on a
+site is data and has terms of its own: see
+[Licenses](./docs/src/reference/data-sources.md#licenses).
 
 ## Conduct
 

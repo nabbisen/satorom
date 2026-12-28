@@ -7,7 +7,7 @@ here. Japanese terms are given where a reader will meet them in sources.
 
 | Term | Meaning |
 |---|---|
-| **Place** | A thing in the town that can be described: a toilet today, later an entrance, a lift, a crossing. An entity |
+| **Place** | A thing in the town that can be described: a toilet today, later an entrance, an elevator, a crossing. An entity |
 | **Kind** | What sort of place it is. Defined in the vocabulary |
 | **Attribute** | One thing that can be said about a place of a kind: whether a toilet can be used with a wheelchair |
 | **Observation** | The event of somebody stating values of attributes of a place, as of a date and by a method. Never changed |
@@ -25,14 +25,14 @@ here. Japanese terms are given where a reader will meet them in sources.
 
 | Term | Meaning |
 |---|---|
-| **Source** | Whoever published or stated something, with a licence and a credit line |
-| **Manifest** | What an operator states about a data file before it is taken in: source, licence, credit, date |
+| **Source** | Whoever published or stated something, with a license and a credit line |
+| **Manifest** | What an operator states about a data file before it is taken in: source, license, credit, date |
 | **Layout** | The arrangement of the columns of a data file |
 | **Adapter** | The part of the program that reads one layout |
 | **Batch** | What one import brings in: places, observations, and the records set aside |
 | **Fingerprint** | The SHA-256 of the bytes of a data file. It names the batch |
 | **Set aside** | Said of a record that could not be read. It is listed with its reason and not repaired |
-| **Provenance** | Where a record comes from: source, licence, date, method |
+| **Provenance** | Where a record comes from: source, license, date, method |
 | **Publication** | The step that decides what the public may see. Its result is the **projection** |
 | **Catalog** | The port through which the website reads the projection |
 | **Area** | A local government, by its national code. Where a place lies; not a tenant |

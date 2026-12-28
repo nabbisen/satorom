@@ -53,7 +53,7 @@ reads a dataset as an import would, stores nothing, and prints what it found:
 ```text
 Source        公衆トイレ一覧 (mihon-city-public-toilets)
 Publisher     見本市
-Licence       CC-BY-4.0
+License       CC-BY-4.0
 Credit        見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成
 Data as of    2026-10-01
 Encoding      UTF-8
@@ -79,11 +79,11 @@ Read the report like this:
 
 - **Statements** shows whether the columns were understood. A column that
   your file has and that appears as "not stated" for every place was not
-  recognised: compare its header with
+  recognized: compare its header with
   [the layout](../reference/data-sources.md).
 - **Set aside** lists the records that could not be read, with the number of
   the record and the reason. They are not repaired. Tell the publisher, or
-  correct the file and say so in the credit line as the licence requires.
+  correct the file and say so in the credit line as the license requires.
 - The program ends with success when the dataset as a whole can be read,
   even if records were set aside. It fails when the manifest is wrong or the
   file cannot be read at all.
@@ -100,7 +100,7 @@ format = 1
 slug = "mihon-city-public-toilets"     # a key that you choose once and keep
 title = "公衆トイレ一覧"
 publisher = "見本市"
-licence = "CC-BY-4.0"
+license = "CC-BY-4.0"
 attribution = "見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成"
 url = "https://example.org/opendata/public-toilets"   # optional
 
@@ -113,11 +113,11 @@ as_of = "2026-10-01"
 
 - `slug` identifies the source for good. The identifiers of its places are
   derived from it, so changing it later makes every place a new one.
-- `licence` is one of the codes that
-  [the platform knows](../reference/data-sources.md#licences). A licence that
+- `license` is one of the codes that
+  [the platform knows](../reference/data-sources.md#licenses). A license that
   it does not know is refused, and the message lists the codes that are
-  accepted: read the terms first, then ask for the licence to be added. A
-  licence that asks for sharing alike is refused with that reason.
+  accepted: read the terms first, then ask for the license to be added. A
+  license that asks for sharing alike is refused with that reason.
 - `attribution` is the credit line as the publisher's terms ask for it. It
   is shown on the page of every place of the source and on the page of all
   sources. You are responsible for its wording.

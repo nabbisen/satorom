@@ -72,7 +72,7 @@ origin, and the content security policy forbids everything else: scripts,
 frames, fonts, media, and connections to other origins. *Built, and tested.*
 
 A page contains links to other sites: to GSI Maps for a position, to the
-text of a licence, to the page of a source, to the repository. They are
+text of a license, to the page of a source, to the repository. They are
 followed only when the visitor chooses, they are marked as leaving the site,
 and the browser is told to send no referring address
 ([ADR 0012](../adr/0012-no-third-party-runtime-services.md)).

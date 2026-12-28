@@ -29,16 +29,16 @@ python3 tools/gate.py fmt rules  # only the gates that are named
 | `fmt` | `cargo fmt --all --check` finds nothing to change |
 | `clippy` | `cargo clippy` finds nothing in any target, with warnings as errors |
 | `test` | Every test of the workspace passes |
-| `deny` | No dependency has a known vulnerability, an unlisted licence or an unknown origin |
+| `deny` | No dependency has a known vulnerability, an unlisted license or an unknown origin |
 | `docs` | This book builds, and so does the API documentation, with warnings as errors; every link between files of the repository leads somewhere |
 | `rules` | The rules of the repository hold that a machine can check (below) |
 
 The gate `rules` checks that no file names a private working folder or a home
 directory, that every file is UTF-8 text, that a module is `name.rs` beside
 `name/` and never `mod.rs`, that tests live in `tests.rs` files or, for a
-test of a built program, in the folder `tests` of its crate, and that
-every RFC states the status of the folder it is in and is listed in the
-index.
+test of a built program, in the folder `tests` of its crate, that English
+is in American spelling, and that every RFC states the status of the folder
+it is in and is listed in the index.
 
 ### Heavy runs on your own machine
 
@@ -76,13 +76,15 @@ Layout:
 - Names of tests are sentences: `a_source_has_one_voice_and_it_is_its_latest`.
 
 Everything in the repository is written in English: code, comments,
-documentation, messages of commits. The interface is in Japanese, Easy
-Japanese and English.
+documentation, messages of commits. The spelling is American, in prose and
+in names alike: `color`, `license`, `organization`, `center`, `meter`. The
+gate `rules` refuses the British forms that it knows. The interface is in
+Japanese, Easy Japanese and English.
 
 ## Tests
 
 A test states a rule of the design, in words that a reader of the design
-would recognise. When a test fails, either the code is wrong or the design
+would recognize. When a test fails, either the code is wrong or the design
 has to change first; a test is not adjusted to make it pass.
 
 | Level | What | Where |
@@ -133,7 +135,7 @@ It lives in `crates/satorom-import`, finds columns by their headers, and
 reads strictly: what it cannot read as the layout defines it is set aside
 with a reason. Add the layout to `Layout`, test it with a small invented
 file, and describe it on
-[Data sources and licences](../reference/data-sources.md). Do not commit a
+[Data sources and licenses](../reference/data-sources.md). Do not commit a
 real dataset to the repository.
 
 ## Documentation

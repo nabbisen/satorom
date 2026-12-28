@@ -15,8 +15,8 @@ mod tests;
 /// The unit in which a quantity is recorded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Unit {
-    /// A length in millimetres.
-    Millimetre,
+    /// A length in millimeters.
+    Millimeter,
     /// A gradient in parts per thousand: a rise of 1 in 12 is 83.
     Permille,
 }
@@ -26,7 +26,7 @@ impl Unit {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::Millimetre => "mm",
+            Self::Millimeter => "mm",
             Self::Permille => "permille",
         }
     }
@@ -35,7 +35,7 @@ impl Unit {
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
-            "mm" => Some(Self::Millimetre),
+            "mm" => Some(Self::Millimeter),
             "permille" => Some(Self::Permille),
             _ => None,
         }

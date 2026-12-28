@@ -92,7 +92,7 @@ pub(crate) fn source(slug: &str) -> Source {
         kind: SourceKind::PublicDataset,
         title: "公衆トイレ一覧",
         publisher: "見本市",
-        licence: "CC-BY-4.0",
+        license: "CC-BY-4.0",
         attribution: "見本市「公衆トイレ一覧」",
         url: Some("https://example.org/opendata/toilets"),
     })

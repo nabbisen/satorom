@@ -60,7 +60,7 @@ pub(crate) fn report(manifest: &str, data: &[u8], now: OffsetDateTime) -> anyhow
         source.slug().as_str()
     )?;
     writeln!(text, "Publisher     {}", source.publisher())?;
-    writeln!(text, "Licence       {}", source.licence().code)?;
+    writeln!(text, "License       {}", source.license().code)?;
     writeln!(text, "Credit        {}", source.attribution())?;
     writeln!(text, "Data as of    {}", batch.header.as_of)?;
     writeln!(text, "Encoding      {}", imported.encoding.name())?;
@@ -102,7 +102,7 @@ pub(crate) fn report(manifest: &str, data: &[u8], now: OffsetDateTime) -> anyhow
 /// What the records of a dataset state about one attribute, in numbers. An
 /// operator sees here whether the columns of the file were understood: a
 /// column that the file has and that counts as "not stated" for every place
-/// is a column that was not recognised.
+/// is a column that was not recognized.
 fn stated(batch: &Batch, attribute: &AttributeDef) -> String {
     let (mut yes, mut no, mut other) = (0_usize, 0_usize, 0_usize);
     for observation in &batch.observations {

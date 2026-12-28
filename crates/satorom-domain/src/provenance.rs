@@ -2,8 +2,8 @@
 //!
 //! Every observation names its source. A source is accountable for what it
 //! states, it is the unit by which independent confirmations are counted,
-//! and it carries the licence and the credit that the platform must show
-//! wherever the statement appears. Licences are never merged: a record keeps
+//! and it carries the license and the credit that the platform must show
+//! wherever the statement appears. Licenses are never merged: a record keeps
 //! the terms of its origin.
 
 use std::fmt;
@@ -98,66 +98,66 @@ impl SourceKind {
     }
 }
 
-/// A licence under which a source publishes.
+/// A license under which a source publishes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Licence {
-    /// The short code by which sources name the licence.
+pub struct License {
+    /// The short code by which sources name the license.
     pub code: &'static str,
-    /// The name of the licence.
+    /// The name of the license.
     pub name: &'static str,
-    /// Where the text of the licence is published.
+    /// Where the text of the license is published.
     pub url: &'static str,
 }
 
-/// The licences that the platform knows how to honour.
+/// The licenses that the platform knows how to honor.
 ///
 /// A source under any other terms cannot be imported until its terms have
-/// been read and the licence added here. A licence that asks for sharing
+/// been read and the license added here. A license that asks for sharing
 /// alike, such as the Open Database License, is not among them: the platform
 /// cannot yet keep such data apart in what it publishes.
-pub const LICENCES: [Licence; 5] = [
-    Licence {
+pub const LICENSES: [License; 5] = [
+    License {
         code: "Apache-2.0",
         name: "Apache License 2.0",
         url: "https://www.apache.org/licenses/LICENSE-2.0",
     },
-    Licence {
+    License {
         code: "CC-BY-4.0",
         name: "Creative Commons Attribution 4.0 International",
         url: "https://creativecommons.org/licenses/by/4.0/",
     },
-    Licence {
+    License {
         code: "CC-BY-2.1-JP",
         name: "Creative Commons Attribution 2.1 Japan",
         url: "https://creativecommons.org/licenses/by/2.1/jp/",
     },
-    Licence {
+    License {
         code: "CC0-1.0",
         name: "Creative Commons Zero 1.0 Universal",
         url: "https://creativecommons.org/publicdomain/zero/1.0/",
     },
-    Licence {
+    License {
         code: "PDL-1.0",
         name: "Public Data License (Version 1.0)",
         url: "https://www.digital.go.jp/resources/open_data/public_data_license_v1.0",
     },
 ];
 
-impl Licence {
-    /// Codes of well-known licences that ask for sharing alike. A source
+impl License {
+    /// Codes of well-known licenses that ask for sharing alike. A source
     /// under one of them is refused with that reason, so that nobody takes
     /// the refusal for a mistake in the manifest.
     pub const SHARE_ALIKE: [&'static str; 3] = ["CC-BY-SA-2.1-JP", "CC-BY-SA-4.0", "ODbL-1.0"];
 
-    /// The licence with this code, if the platform knows it.
+    /// The license with this code, if the platform knows it.
     #[must_use]
     pub fn by_code(code: &str) -> Option<&'static Self> {
-        LICENCES.iter().find(|licence| licence.code == code)
+        LICENSES.iter().find(|license| license.code == code)
     }
 
-    /// The codes of the licences that are accepted, for a message.
+    /// The codes of the licenses that are accepted, for a message.
     fn accepted_codes() -> String {
-        LICENCES.map(|licence| licence.code).join(", ")
+        LICENSES.map(|license| license.code).join(", ")
     }
 }
 
@@ -207,7 +207,7 @@ pub struct Source {
     kind: SourceKind,
     title: String,
     publisher: String,
-    licence: &'static Licence,
+    license: &'static License,
     attribution: String,
     url: Option<HttpUrl>,
 }
@@ -223,8 +223,8 @@ pub struct SourceFacts<'a> {
     pub title: &'a str,
     /// Who publishes it and answers for it.
     pub publisher: &'a str,
-    /// The code of its licence.
-    pub licence: &'a str,
+    /// The code of its license.
+    pub license: &'a str,
     /// The credit that its terms require wherever it is shown.
     pub attribution: &'a str,
     /// Where it is published, when it has a page.
@@ -253,11 +253,11 @@ impl Source {
             kind: facts.kind,
             title: line("title", facts.title, Self::MAX_NAME_CHARS)?,
             publisher: line("publisher", facts.publisher, Self::MAX_NAME_CHARS)?,
-            licence: Licence::by_code(facts.licence).ok_or_else(|| {
-                if Licence::SHARE_ALIKE.contains(&facts.licence) {
-                    SourceError::ShareAlikeLicence(facts.licence.to_owned())
+            license: License::by_code(facts.license).ok_or_else(|| {
+                if License::SHARE_ALIKE.contains(&facts.license) {
+                    SourceError::ShareAlikeLicense(facts.license.to_owned())
                 } else {
-                    SourceError::UnknownLicence(facts.licence.to_owned())
+                    SourceError::UnknownLicense(facts.license.to_owned())
                 }
             })?,
             attribution: line(
@@ -299,10 +299,10 @@ impl Source {
         &self.publisher
     }
 
-    /// The licence under which the source publishes.
+    /// The license under which the source publishes.
     #[must_use]
-    pub const fn licence(&self) -> &'static Licence {
-        self.licence
+    pub const fn license(&self) -> &'static License {
+        self.license
     }
 
     /// The credit that the terms of the source require wherever it is shown.
@@ -332,16 +332,16 @@ pub enum SourceError {
         /// What is wrong with it.
         error: TextError,
     },
-    /// The licence is not one that the platform knows how to honour.
-    #[error("the licence `{0}` is not known to the platform, which accepts: {accepted}", accepted = Licence::accepted_codes())]
-    UnknownLicence(String),
-    /// The licence asks for sharing alike, which the platform cannot keep.
+    /// The license is not one that the platform knows how to honor.
+    #[error("the license `{0}` is not known to the platform, which accepts: {accepted}", accepted = License::accepted_codes())]
+    UnknownLicense(String),
+    /// The license asks for sharing alike, which the platform cannot keep.
     #[error(
-        "the licence `{0}` is not accepted yet: it asks that what is made from the data is \
+        "the license `{0}` is not accepted yet: it asks that what is made from the data is \
          shared under the same terms, and the platform cannot yet keep such data apart in \
          what it publishes"
     )]
-    ShareAlikeLicence(String),
+    ShareAlikeLicense(String),
     /// The address is not a plain web address.
     #[error("`{0}` is not a web address starting with https:// or http://")]
     Url(String),

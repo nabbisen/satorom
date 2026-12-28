@@ -11,7 +11,7 @@ and the people who make the project. The states *Built*, *Designed* and
    needs and nothing more. Reading needs nothing at all.
 2. **Capabilities with a scope, not one role per person.** What somebody may
    do depends on where and for whom: review *in this area*, answer *for this
-   organisation*. A person can hold several
+   organization*. A person can hold several
    ([ADR 0007](../adr/0007-jurisdiction-is-not-tenancy.md)).
 3. **Nobody can change an observation.** Not a contributor, not a reviewer,
    not an administrator, not the program that writes the records.
@@ -19,7 +19,7 @@ and the people who make the project. The states *Built*, *Designed* and
    or shows personal data is recorded, and the record cannot be changed by
    those it is about.
 5. **A municipality has no special power over data.** Its staff act for an
-   organisation, like the staff of any other body that answers.
+   organization, like the staff of any other body that answers.
 
 ## Today (Built)
 
@@ -79,11 +79,11 @@ such as "steward" are words for people; the system does not know them.
 | Capability | Scope | Lets a person |
 |---|---|---|
 | `observe` | The site | Submit observations and reports of barriers; see and withdraw their own. Every account has it |
-| `help` | An organisation | Enter observations for other people, marked as entered by a helper |
+| `help` | An organization | Enter observations for other people, marked as entered by a helper |
 | `review` | An area | See submissions that wait; accept, refuse or redact them; handle reports of problems |
-| `curate` | An area | Link two places that are the same thing; gather observations into an issue; refer an issue to an organisation |
-| `answer` | An organisation | Answer issues that were referred to the organisation, in its name |
-| `state` | A place, or all places of an organisation | State what the place offers, shown as a statement of the owner |
+| `curate` | An area | Link two places that are the same thing; gather observations into an issue; refer an issue to an organization |
+| `answer` | An organization | Answer issues that were referred to the organization, in its name |
+| `state` | A place, or all places of an organization | State what the place offers, shown as a statement of the owner |
 | `administer` | The site | Grant and withdraw capabilities; suspend an account |
 | `handle-requests` | The site | Handle requests about personal data. The only capability that shows a way to sign in |
 | `audit` | The site | Read the record of acts of authority |
@@ -94,9 +94,9 @@ such as "steward" are words for people; the system does not know them.
 |---|---|
 | A visitor | Nothing. No account |
 | A contributor | `observe` |
-| A helper in an organisation | `observe`, `help` for the organisation |
+| A helper in an organization | `observe`, `help` for the organization |
 | A steward | `review` and `curate` for one or more areas |
-| A representative of an organisation, including a department of a municipality | `answer` for the organisation |
+| A representative of an organization, including a department of a municipality | `answer` for the organization |
 | The owner or operator of a place | `state` for the place |
 | An administrator of the site | `administer`, `handle-requests` |
 | An auditor | `audit` |
@@ -109,11 +109,11 @@ such as "steward" are words for people; the system does not know them.
 | Report content as wrong or harmful | yes | yes | yes | yes | yes | yes |
 | Submit an observation | | yes | yes | yes | yes | yes |
 | See, withdraw and delete their own contributions and account | | yes | yes | yes | yes | yes |
-| Enter an observation for somebody else | | | their organisation | | | |
+| Enter an observation for somebody else | | | their organization | | | |
 | See submissions that wait for review | | | | their area | | |
 | Accept, refuse or redact a submission | | | | their area, **never their own** | | |
 | Link places; create and refer an issue | | | | their area | | |
-| Answer an issue; state what a place offers | | | | | their organisation or place | |
+| Answer an issue; state what a place offers | | | | | their organization or place | |
 | See which account a contribution belongs to | | | | a name used inside review only | | with `handle-requests`, on record |
 | See a way to sign in of another person | | | | | | with `handle-requests`, on record |
 | Grant or withdraw a capability; suspend an account | | | | | | yes, **not for themselves** |
@@ -129,8 +129,8 @@ such as "steward" are words for people; the system does not know them.
    and that is not the way to sign in and not public.
 3. **A grant ends.** A capability other than `observe` has an end date, a
    year at most, and is renewed on purpose.
-4. **An answer speaks for the organisation.** The public sees the name of
-   the organisation, not of the person.
+4. **An answer speaks for the organization.** The public sees the name of
+   the organization, not of the person.
 5. **Redaction deletes.** What a reviewer removes from a submission is gone,
    not hidden.
 6. **Every act of authority is recorded**: who, what, on what, when, and the
@@ -148,7 +148,7 @@ such as "steward" are words for people; the system does not know them.
   operates it.
 - How stewards are chosen, trained and supported, and by which rules of
   conduct they work.
-- Whether a representative has to be confirmed by the organisation, and how.
+- Whether a representative has to be confirmed by the organization, and how.
 
 These are with the owner: see
 [Open questions and decisions](../project/open-questions.md).

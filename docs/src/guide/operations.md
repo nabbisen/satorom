@@ -128,7 +128,7 @@ three failures that the platform exists to avoid, so the end is planned:
 
 1. Say on the site, early, that it will end and when.
 2. Publish the open data a last time, complete, with its sources and
-   licences, at a place that will outlast the site.
+   licenses, at a place that will outlast the site.
 3. Offer the records to a successor operator, if one exists and the people
    who contributed have been told and can object.
 4. Delete the personal data, including the backups, and say that it was done.
@@ -145,4 +145,4 @@ are the requirements of M3; the RFCs of M3 and M7 settle the rest.
   `satorom publication rebuild`, RFC 001.*
 - A command that says what a migration will do before it does it.
 - Exporting everything that concerns one account, and deleting it.
-- A full export of the published data with sources and licences.
+- A full export of the published data with sources and licenses.

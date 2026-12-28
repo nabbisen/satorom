@@ -7,7 +7,7 @@ format = 1
 slug = "demo-kakuu-town-public-toilets"
 title = "公衆トイレ一覧（デモ用の架空データ）"
 publisher = "架空町（架空の自治体）"
-licence = "Apache-2.0"
+license = "Apache-2.0"
 attribution = "架空町（架空の自治体）「公衆トイレ一覧」。satorom のデモ用に作成した架空のデータです。"
 
 [dataset]

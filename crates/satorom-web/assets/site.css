@@ -4,9 +4,9 @@
  * No images, no fonts to download, no scripts. The pages are one column of
  * text that reflows at any width and any text size.
  *
- * Colours are named once, below, for the light and for the dark theme. A
+ * Colors are named once, below, for the light and for the dark theme. A
  * test reads these names and checks the contrast of every pair in use, so a
- * colour is never written anywhere else in this file.
+ * color is never written anywhere else in this file.
  */
 
 :root {
@@ -149,7 +149,7 @@ dl {
   margin-block: 0 1rem;
 }
 
-/* Links: always underlined, so that colour is never the only sign. */
+/* Links: always underlined, so that color is never the only sign. */
 
 a {
   color: var(--link);
@@ -322,7 +322,7 @@ dd > ul:last-child {
 }
 
 /* The state of a piece of information: words in a frame. The kind of frame
-   differs as well as its colour. */
+   differs as well as its color. */
 
 .mark {
   display: inline-block;

@@ -14,7 +14,7 @@
 
 - [Running satorom](guide/running.md)
 - [Operations](guide/operations.md)
-- [Data sources and licences](reference/data-sources.md)
+- [Data sources and licenses](reference/data-sources.md)
 
 # The design
 
@@ -37,7 +37,7 @@
   - [0006 Context, not profile](adr/0006-context-not-profile.md)
   - [0007 Jurisdiction is not tenancy](adr/0007-jurisdiction-is-not-tenancy.md)
   - [0008 Vocabulary as data](adr/0008-vocabulary-as-data.md)
-  - [0009 Provenance and licences](adr/0009-provenance-and-licences.md)
+  - [0009 Provenance and licenses](adr/0009-provenance-and-licenses.md)
   - [0010 Accessibility target and evidence](adr/0010-accessibility-target.md)
   - [0011 Languages and Easy Japanese](adr/0011-languages-and-easy-japanese.md)
   - [0012 No third-party runtime services](adr/0012-no-third-party-runtime-services.md)

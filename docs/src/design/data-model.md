@@ -35,7 +35,7 @@ The states *Built*, *Designed* and *Proposed* are used as the page
 | Thing | Identified by | Holds | Can it change? |
 |---|---|---|---|
 | **Vocabulary** | its version | The kinds of place; the attributes with their type, their kinds and their volatility | By a reviewed change of the data file, with a new version |
-| **Source** | An identifier derived from its key (`slug`) | Kind of source, title, publisher, licence, credit line, web address | The key never. The rest follows the newest batch of the source |
+| **Source** | An identifier derived from its key (`slug`) | Kind of source, title, publisher, license, credit line, web address | The key never. The rest follows the newest batch of the source |
 | **Batch** | An identifier derived from the source and the fingerprint | The source, the fingerprint of the file, the date as of which the source spoke, when it was recorded | Never |
 | **Area** | The national code of a local government, five digits | Its name | The name follows the newest batch that names the area, among the newest batches of the sources |
 | **Place** | An identifier derived from the key of the source and the identifier of the record | Kind; name in Japanese with reading and English form; area; address; where at the address; position; the source of this description | The description follows the newest batch of its source. A place that this batch no longer names is withdrawn from what is published. A place is not deleted |
@@ -61,7 +61,7 @@ Relations:
 |---|---|---|
 | `boolean` | yes or no | they are equal |
 | `count` | a whole number, zero or more | they are equal |
-| `quantity` | a whole number in a unit: millimetres, or parts per thousand for a slope | they differ by no more than the tolerance of the attribute |
+| `quantity` | a whole number in a unit: millimeters, or parts per thousand for a slope | they differ by no more than the tolerance of the attribute |
 | `choice` | one key from the list of the attribute | they are equal |
 | `choices` | a set of keys from the list | the sets are equal |
 
@@ -173,13 +173,13 @@ listed so that the foundation is not built in their way.
 | **Contribution** | What a person submitted, with its state of review | Becomes one observation when accepted; belongs to an account | M4 |
 | **Context** | Under which circumstances an observation was made, from a reviewed list | A property of the observation, not of the account | M4 |
 | **Review decision** | Accepted, refused or redacted, by whom and why | About a contribution; by a steward | M4 |
-| **Helper entry** | That an observation was entered for somebody else | Marks a contribution; names the organisation, not the other person | M4 |
+| **Helper entry** | That an observation was entered for somebody else | Marks a contribution; names the organization, not the other person | M4 |
 | **Withdrawal** | That a contributor took a contribution back | Removes it from the projection; the event stays | M4 |
 | **Report of a problem** | That somebody found content wrong or harmful | About a place or a published statement | M4 |
-| **Capability grant** | That an account may do something, in a scope, from when to when, granted by whom | Account; an area, an organisation or a place | M4 |
+| **Capability grant** | That an account may do something, in a scope, from when to when, granted by whom | Account; an area, an organization or a place | M4 |
 | **Audit entry** | That somebody used a capability on something | Account; the thing. Appended, never changed | M4 |
-| **Organisation** | A body that answers: a department, an operator, a business, a group | Has representatives; is responsible for places and issues | M5 |
-| **Issue** | A barrier that should change, with its course | Gathers observations; is referred to an organisation; has events | M5 |
+| **Organization** | A body that answers: a department, an operator, a business, a group | Has representatives; is responsible for places and issues | M5 |
+| **Issue** | A barrier that should change, with its course | Gathers observations; is referred to an organization; has events | M5 |
 | **Issue event** | Received, checked, referred, answered, followed up, closed | Belongs to an issue. Appended, never changed | M5 |
 | **Place link** | That two places of different sources are the same thing | Two places; made by review, not by a program alone | M5 |
 | **Request about personal data** | A request for disclosure, correction or deletion, and what was done | An account | M7 |

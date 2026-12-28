@@ -37,7 +37,7 @@ pub(crate) fn content(frame: &Frame<'_>) -> Html {
                 li { (words.html("accessibility-done-keyboard")) }
                 li { (words.html("accessibility-done-structure")) }
                 li { (words.html("accessibility-done-zoom")) }
-                li { (words.html("accessibility-done-colour")) }
+                li { (words.html("accessibility-done-color")) }
             }
         }
         section {

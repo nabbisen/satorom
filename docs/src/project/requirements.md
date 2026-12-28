@@ -49,10 +49,10 @@ milestones come first.
 | BR-07 | Municipalities, councils and residents can obtain evidence for plans, budgets and proposals: counts and lists by area and time, without data about persons | G-4 | The Barrier-Free Act gives processes that need evidence, and few use them |
 | BR-08 | The platform itself is accessible: the Japanese standard at level AA as the base, Easy Japanese as a language of the site, and no function that needs a map, a mouse or a script | G-1, G-3 | A platform about accessibility that shuts people out is worse than none (P5, P7) |
 | BR-09 | The platform complies with Japanese law on personal information, on discrimination and reasonable accommodation, and with the terms of every dataset it uses | G-6 | It handles data near to disability, and it is run by small bodies that cannot afford a failure |
-| BR-10 | The code, the vocabulary and the published data are open, with the origin and the licence of every record | G-5 | Openness is what lets the commons outlive its makers (P8) |
-| BR-11 | A small organisation can run a site at low cost, on its own machine, without the founders and without a contract with a vendor | G-5 | Services that end take the knowledge with them (P9) |
+| BR-10 | The code, the vocabulary and the published data are open, with the origin and the license of every record | G-5 | Openness is what lets the commons outlive its makers (P8) |
+| BR-11 | A small organization can run a site at low cost, on its own machine, without the founders and without a contract with a vendor | G-5 | Services that end take the knowledge with them (P9) |
 | BR-12 | People are protected from harm through the platform: false or abusive statements, exposure of a person, and content that sends somebody into danger | G-6 | A public record about places and businesses can be misused |
-| BR-13 | Residents, organisations, owners of places and municipalities each have a part, with powers that fit it, and across the boundaries of municipalities | G-2, G-4 | A journey crosses towns, and the body that can act is often not the municipality |
+| BR-13 | Residents, organizations, owners of places and municipalities each have a part, with powers that fit it, and across the boundaries of municipalities | G-2, G-4 | A journey crosses towns, and the body that can act is often not the municipality |
 | BR-14 | The effect of the platform can be measured without profiling anybody | G-1 to G-6 | The goals are checked by their measures, and privacy is one of the goals |
 
 ## Functional requirements
@@ -61,7 +61,7 @@ milestones come first.
 
 | | Requirement | From | State | Verified by |
 |---|---|---|---|---|
-| FR-101 | An operator states the source, licence, credit and date of a data file in a manifest. A file without a valid manifest, or under a licence that the platform does not know, is not read | BR-09, BR-10 | Built | `satorom-import`: `manifest/tests.rs`; `satorom-domain`: `provenance/tests.rs` |
+| FR-101 | An operator states the source, license, credit and date of a data file in a manifest. A file without a valid manifest, or under a license that the platform does not know, is not read | BR-09, BR-10 | Built | `satorom-import`: `manifest/tests.rs`; `satorom-domain`: `provenance/tests.rs` |
 | FR-102 | The standard list of public toilets is read strictly, in UTF-8 or Shift_JIS. A record that cannot be read is set aside with its reason, and an empty cell is never read as "no" | BR-01, BR-02 | Built | `satorom-import`: `decode/tests.rs`, `public_toilets/tests.rs` |
 | FR-103 | An import can be tried without storing anything, and reports what it would bring in | BR-11 | Built | `satorom`: `check/tests.rs` |
 | FR-104 | The same file always gives the same places, observations and identifiers | BR-10 | Built | `satorom-domain`: `ingest/tests.rs`, `id/tests.rs` |
@@ -69,7 +69,7 @@ milestones come first.
 | FR-106 | The public reads only what the publication step returns | BR-09, BR-12 | Built in the program; **Designed** for the database (unit 07) | `satorom-domain`: `publication/tests.rs`, `catalog/tests.rs` |
 | FR-107 | Places are listed by area, can be narrowed to those that are reported to have chosen facilities, and are shown twenty at a time | BR-01 | Built | `satorom-web`: `app/tests.rs`, `query/tests.rs`, `route/tests.rs` |
 | FR-108 | The page of a place shows each known attribute with value, state, date, method and number of sources; the attributes that are not known; the position as text with a link to a map; and the sources with their credit | BR-01, BR-10 | Built | `satorom-web`: `app/tests.rs`, which asserts each of these parts on the page of a place |
-| FR-109 | Every source is listed with its licence and its credit, on a page to which every page links | BR-10 | Built | `satorom-web`: `app/tests.rs` |
+| FR-109 | Every source is listed with its license and its credit, on a page to which every page links | BR-10 | Built | `satorom-web`: `app/tests.rs` |
 | FR-110 | Every page exists in Japanese, Easy Japanese and English, at an address of its own, and `/` chooses by what the browser asks for | BR-08 | Built | `satorom-web`: `locale/tests.rs`, `messages/tests.rs`, `app/tests.rs` |
 | FR-111 | A demonstration with invented data runs from the program alone and says on every page, in every language, that it is one | BR-11 | Built | `satorom-import`: `demo/tests.rs`; `satorom-web`: `app/tests.rs` |
 | FR-112 | The program says whether it runs and whether it can serve | BR-11 | Built | `satorom-web`: `app/tests.rs`; `satorom`: `tests/process.rs` |
@@ -108,7 +108,7 @@ milestones come first.
 | FR-202 | A contributor can state values of attributes of a place, from the vocabulary, with the date and the method, and may add under which circumstances the observation was made | BR-03, BR-04 | Proposed |
 | FR-203 | A contributor can report a barrier that belongs to no known place. It is attached to a public place or to a cell of the national grid | BR-03, BR-09 | Proposed |
 | FR-204 | Contributions are reviewed before they are public where the rules of review say so. A reviewer can accept, refuse or redact, each with a reason on record | BR-12 | Proposed |
-| FR-205 | A helper can enter an observation for another person, and an organisation can enter observations that arrived on paper. The record says that it was entered by a helper | BR-03 | Proposed |
+| FR-205 | A helper can enter an observation for another person, and an organization can enter observations that arrived on paper. The record says that it was entered by a helper | BR-03 | Proposed |
 | FR-206 | A contributor can see, withdraw and delete what they gave, and delete the account. Deletion reaches the projection, exports under the platform's control and, within a stated time, backups | BR-09 | Proposed |
 | FR-207 | Anybody can report content as wrong or harmful, without an account | BR-12 | Proposed |
 | FR-208 | Places that need confirmation, because reports differ or the information is stale, are offered to contributors as tasks | BR-01, BR-04 | Proposed |
@@ -119,7 +119,7 @@ milestones come first.
 |---|---|---|---|
 | FR-301 | Observations of a barrier are gathered into an issue with a course: received, checked, referred, answered, followed up, closed | BR-05 | Proposed |
 | FR-302 | An issue is referred to the body that can act on it, and the referral and the answer are on record and public | BR-05, BR-13 | Proposed |
-| FR-303 | An organisation has representatives who answer for it. The owner of a place can state what the place offers, shown as a statement of the owner | BR-13 | Proposed |
+| FR-303 | An organization has representatives who answer for it. The owner of a place can state what the place offers, shown as a statement of the owner | BR-13 | Proposed |
 | FR-304 | After an answer that announces an improvement, the platform asks for a new observation, and shows whether the improvement was confirmed | BR-05, BR-01 | Proposed |
 | FR-305 | Where a matter is an emergency or belongs to an official procedure, the platform says so before the person has written anything, and names the place to turn to | BR-05, NG-1, NG-2 | Proposed |
 
@@ -128,7 +128,7 @@ milestones come first.
 | | Requirement | From | State |
 |---|---|---|---|
 | FR-401 | For an area, the platform shows how much is known, how current it is, and the course of issues, as counts that cannot point to a person | BR-07, BR-14 | Proposed |
-| FR-402 | The published data can be downloaded, with the origin and the licence of every record, and with sources under different terms kept apart | BR-10 | Proposed |
+| FR-402 | The published data can be downloaded, with the origin and the license of every record, and with sources under different terms kept apart | BR-10 | Proposed |
 | FR-403 | Lists, forms for town walks and summaries can be printed | BR-03, BR-07 | Proposed |
 | FR-404 | A summary of evidence can be produced for a council, a plan or a proposal by residents | BR-07 | Proposed |
 
@@ -152,7 +152,7 @@ person with the stated role; "gate" means a check that every change passes.
 |---|---|---|---|
 | QR-A1 | Every public page is designed for JIS X 8341-3:2016 level AA and for the criteria that WCAG 2.2 adds at A and AA | Built for the pages of M1, at evidence levels 1 and 2 | Gate: the audit over every page in every language |
 | QR-A2 | No conformance is claimed before a test by the method that the claim needs | Built: the site says so | Review at each release |
-| QR-A3 | Every function works without a script, a mouse, a map or colour vision | Built for M1 | Gate: the content security policy and the audit; rendered checks are Designed (unit 08) |
+| QR-A3 | Every function works without a script, a mouse, a map or color vision | Built for M1 | Gate: the content security policy and the audit; rendered checks are Designed (unit 08) |
 | QR-A4 | Every message exists in all three languages, and in Easy Japanese every kanji has a reading | Built | Gate: tests of the catalogs |
 | QR-A5 | Text and controls meet the contrast ratios in the light and the dark theme, and the focus is visible | Built | Gate: tests of the stylesheet |
 | QR-A6 | The pages are used by people who use assistive technology in M2, are tested by the method of the standard before a public pilot, and are looked at again after every large change of the interface | Proposed (M2, M7) | Record of the sessions; report of the test |
@@ -176,7 +176,7 @@ person with the stated role; "gate" means a check that every change passes.
 | QR-S1 | No `unsafe` code in the workspace | Built | Gate: lint |
 | QR-S2 | Text from outside is never interpreted as markup, script or address | Built | Gate: `app/tests.rs`, the audit |
 | QR-S3 | Every response carries the security headers, and the content security policy allows no script and no inline style | Built | Gate: `guard/tests.rs` |
-| QR-S4 | Dependencies have no known vulnerability, come from the public registry, and carry a listed licence | Built | Gate: `deny` |
+| QR-S4 | Dependencies have no known vulnerability, come from the public registry, and carry a listed license | Built | Gate: `deny` |
 | QR-S5 | The web server cannot read the records, by the rights of its database role | Designed (unit 07) | |
 | QR-S6 | The threat model is reviewed at every release, and a review by somebody outside the project precedes a public pilot | Proposed | [Threat model](../design/security.md) |
 
@@ -207,8 +207,8 @@ person with the stated role; "gate" means a check that every change passes.
 |---|---|
 | C-1 | The law of Japan: the Act on the Protection of Personal Information, the Act for Eliminating Discrimination against Persons with Disabilities, the Barrier-Free Act. See [Law and standards](../reference/law-and-standards.md) |
 | C-2 | JIS X 8341-3:2016 is the standard in force, and a claim of conformance follows the method of the Web Accessibility Infrastructure Committee |
-| C-3 | The terms of each dataset decide what may be done with it. Data under a licence that requires sharing alike is not mixed with other data |
-| C-4 | The licence of the code is Apache-2.0 |
+| C-3 | The terms of each dataset decide what may be done with it. Data under a license that requires sharing alike is not mixed with other data |
+| C-4 | The license of the code is Apache-2.0 |
 | C-5 | A site is run by a small operator: one machine, no team on call |
 | C-6 | A site that serves people in Japan is hosted in Japan, unless the owner decides otherwise |
 

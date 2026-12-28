@@ -2,7 +2,7 @@
 //!
 //! Nothing reaches a public page straight from the records that the platform
 //! keeps. A place is published by [`publish`], and the public side reads only
-//! what that function returns. Every rule about what is withheld, generalised
+//! what that function returns. Every rule about what is withheld, generalized
 //! or reworded belongs here, in one place that can be reviewed and tested.
 //!
 //! What is published about a place today:
