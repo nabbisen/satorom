@@ -184,6 +184,9 @@ def gate_db(beside: bool) -> bool:
         DATABASE_IMAGE,
         # The data is thrown away with the container.
         "-c", "max_connections=200", "-c", "fsync=off", "-c", "full_page_writes=off",
+        # The guard can stop the tests in the middle of logging in, and the
+        # server's clock runs on. A minute, the default, has not been enough.
+        "-c", "authentication_timeout=600s",
     ]
 
     def terminated(signum: int, _frame: object) -> None:

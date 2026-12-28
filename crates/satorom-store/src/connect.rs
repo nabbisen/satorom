@@ -18,7 +18,7 @@ const CONNECTIONS: usize = 8;
 /// heavy runs stops them for as long as the machine is hot, and a clock does
 /// not stop with them. A test of the program's commands shows that the built
 /// program gives up on a database that does not answer.
-const PATIENCE: Duration = Duration::from_secs(if cfg!(test) { 120 } else { 5 });
+const PATIENCE: Duration = Duration::from_secs(if cfg!(test) { 600 } else { 5 });
 
 /// The role that a way into the store needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

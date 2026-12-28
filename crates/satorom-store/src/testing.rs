@@ -549,7 +549,7 @@ impl Store {
 
 /// Waits until a session of the database waits for a lock on a table.
 pub(crate) async fn until_waiting(client: &Client, table: &str) {
-    let deadline = Instant::now() + Duration::from_secs(120);
+    let deadline = Instant::now() + Duration::from_secs(600);
     loop {
         let waits: bool = client
             .query_one(
