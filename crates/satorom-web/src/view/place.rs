@@ -211,11 +211,29 @@ fn difference(frame: &Frame<'_>, attribute: &AttributeKey, other: &Difference) -
     }
 }
 
-/// The credit that a source asks for, with the way to its full description.
+/// The credit that a source asks for and the license that it is under, with
+/// the way to its full description.
+///
+/// The license is named from what the manifest states, and not left to the
+/// wording of the credit line: a credit that does not mention it would
+/// otherwise leave the page without it.
 fn credit(frame: &Frame<'_>, source: &Source) -> Html {
+    let words = frame.words;
     let listed = format!("{}#{}", frame.path(Route::Sources), sources::anchor(source));
+    let license = source.license();
     html! {
         p { a href=(listed) { (parts::japanese(frame, source.title())) } }
-        p.note { (parts::japanese(frame, source.attribution())) }
+        dl {
+            div {
+                dt { (words.html("source-credit-label")) }
+                dd { (parts::japanese(frame, source.attribution())) }
+            }
+            div {
+                dt { (words.html("source-license-label")) }
+                dd {
+                    (parts::external(frame, license.url, &html! { span lang="en" { (license.name) } }))
+                }
+            }
+        }
     }
 }

@@ -528,6 +528,10 @@ async fn a_place_says_where_its_information_comes_from() {
     );
     let links = page.attributes("main a", "href");
     assert!(links.contains(&"/ja/sources#source-sample-city-public-toilets".to_owned()));
+    // The license is named by itself, with its link, whatever the credit
+    // line says.
+    assert!(links.contains(&"https://creativecommons.org/licenses/by/4.0/".to_owned()));
+    assert!(page.texts("main dt").contains(&"ライセンス".to_owned()));
 
     let sources = get(&site, "/ja/sources").await;
     assert_eq!(
