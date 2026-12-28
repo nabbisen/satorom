@@ -57,6 +57,16 @@ alone passes without one. Each test makes a database of its own from a
 template. A test that changes a role, which all databases share, takes the
 server for itself.
 
+On a developer's machine the guard can pause the tests while the database
+runs on. The tests are built to wait through that, and one run on
+2026-12-28 passed through a pause of three minutes. Two of them still
+have a limit that a long pause at the wrong moment can pass: a command of
+the built program gives up on a connection after 5 seconds, as it must,
+and a migration gives up on a lock after 10. When the gate fails with
+`cannot connect` or with a migration that could not have its lock, and its
+log shows a pause, run it again. The build server has no guard, and its
+result is the one that counts.
+
 ### Heavy runs on your own machine
 
 Outside the build server, the gates that build run through `tools/heavy.py`.

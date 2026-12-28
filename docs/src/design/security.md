@@ -7,7 +7,7 @@ To report a vulnerability, see `SECURITY.md` in the repository.
 ## Scope and method
 
 **Scope.** Three parts, each marked: the program as it is today (*Built*);
-the database of unit 07 (*Designed*); contributions by people (*Proposed*),
+the database of unit 07 (*Built*, and in review); contributions by people (*Proposed*),
 listed so that their design answers them before it is accepted.
 
 **Method.**
@@ -102,7 +102,7 @@ Whatever arrives across a boundary is not trusted.
 | T-17 | B5 | Elevation | A pull request changes the gates or the workflow to let itself pass | A pull request from outside runs without secrets and with a token that can only read; the architect reviews changes of the gates | Low |
 | T-18 | B5 | Disclosure | A private path, a name of a machine or a secret is committed to the public repository | A gate looks for private paths; no secret exists yet | Low |
 
-## Threats to the store (Designed: unit 07)
+## Threats to the store (Built: unit 07, in review)
 
 Unit 07 is accepted only when the controls of T-30 to T-37 exist and are
 tested. T-38 belongs to operations.

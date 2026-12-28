@@ -24,14 +24,17 @@ risks and the decisions, is in the book:
 
 ## Where the project stands (2026-12-28)
 
-- **Milestone M1 Foundation is in progress.** Six of its eight units are
-  built; two are handed over.
-- The program serves a demonstration with invented data, as accessible
-  pages in three languages, and it checks whether it can read a
-  municipality's list of public toilets. Behind both: it derives what is
-  known about each place from dated statements, without a score.
-- Nothing is stored yet, so no real list can be served, and people cannot
-  contribute yet.
+- **Milestone M1 Foundation is in progress.** Seven of its eight units are
+  built: the seventh, the store, is in review, and its trial with the list
+  of a real municipality is still to be made. The eighth, the checks of
+  rendered pages in a browser, is handed over.
+- The program reads a municipality's list of public toilets, checks it,
+  stores it in a database, and serves it as accessible pages in three
+  languages. It also serves a demonstration with invented data that needs
+  no database. Behind both: it derives what is known about each place from
+  dated statements, without a score.
+- Nothing has been released. People cannot contribute yet, and the program
+  has nothing yet for running a public site over time.
 - The gates pass on the developer's machine and on the build server.
 
 ## The milestones in order

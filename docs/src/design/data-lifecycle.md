@@ -116,9 +116,9 @@ a toilet that the town no longer lists, and the record is kept. Because a
 file that was cut off would withdraw places just as a true one does, and a
 file that lost a column would take statements away just as a true one does,
 an import that would take either away is refused until the operator has
-seen how many and allows it. *What is published is Built in memory, see
-`catalog/tests.rs`; the record that is kept, and the refusal, are Designed
-(unit 07).* When people have contributed observations of a place, withdrawal
+seen how many and allows it. *Built: what is published, in memory and in the store, where the two
+catalogs are tested against each other; the record that is kept; and the
+refusal (unit 07, in review).* When people have contributed observations of a place, withdrawal
 will show the reason instead of hiding the place. *Proposed (M4).*
 
 ### An observation
@@ -149,7 +149,7 @@ Today every condition is derived once, when the catalog in memory is made
 from its batches; nothing is added while the program runs. In the store, an
 import makes the projection of every place of its source again, and
 `publication rebuild` makes all of it again from the records: the
-projection holds nothing of its own. *Designed (unit 07).* In both, whether
+projection holds nothing of its own. *Built (unit 07, in review).* In both, whether
 a condition is current or stale is worked out on the day it is read.
 
 ### An account (Proposed, M4)

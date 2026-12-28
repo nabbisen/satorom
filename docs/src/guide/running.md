@@ -123,8 +123,9 @@ GRANT CREATE ON DATABASE satorom TO satorom_owner;
 ```
 
 The database has to be in UTF-8. Do not make any of the three roles a
-superuser or a member of another role: `serve` refuses to start when the
-website's role could do more than read the public places.
+superuser or a member of another role, and give them no rights by hand:
+`serve` refuses to start when the website's role is an administrator of
+the server, is a member of another role, or has any right on the records.
 
 ### The address of the database
 
@@ -175,8 +176,13 @@ A source speaks through the newest edition of its dataset, by the date
 `as_of` in the manifest. Importing an edition that is older than the one
 that speaks adds to the record and changes nothing that the public sees.
 
-Each import keeps the file as it was described. To correct a manifest that
-was wrong, the date included, correct it and import the same file again.
+Each import keeps what the file says, as its manifest describes it. To
+correct a manifest that was wrong, the date included, correct it and import
+the same file again: what was imported last about a file holds.
+
+Importing again a file that speaks for its source already, with the same
+manifest, adds a line to the record and changes nothing that the public
+sees.
 
 When an edition would take something away from the public pages, a place
 that it no longer lists or a statement that it no longer makes, the command

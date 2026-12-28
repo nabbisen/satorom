@@ -32,8 +32,10 @@ page [Requirements](../project/requirements.md) defines them.
         the operator ──▶ SSH with keys ──▶ the machine
 ```
 
-Everything inside the frame of the machine is *Designed*: today there is the
-program without a database, started by hand. The lines between the boxes are
+Of what is inside the frame of the machine, the program and its database
+are *Built* (the database in unit 07, which is in review); the proxy, the
+service and the firewall are *Designed*, and an operator sets them up by
+hand today. The lines between the boxes are
 the boundaries of trust of the [threat model](security.md).
 
 ## What listens
@@ -42,7 +44,7 @@ the boundaries of trust of the [threat model](security.md).
 |---|---|---|---|
 | The proxy | 443 and 80, on the public address | Anywhere | The operator's. Not part of the project |
 | The website (`satorom serve`, today `satorom demo`) | `127.0.0.1:8080` by default | The machine itself | Built. The default is not reachable from outside |
-| PostgreSQL | A local socket, or `127.0.0.1:5432` | The machine itself | Designed |
+| PostgreSQL | A local socket, or `127.0.0.1:5432` | The machine itself | Built: the program refuses an address of another host |
 | SSH | 22, or as the operator chooses | The operator. Keys only, no passwords | The operator's |
 
 Nothing else listens. The program has no port for administration, no port
@@ -52,8 +54,8 @@ for metrics and no interface for debugging.
 
 | Program | Connects to | State |
 |---|---|---|
-| The website | The database. **Nothing else, and nothing outside the machine** | Built without the database: today it makes no connection at all |
-| The commands of the operator | The database | Designed |
+| The website | The database. **Nothing else, and nothing outside the machine** | Built: the demonstration makes no connection at all, and `serve` connects to the database on the machine only |
+| The commands of the operator | The database | Built |
 | Sending mail for signing in | The operator's mail service, with TLS | Proposed (M4). The first and only connection to the outside |
 
 **The program never fetches an address that somebody gave it.** A dataset is
@@ -98,7 +100,7 @@ When accounts exist, a limit of rate will need the client's address, and the
 program will take it from the proxy, from the machine itself only.
 *Proposed (M4).*
 
-## Between the program and the database (Designed)
+## Between the program and the database (Built: unit 07, in review)
 
 - The database listens on the machine itself. It is not reachable from the
   network.
