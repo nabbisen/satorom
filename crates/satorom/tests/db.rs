@@ -390,7 +390,10 @@ async fn serve_refuses_to_start_when_the_website_is_an_administrator() {
 #[ignore = "needs a database: run the gate db"]
 async fn serve_refuses_to_start_when_the_website_has_a_right_on_the_records() {
     let directory = dataset("serve-rights").expect("a dataset");
-    let database = migrated(&directory).await.expect("a database");
+    let database = TestDatabase::create_alone(Template::Ready)
+        .await
+        .expect("a database");
+    migrate(&database, &directory).expect("a migrated database");
     let superuser = database.superuser().await.expect("a superuser");
     for (grant, revoke) in [
         (
@@ -429,6 +432,128 @@ async fn serve_refuses_to_start_when_the_website_has_a_right_on_the_records() {
     }
 }
 
+/// Arranges one right or ownership too many, sees `serve` refuse it and name
+/// the statements, runs exactly those, and sees `serve` start.
+async fn refused_until_what_it_says_is_run(
+    directory: &EmptyDirectory,
+    database: &TestDatabase,
+    arrange: &str,
+    statements: &[&str],
+) -> Arranged<()> {
+    let superuser = database.superuser().await?;
+    superuser.batch_execute(arrange).await?;
+    let web = database.url("satorom_web");
+    let said = refused(directory, &web, &["serve"])?;
+    let (first, rest) = said.split_once(":\n").ok_or("no statements")?;
+    assert!(
+        first.starts_with("satorom: the role satorom_web can change the database"),
+        "{arrange}: {said}"
+    );
+    let named: Vec<String> = rest
+        .lines()
+        .map(|line| line.trim().replace(&database.name, "DATABASE_NAME"))
+        .collect();
+    assert_eq!(named, statements, "{arrange}");
+
+    superuser.batch_execute(rest).await?;
+    let site = Running::start(directory, "serve", &[(SETTING, &web)])?;
+    let (ended, _, log) = site.stop()?;
+    assert!(ended.success(), "{arrange}: {log:#?}");
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a database: run the gate db"]
+async fn serve_refuses_to_start_when_the_website_could_change_what_it_serves() {
+    let directory = dataset("serve-changes").expect("a dataset");
+    let database = TestDatabase::create_alone(Template::Ready)
+        .await
+        .expect("a database");
+    migrate(&database, &directory).expect("a migrated database");
+    let name = &database.name;
+    let cases: &[(&str, &[&str])] = &[
+        // The three of finding F1, to the role and to everybody.
+        (
+            "GRANT INSERT ON pub.place TO satorom_web",
+            &["REVOKE INSERT ON TABLE pub.place FROM satorom_web;"],
+        ),
+        (
+            "GRANT INSERT ON pub.place TO PUBLIC",
+            &["REVOKE INSERT ON TABLE pub.place FROM PUBLIC;"],
+        ),
+        (
+            "GRANT CREATE ON SCHEMA pub TO satorom_web",
+            &["REVOKE CREATE ON SCHEMA pub FROM satorom_web;"],
+        ),
+        (
+            "GRANT CREATE ON SCHEMA pub TO PUBLIC",
+            &["REVOKE CREATE ON SCHEMA pub FROM PUBLIC;"],
+        ),
+        (
+            &format!("GRANT CREATE ON DATABASE {name} TO satorom_web"),
+            &["REVOKE CREATE ON DATABASE DATABASE_NAME FROM satorom_web;"],
+        ),
+        (
+            &format!("GRANT CREATE ON DATABASE {name} TO PUBLIC"),
+            &["REVOKE CREATE ON DATABASE DATABASE_NAME FROM PUBLIC;"],
+        ),
+        // The other ways to hold a right to change something.
+        (
+            "GRANT UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON pub.area \
+             TO satorom_web",
+            &[
+                "REVOKE DELETE, MAINTAIN, REFERENCES, TRIGGER, TRUNCATE, UPDATE ON TABLE \
+               pub.area FROM satorom_web;",
+            ],
+        ),
+        (
+            "GRANT UPDATE (name), INSERT (code) ON pub.area TO satorom_web",
+            &["REVOKE INSERT (code), UPDATE (name) ON TABLE pub.area FROM satorom_web;"],
+        ),
+        (
+            "GRANT SELECT ON pub.area TO satorom_web WITH GRANT OPTION",
+            &["REVOKE GRANT OPTION FOR SELECT ON TABLE pub.area FROM satorom_web;"],
+        ),
+        (
+            "GRANT DELETE ON meta.migration TO satorom_web",
+            &["REVOKE DELETE ON TABLE meta.migration FROM satorom_web;"],
+        ),
+        (
+            "CREATE SEQUENCE pub.counter; GRANT USAGE ON SEQUENCE pub.counter TO satorom_web",
+            &["REVOKE USAGE ON SEQUENCE pub.counter FROM satorom_web;"],
+        ),
+        // A function may be run by everybody unless somebody says otherwise.
+        (
+            "CREATE FUNCTION pub.nothing(a integer) RETURNS void LANGUAGE sql AS ''",
+            &["REVOKE EXECUTE ON ROUTINE pub.nothing(a integer) FROM PUBLIC;"],
+        ),
+        // What the role owns, in each of the three schemas.
+        (
+            "ALTER TABLE pub.area OWNER TO satorom_web",
+            &[
+                "ALTER TABLE pub.area OWNER TO satorom_owner;",
+                "GRANT SELECT ON TABLE pub.area TO satorom_web;",
+            ],
+        ),
+        (
+            "ALTER SCHEMA meta OWNER TO satorom_web",
+            &[
+                "ALTER SCHEMA meta OWNER TO satorom_owner;",
+                "GRANT USAGE ON SCHEMA meta TO satorom_web;",
+            ],
+        ),
+        (
+            "ALTER TABLE core.rejection OWNER TO satorom_web",
+            &["ALTER TABLE core.rejection OWNER TO satorom_owner;"],
+        ),
+    ];
+    for (arrange, statements) in cases {
+        refused_until_what_it_says_is_run(&directory, &database, arrange, statements)
+            .await
+            .expect("a refusal and a start");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "needs a database: run the gate db"]
 async fn serve_refuses_to_start_when_the_website_is_a_member_of_the_keeper() {
@@ -455,7 +580,7 @@ async fn serve_refuses_to_start_when_the_website_is_a_member_of_the_keeper() {
 #[ignore = "needs a database: run the gate db"]
 async fn serve_refuses_to_start_while_a_migration_waits_or_when_one_is_unknown() {
     let directory = dataset("serve-schema").expect("a dataset");
-    let database = TestDatabase::create(Template::Ready)
+    let database = TestDatabase::create_alone(Template::Ready)
         .await
         .expect("a database");
     let web = database.url("satorom_web");

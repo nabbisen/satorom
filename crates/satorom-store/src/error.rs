@@ -100,6 +100,16 @@ pub enum StoreError {
         /// The roles that it is a member of.
         roles: String,
     },
+    /// The role of the website can change something, or owns something.
+    #[error(
+        "the role satorom_web can change the database, and the website's role may only read. An \
+         administrator of the database server has to run these statements, connected to this \
+         database:\n{statements}"
+    )]
+    CanChange {
+        /// The statements that take away what is too much, one on each line.
+        statements: String,
+    },
     /// The role of the website has a right on the records.
     #[error(
         "the role satorom_web has a right on the schema core or on something in it, and the \

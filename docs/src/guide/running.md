@@ -124,8 +124,12 @@ GRANT CREATE ON DATABASE satorom TO satorom_owner;
 
 The database has to be in UTF-8. Do not make any of the three roles a
 superuser or a member of another role, and give them no rights by hand:
-`serve` refuses to start when the website's role is an administrator of
-the server, is a member of another role, or has any right on the records.
+`serve` refuses to start when the website's role could do more than read
+the public places. That is so when the role is an administrator of the
+server or a member of another role, has any right on the records, may
+write anything or create anything, or owns anything in satorom's tables. A
+right that everybody has counts as a right of the role. The message says
+what to take away.
 
 ### The address of the database
 

@@ -19,6 +19,9 @@ pub(crate) async fn pool(address: &DatabaseAddress) -> Result<Pool, StoreError> 
     schema::check_encoding(&**client).await?;
     check_no_administrator(&client).await?;
     check_no_member(&client).await?;
+    // Before the records: it also finds what the role owns among them, and
+    // says how to give that back.
+    check_can_change_nothing(&client).await?;
     check_no_right_on_records(&client).await?;
     schema::check_expected(&**client).await?;
     check_projection(&client).await?;
@@ -77,8 +80,99 @@ async fn check_no_member(client: &Client) -> Result<(), StoreError> {
     }
 }
 
+/// The website may read what is published and change nothing: not `pub`, not
+/// `meta`, and not the database by creating a schema in it. It owns nothing in
+/// the three schemas, because an owner can give itself every right.
+///
+/// What is too much comes back as the statements that take it away.
+async fn check_can_change_nothing(client: &Client) -> Result<(), StoreError> {
+    let statements: Vec<String> = client
+        .query(CHANGES, &[])
+        .await
+        .map_err(database)?
+        .iter()
+        .map(|row| format!("  {}", row.get::<_, &str>(0)))
+        .collect();
+    if statements.is_empty() {
+        Ok(())
+    } else {
+        Err(StoreError::CanChange {
+            statements: statements.join("\n"),
+        })
+    }
+}
+
+/// Lists, as statements, what the role of the session owns in the three
+/// schemas, and every right but to read that it or everybody has on `pub`, on
+/// `meta`, on what they hold, and to create a schema in the database.
+const CHANGES: &str = "\
+WITH me AS (SELECT oid FROM pg_roles WHERE rolname = current_user), \
+spaces AS (SELECT oid, nspname, nspowner, coalesce(nspacl, acldefault('n', nspowner)) AS acl \
+    FROM pg_namespace WHERE nspname IN ('pub', 'meta')), \
+relations AS (SELECT c.oid, c.relkind, c.relowner, c.relacl, \
+        format('%I.%I', s.nspname, c.relname) AS name \
+    FROM pg_class c JOIN spaces s ON c.relnamespace = s.oid \
+    WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S')), \
+owned AS (SELECT o.type, o.identity, coalesce(o.schema, o.identity) AS space \
+    FROM pg_shdepend d, me, pg_identify_object(d.classid, d.objid, d.objsubid) o \
+    WHERE d.refclassid = 'pg_authid'::regclass AND d.refobjid = me.oid AND d.deptype = 'o' \
+        AND d.dbid = (SELECT oid FROM pg_database WHERE datname = current_database()) \
+        AND (o.schema IN ('core', 'pub', 'meta') \
+            OR o.type = 'schema' AND o.identity IN ('core', 'pub', 'meta'))), \
+held (owner, object, grantee, privilege, grantable, reading, columns) AS ( \
+    SELECT s.nspowner, 'SCHEMA ' || quote_ident(s.nspname), a.grantee, a.privilege_type, \
+        a.is_grantable, 'USAGE', '' \
+    FROM spaces s, aclexplode(s.acl) a \
+    UNION ALL \
+    SELECT r.relowner, CASE r.relkind WHEN 'S' THEN 'SEQUENCE ' ELSE 'TABLE ' END || r.name, \
+        a.grantee, a.privilege_type, a.is_grantable, 'SELECT', '' \
+    FROM relations r, aclexplode(r.relacl) a \
+    UNION ALL \
+    SELECT r.relowner, 'TABLE ' || r.name, a.grantee, a.privilege_type, a.is_grantable, \
+        'SELECT', ' (' || quote_ident(c.attname) || ')' \
+    FROM relations r JOIN pg_attribute c ON c.attrelid = r.oid, aclexplode(c.attacl) a \
+    UNION ALL \
+    SELECT p.proowner, format('ROUTINE %I.%I(%s)', s.nspname, p.proname, \
+        pg_get_function_identity_arguments(p.oid)), a.grantee, a.privilege_type, \
+        a.is_grantable, '', '' \
+    FROM pg_proc p JOIN spaces s ON p.pronamespace = s.oid, \
+        aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a \
+    UNION ALL \
+    SELECT d.datdba, 'DATABASE ' || quote_ident(d.datname), a.grantee, a.privilege_type, \
+        a.is_grantable, '', '' \
+    FROM pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a \
+    WHERE d.datname = current_database() AND a.privilege_type = 'CREATE'), \
+statements (step, statement) AS ( \
+    SELECT 1, format('ALTER DATABASE %I OWNER TO CURRENT_USER;', d.datname) \
+    FROM pg_database d, me WHERE d.datname = current_database() AND d.datdba = me.oid \
+    UNION ALL \
+    SELECT 1, format('ALTER %s %s OWNER TO satorom_owner;', \
+        CASE type WHEN 'composite type' THEN 'TYPE' ELSE upper(type) END, identity) \
+    FROM owned \
+    UNION ALL \
+    SELECT 2, format('GRANT %s ON %s %s TO satorom_web;', \
+        CASE type WHEN 'schema' THEN 'USAGE' ELSE 'SELECT' END, \
+        CASE type WHEN 'schema' THEN 'SCHEMA' ELSE 'TABLE' END, identity) \
+    FROM owned \
+    WHERE type IN ('schema', 'table') \
+        AND (space = 'pub' OR space = 'meta' AND identity IN ('meta', 'meta.migration')) \
+    UNION ALL \
+    SELECT 3, format('REVOKE %s%s ON %s FROM %s;', \
+        CASE WHEN privilege = reading THEN 'GRANT OPTION FOR ' ELSE '' END, \
+        string_agg(privilege || columns, ', ' ORDER BY privilege, columns), object, \
+        CASE grantee WHEN 0 THEN 'PUBLIC' ELSE 'satorom_web' END) \
+    FROM held, me \
+    WHERE grantee IN (me.oid, 0) AND NOT (grantee = me.oid AND owner = me.oid) \
+        AND (privilege <> reading OR grantable) \
+    GROUP BY object, grantee, privilege = reading) \
+SELECT statement FROM statements ORDER BY step, statement";
+
 /// Any right on the schema `core` or on anything in it: each is asked about,
 /// because a right on a table can be held without one on its schema.
+///
+/// The right on a sequence is asked about inside a `CASE`: the server may ask
+/// it before a plain filter has removed the tables, and the question fails for
+/// what is not a sequence.
 async fn check_no_right_on_records(client: &Client) -> Result<(), StoreError> {
     let has: bool = client
         .query_one(
