@@ -93,51 +93,80 @@ your review request. Fixed points:
 
 - text is `text`; a date is `date`; an instant is `timestamptz`; an
   identifier is `uuid`; an area code is `char(5)`;
-- a position in `core.place` is `geography(Point, 4326)`; in `pub.place` it
-  is two `double precision` columns;
+- a position in `core.batch_place` is `geography(Point, 4326)`; in
+  `pub.place` it is two `double precision` columns;
 - a value is `jsonb` with exactly one key that names its type:
   `{"boolean": true}`, `{"count": 2}`, `{"quantity": 850}`,
   `{"choice": "key"}`, `{"choices": ["a", "b"]}`. Reading back a value that
   does not have this shape is an error, never a guess;
 - every foreign key is declared, and every column that the domain type
   requires is `NOT NULL`;
-- `core.batch` has a number that the database counts up (an identity
-  column). It is the order of recording, and nothing else is: not
+- **every table of `core` is only ever inserted into.** The keeper has the
+  rights to read and to insert there, and no right to update, delete or
+  truncate, with the one exception of `core.writing` below;
+- `core.reading` has a number that the database counts up (an identity
+  column). It is the order of readings, and nothing else is: not
   `recorded_at`, which comes from a clock;
-- `core.batch_area`, `core.batch`, `core.observation` and
-  `core.observation_value` are only ever inserted into;
-- whether a place is listed is read from the batch that describes it and
-  the newest batch of its source. No column says it a second time;
+- `core.batch` holds what the manifest states: the description of the
+  source and the date. `core.source` holds the key and the kind, and
+  nothing that a later manifest could state otherwise;
+- `core.place` holds that a place exists. How a batch describes it is a
+  row of `core.batch_place`;
+- which batch speaks for a source, and whether a place is listed, is
+  stored nowhere in `core`. It is worked out from the batches and their
+  readings. No column says it a second time;
+- `core.writing` has no rows and one purpose: its lock;
 - `pub.place` has the sort key of the name. Lists are ordered by
   `sort_key COLLATE "C", id`, which is the order of the catalog in memory.
 
 **The writer.** A function that takes a batch and does what section 7 of the
-RFC lists, in one transaction, and returns what happened: stored, and
-whether the batch speaks for its source; or imported before, and whether
-that batch speaks for its source; how many places are new, described
-again, withdrawn; how many statements the batch that spoke until now made
-that this one no longer makes. Without `--allow-withdrawals`, a
-transaction that would withdraw a place or take a statement from the
-public pages is rolled back, and the result names what section 5 of the
-RFC lists: the numbers, and the first ten names of each kind in the order
-of the public list (sort key, then identifier).
+RFC lists, in one transaction, and returns what happened: whether the
+batch was stored or was on record; which batch speaks for the source
+afterwards, with its date, and whether that is another than before; how
+many places are new, described otherwise, withdrawn; how many statements
+the batch that spoke until now made that the one that speaks now does not
+make. Without `--allow-withdrawals`, a transaction that would withdraw a
+place or take a statement from the public pages is rolled back, the
+reading included, and the result names what section 5 of the RFC lists:
+the numbers, and the first ten names of each kind in the order of the
+public list (sort key, then identifier).
+
+**Which batch speaks** is worked out in one place of the crate, from
+`core.batch` and `core.reading`, by the three rules: the batch of each
+file that was read in last; of those, the one with the latest date; among
+equal dates, the one that was read in last. This choice is the only rule
+of publication that SQL may hold. The batch that speaks after an import
+need not be the one that was imported: a manifest that moves the date of
+its file back can make an edition between the two dates speak again. The
+store publishes that edition from the record, without its file.
 
 **One writer at a time.** Every writer, an import or a rebuild, takes the
 same lock at the start of its transaction and checks the schema after it
 has the lock. The lock must be one that `satorom_web` cannot take: a lock
-on a table of `core`, not an advisory lock, which every role can take.
-Locking `core.source` in a mode that excludes other writers and admits
-readers is the expected way, since the keeper may update that table; this
-was not tried. How the runner of migrations keeps writers out is yours to
-propose in the review request.
+on a table of `core`, not an advisory lock, which every role can take. The
+table is `core.writing`, locked in the mode `share row exclusive`. The
+development team tried this mode on a table of `core` on 2026-12-28: a
+second writer and the owner wait, a reader does not, and the role of the
+website is refused, also when it was wrongly given the right to read. The
+database asks of whoever takes this lock the right to update the **whole**
+table: the keeper has that right on `core.writing` and on no other table.
+How the runner of migrations keeps writers out is yours to propose in the
+review request.
 
-**Publication.** For each place that is listed: load the observations that
-the newest batch of its source makes of it, call
-`satorom_domain::publication::publish`, replace its rows in `pub`. Write no
-rule of publication in SQL beyond choosing that batch. The name of an area
-is the one that the newest of the newest batches which name it gives, read
-from `core.batch_area`. A source that has a newest batch has a row in
-`pub.source`, also with no places.
+**A rebuild empties `pub` with `DELETE`, not with `TRUNCATE`.** The role of
+the website can hold a lock on what it reads, and a `TRUNCATE` that waits
+for it would keep the writers' lock meanwhile, and so hold up every
+import. A migration that alters a table of `pub` can be made to wait in
+the same way: take that into your proposal for the runner.
+
+**Publication.** For each place that the batch which speaks for its source
+lists: take its description from `core.batch_place`, load the observations
+that this batch makes of it, call `satorom_domain::publication::publish`,
+replace its rows in `pub`. Write no rule of publication in SQL beyond
+choosing that batch. The name of an area is the one that the newest of the
+batches which speak and name it gives, read from `core.batch_area`. A
+source for which a batch speaks has a row in `pub.source`, described as
+that batch's manifest states, also with no places.
 
 **`PgCatalog`.** Implements `Catalog` over `pub` and nothing else. Every
 statement has parameters. An error of the database becomes a `CatalogError`;
@@ -208,13 +237,18 @@ an environment that holds only what the test puts there.
    nothing.
 2. A migration that was applied and then changed stops the runner.
 3. A missing role stops the migration with the statements to create it.
-4. Importing a file stores its batch, places and observations; importing it
-   again under the same manifest changes nothing, and the answer says
-   whether the batch speaks for its source. The same file under a
-   corrected manifest is a new batch, and the source is described by it.
-5. A newer edition describes its places again. An older edition, imported
-   afterwards, is stored and changes nothing that is published. A file
-   that comes back under a later date speaks for its source again.
+4. Importing a file stores its batch, places and observations, and records
+   the reading; importing it again under the same manifest stores a
+   reading and nothing else, and both answers are those of the RFC. The
+   same file under a corrected manifest is a new batch, and the source is
+   described by it.
+5. A newer edition speaks for its source, and its places are described as
+   it describes them. An older edition, imported afterwards, is stored and
+   changes nothing that is published. A file that comes back under a later
+   date speaks for its source again. A file whose date is corrected to an
+   earlier one is described by the correction; and when an edition lies
+   between the two dates, that edition speaks again, with its own
+   descriptions of its places.
 6. A newer edition that no longer lists a place, or no longer makes a
    statement that the edition before it made, is refused without the
    option, and stores nothing. With the option the place is withdrawn and
@@ -229,12 +263,14 @@ an environment that holds only what the test puts there.
    file, the same files in the other order, two files of one date, a place
    that is no longer listed, a place that is listed again, an older file
    that comes later, a newest file that no longer makes a statement, a
-   file that comes back at a later date, the same file read in twice, a
-   source whose newest file lists nothing, an area that two sources name,
+   file that comes back at a later date, a batch that is read in again, a
+   date that is corrected to an earlier one, a source whose newest file
+   lists nothing, an area that two sources name,
    an area that takes the name of another source when the last one no
    longer names it), imported in the order of the history with withdrawals
-   allowed. Build each history in the tests of the store, from
-   public items of the domain; give the same batches to a `MemoryCatalog`;
+   allowed. A history is a list of readings, and a batch can stand in it
+   more than once. Build each history in the tests of the store, from
+   public items of the domain; give the same readings to a `MemoryCatalog`;
    and compare every answer of the two catalogs, so that the test holds no
    expected answer of its own. The fixtures of the domain's tests are
    private to that crate and stay so.
@@ -242,8 +278,8 @@ an environment that holds only what the test puts there.
    a value of another shape is an error.
 10. **The role of the website is refused** when it selects from a table of
     `core`.
-11. **The writing role is refused** when it updates or deletes a row of
-    `core.observation` or `core.observation_value`.
+11. **The writing role is refused** when it updates, deletes or truncates
+    in any table of `core` that holds a record: one case for each table.
 12. `serve` refuses to start: as the keeper; as the owner; when
     `satorom_web` was made an administrator, once for each of the five
     attributes; when `satorom_web` was given a right on the schema `core`,
@@ -254,7 +290,7 @@ an environment that holds only what the test puts there.
 13. A host that is not local is refused before any connection is made.
     (This test needs no database.)
 14. `publication rebuild` on an emptied `pub` gives the same projection as
-    before.
+    before, for each history of test 8.
 15. When the database goes away while the website runs, pages answer that
     the site cannot answer and `/readyz` says not ready; when it comes back,
     both recover. The test takes the database away with a relay of its own
@@ -302,8 +338,10 @@ an environment that holds only what the test puts there.
 - Reading `core` from `PgCatalog`, or giving the web role any right on it,
   "for a join".
 - A test that passes when no database is there.
-- Giving the writing role the right to update or delete observations
-  because a test is easier that way.
+- Giving the writing role a right to update or delete a record because a
+  test, or a step of the writer, is easier that way.
+- A column or a table in `core` that stores what can be worked out from
+  the record: the batch that speaks, a mark on a place.
 - A program under test that connects as a superuser, except where the
   test is that it refuses to. A test may use a superuser to arrange its
   case: to make the fresh database, to take a role away, to give a right
@@ -342,8 +380,14 @@ tried the five points on 2026-12-28, before building:
 | 4. The build server can give the gate its database | **Open.** The gate starts its own container there. Only the first run on the build server can answer |
 | 5. A role without the right to create extensions can use PostGIS once an administrator has created the extension | It can, once the owner's role may create schemas in the database: hence the statement in the message of migration 0001 |
 
-Not tried by anybody yet: that the keeper can take the writers' lock on
-`core.source` in the mode that is needed. Try it first.
+The writers' lock was tried by the development team on 2026-12-28, on
+another table of `core` than the one that is used now; see "One writer at
+a time".
+
+Not tried by anybody yet: publishing a batch that speaks again from the
+record alone, without its file (test 5, its last case). The reference does
+it in memory. If the tables as the data model lists them cannot give it,
+stop and ask.
 
 ## Evidence that the review request owes
 

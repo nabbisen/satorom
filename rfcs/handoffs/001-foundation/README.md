@@ -126,11 +126,14 @@ as written, the design changes first, and the architect changes it.
 
 ## Questions and reviews
 
-Questions to the architect, review requests and reviews are files that the
-team exchanges among its members. They are working papers and are not
-committed. What lasts of them enters the repository through the architect:
-an answer that changes how a unit is built goes into the unit or the RFC,
-and the outcome of each review into the table above.
+**Questions go into [questions.md](./questions.md)**, in this folder. It
+says how to ask. The architect answers there, and writes an answer that
+changes how a unit is built into the unit or the RFC as well. Nothing that
+belongs to the work on a unit is kept only in a working paper.
+
+Review requests and reviews are files that the team exchanges among its
+members and are not committed. What lasts of them enters the repository
+through the architect: the outcome of each review, in the table above.
 
 A review request has the form of
 [the template](../../templates/review-request.md) and is not edited after

@@ -1,0 +1,139 @@
+# Questions and answers: RFC 001, units 07 and 08
+
+Questions of the development team on the units of this handoff, with the
+answers of the architect. An answer that changes how a unit is built is
+also written into the unit or the RFC: this file says what was asked and
+why the text is as it is, and the unit says what to build.
+
+## How to ask
+
+1. Add the question at the end of "Open", with the next number, the date,
+   the unit, and what it holds up. Say what you read, what you tried and
+   what you only reasoned. A proposal is welcome and is marked as one.
+2. Commit this file alone and push it, as any other change of `main`.
+3. Go on with what does not depend on the answer.
+
+The architect answers under the question, changes the RFC and the unit
+where the answer asks for it, and moves the question to "Answered", newest
+first.
+
+This file is public, like everything in the repository: no name of a
+machine or an account, no path outside the repository, nothing secret.
+
+## Open
+
+None.
+
+## Answered
+
+### Second round, 2026-12-28
+
+Asked on `6e08152`, after the answers to the first round. Answered with the
+commit that added this file.
+
+#### 20. May the client of unit 08 use `hyper`, which adds two crates?
+
+*Unit 08. Needed before unit 08.* The unit asks for crates that the lock
+file holds. `hyper` is there, but its client brings `want` and `try-lock`,
+which are new. `cargo deny` passes with them. The other way is to write
+the one exchange of HTTP by hand on a TCP stream, which adds nothing.
+
+**Answer.** Yes, add them. An exchange of HTTP that we write ourselves is
+one more thing that can be wrong, in a place where a wrong answer makes a
+check pass or fail for the wrong reason. The two crates are small and
+belong to `hyper`'s own client. The condition is that they stay out of the
+program: the review request shows that `cargo tree -p satorom` names
+neither of them and not the test crate. *In unit 08, "The client".*
+
+#### 21. May the client ask the browser which font drew a text?
+
+*Unit 08. Needed before unit 08.* The unit has the gate print the fonts
+that the browser used, and lists the calls of the client "and no more". A
+script in the page cannot tell which font drew a text. The driver's own
+call for the browser's debugging protocol can; tried.
+
+**Answer.** Yes, for this purpose only. Nothing else goes through that
+call, and no check passes or fails by what it answers: it is for the
+report of the gate. *In unit 08, "The client".*
+
+#### 22. A manifest whose date is corrected to an earlier one had no effect
+
+*Unit 07. Held up nothing.* ADR 0013 named the date among the things that
+an operator corrects, and let the later date decide. A date that is
+corrected backwards made a batch that is older than the wrong one, so the
+wrong one went on speaking until the publisher's next edition.
+
+**Answer.** It was not intended, and it was a fault of the design: a site
+would have shown data as fresher than it is, for as long as a year, with
+its operator knowing better and unable to act. Naming it as a limit would
+not have been enough. The rule is now:
+
+1. What was read in last about a file holds for that file.
+2. A source speaks through its newest file: by the date of its
+   description, and among files of one date, the one read in last.
+3. Everything else is history.
+
+Every reading is recorded, also of a batch that is on record. And because a
+correction can make an earlier edition speak again, the store keeps how
+each batch describes its places and its source: the record is only ever
+added to, and what is published is worked out from it. The writing role
+loses every right to update. The catalog in memory follows the three rules
+already, with tests for a date that moves back, for an edition between the
+two dates, and for a batch that is read in again. *In ADR 0013, RFC 001
+sections 5 and 7, the data model, and unit 07: columns, the writer, tests
+4, 5, 8, 11 and 14.*
+
+#### 23. "Imported since" was wrong for a batch that never spoke
+
+*Unit 07. Held up nothing.* The third answer of `import apply` covered a
+batch on record that does not speak for its source. For an older edition
+that is imported a second time, its words were untrue.
+
+**Answer.** The words are replaced, with the rule of question 22.
+`import apply` now says two things each time: what was recorded, and what
+speaks for the source afterwards. No answer advises a date any more. *In
+RFC 001, section 5.*
+
+#### Tried by the team in this round
+
+- The writers' lock works in the mode `share row exclusive` on a table of
+  `core`: a second writer and the owner wait, a reader does not, and the
+  role of the website is refused. The database asks for the right to update
+  the whole table. *Unit 07 now uses a table of its own for the lock,
+  `core.writing`, so that this right touches no record.*
+- A rebuild empties the projection with `DELETE` and not with `TRUNCATE`,
+  which could be made to wait while it holds the writers' lock. *In unit
+  07.*
+- Both window sizes of unit 08 can be set exactly, and the browser can be
+  kept to the site. *In unit 08.*
+
+### First round, 2026-12-28
+
+Asked on `c5b21e3`, before either unit was started. Answered with the
+commits `d76989a` (the design), `1f5a929` (the units), `7b05535` (the
+reference) and `6e08152` (the stylesheet).
+
+| | Question | Answer | Now in |
+|---|---|---|---|
+| 1 | A file that comes back was never published again, and a corrected manifest changed nothing | A fault of the design. A batch is a file with its manifest | ADR 0013; completed by question 22 |
+| 2 | The tables could not give the name of an area once its last source no longer named it | A fault of the design. Names are kept for each batch | The data model, `batch_area` |
+| 3 | "Recorded later" had no column | The store counts the order itself; no clock decides | The data model, `reading` |
+| 4 | `import apply` would print "Nothing was stored." and then that it stored | The report is split; `import check` prints what it printed | RFC 001, section 5; unit 07 |
+| 5 | Test 8 needs the demonstration data | `satorom-import` may be a dependency of the store's tests only. "New dependency" means new to the workspace | Unit 07, "Dependencies" |
+| 6 | Test 12 and superusers; what an administrator is | A test may arrange its case as a superuser; the program under test does not connect as one. An administrator has one of five attributes | Unit 07, tests and shortcuts; the page on roles |
+| 7 | The setup lacked a grant and an encoding | The message of the first migration names the grant. A database that is not in UTF-8 is refused | RFC 001, section 6; unit 07 |
+| 8 | Imports of different sources share rows | One writer at a time, with a lock that the role of the website cannot take | RFC 001, section 7; unit 07 |
+| 9 | The guard paused a container tool that held a lock | A container tool never runs through the guard. Test 15 takes the database away with a relay | Unit 07; the page for contributors |
+| 10 | Which database the build server uses | The gate starts its own container on both machines | Unit 07, "The gate and the container" |
+| 11 | Words and numbers that an operator sees | The team words what the RFC does not, and lists it for review. What a withdrawal counts and names is defined | RFC 001, section 5; unit 07, "Words" |
+| 12 | Which hosts are local | A socket, `localhost`, `127.0.0.1`, `::1`, for every host that the address names | RFC 001, section 6; unit 07 |
+| 13 | A source with nothing published | It is shown with its date and no places. The reference was right and its comment wrong | The domain model; `catalog.rs` |
+| 14 | Which requirements the unit updates | QR-M5 and QR-R2 as well | Unit 07, "Required documentation" |
+| 15 | `fantoccini` fails `cargo deny` | No exception in the gate. The test crate has a WebDriver client of its own | RFC 001, sections 6 and 12; unit 08 |
+| 16 | The list of pages of the level-2 test cannot be reused | A list of the test crate's own, with a test that follows every link | Unit 08, "Pages" |
+| 17 | What "as wide as the window" means at 320 | The width that can be scrolled is not larger than the width that is visible | Unit 08, check 2 |
+| 18 | Which links are inside running text; links of 22 pixels | A rule for running text. The small links were findings and are corrected. The check asks more than the standard, on purpose | Unit 08, check 4; the stylesheet |
+| 19 | What shows that the skip link worked | The next press of the tab key reaches the first link or control of the main content | Unit 08, check 3 |
+
+The results of the trials that the team made of the risks of both units
+are in the units, under "Known risks".

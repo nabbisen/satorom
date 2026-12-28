@@ -66,6 +66,22 @@ crate depends on, and ask before one that is new to the lock file. A
 ready-made client is not used: see the alternatives in the RFC. A call of
 the driver that fails fails the test with what the driver answered.
 
+Asked and allowed on 2026-12-28: `hyper` as the HTTP client, with the two
+crates that its client brings into the lock file, `want` and `try-lock`.
+An exchange of HTTP that we write ourselves would be one more thing that
+can be wrong. The condition: they stay out of the program. Show in the
+review request that `cargo tree -p satorom` names neither of them and not
+the test crate.
+
+Also allowed, for one purpose: the driver's own call for the browser's
+debugging protocol (`goog/cdp/execute`), to ask which font drew a text, for
+the report of the gate. Nothing else goes through that call, and no check
+passes or fails by what it answers.
+
+The browser is kept to the site: started so that it resolves no name but
+the machine itself (the team's finding:
+`--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1`).
+
 **Fonts.** The site names no font of its own, so sizes follow the fonts of
 the machine. The gate prints which font the browser used for Japanese and
 for Latin text. On the build server the job installs one named package of
@@ -88,7 +104,8 @@ check runs in a window whose inner size is 320 by 800 pixels and in one of
 1280 by 800, except check 2, which is about the narrow one. A check first
 makes sure that the window has the size it believes: started with a size
 of 320 on its command line, the headless browser gave the architect a
-window 485 pixels wide.
+window 485 pixels wide. The development team reaches both inner sizes
+exactly with the standard calls: set the window, measure, correct.
 
 **Check 1: a second opinion.** Run axe-core on each page, limited to the
 rule tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa`. A
