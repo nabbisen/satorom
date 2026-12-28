@@ -151,7 +151,14 @@ dl {
 
 /* Links: always underlined, so that color is never the only sign. */
 
+/* A link that stands alone in its block is a target of its own, and has to
+   be 24 pixels high. Its height is that of its letters, and Latin letters
+   are lower than Japanese ones: the room above and below makes up for it
+   with every usual font. It moves nothing, because it is the padding of
+   text within a line. */
+
 a {
+  padding-block: 0.1875em;
   color: var(--link);
   text-decoration: underline;
   text-decoration-thickness: 0.0625em;
