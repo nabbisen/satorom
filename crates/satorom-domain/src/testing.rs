@@ -104,10 +104,17 @@ pub(crate) fn fingerprint(digit: char) -> ContentFingerprint {
     ContentFingerprint::from_hex(&digit.to_string().repeat(64)).unwrap()
 }
 
+/// The fingerprint of a manifest that dates its file so: as a real
+/// manifest, it differs when the date does.
+pub(crate) fn manifest_fingerprint(as_of: Date) -> ContentFingerprint {
+    ContentFingerprint::from_hex(&format!("{:064}", as_of.to_julian_day())).unwrap()
+}
+
 pub(crate) fn header(slug: &str, digit: char, as_of: Date) -> BatchHeader {
     BatchHeader {
         source: source(slug),
         fingerprint: fingerprint(digit),
+        manifest: manifest_fingerprint(as_of),
         as_of,
         recorded_at: RECORDED_AT,
     }

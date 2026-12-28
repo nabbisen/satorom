@@ -96,12 +96,12 @@ it, and nothing proves that it does not.
 
 ## The numbers today
 
-As of 2026-12-28: 333 tests, all at levels 1 and 2.
+As of 2026-12-28: 340 tests, all at levels 1 and 2.
 
 | Crate | Tests |
 |---|---|
-| `satorom-domain` | 143 |
-| `satorom-import` | 48 |
+| `satorom-domain` | 148 |
+| `satorom-import` | 50 |
 | `satorom-web` | 135 |
 | `satorom` | 7 |
 

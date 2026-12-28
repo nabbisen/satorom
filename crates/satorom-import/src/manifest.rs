@@ -26,7 +26,8 @@
 //! data is shown.
 
 use satorom_domain::area::{Area, AreaCodeError, LocalGovernmentCode};
-use satorom_domain::provenance::{Source, SourceError, SourceFacts, SourceKind};
+use satorom_domain::ingest::{ContentFingerprint, IngestError};
+use satorom_domain::provenance::{HttpUrl, Source, SourceError, SourceFacts, SourceKind};
 use satorom_domain::text::{TextError, clean_line};
 use serde::Deserialize;
 use time::Date;
@@ -122,6 +123,42 @@ impl Manifest {
             as_of,
             default_area,
         })
+    }
+}
+
+impl Manifest {
+    /// The fingerprint of what the manifest states.
+    ///
+    /// It is made from what was read, not from the bytes of the file, so
+    /// that spacing and comments do not count. Two manifests that state the
+    /// same have the same fingerprint, and a manifest that states anything
+    /// else, a later date or a corrected credit line among it, has another.
+    /// With the fingerprint of the data file it names the batch.
+    ///
+    /// # Errors
+    ///
+    /// Returns an [`IngestError`] when the digest cannot be written as a
+    /// fingerprint, which does not happen.
+    pub fn fingerprint(&self) -> Result<ContentFingerprint, IngestError> {
+        let as_of = self.as_of.to_string();
+        let area = self.default_area.as_ref();
+        // Text that was read from a manifest holds no control character,
+        // so the separator cannot be part of a statement.
+        let stated = [
+            "manifest",
+            self.source.slug().as_str(),
+            self.source.title(),
+            self.source.publisher(),
+            self.source.license().code,
+            self.source.attribution(),
+            self.source.url().map_or("", HttpUrl::as_str),
+            self.layout.as_str(),
+            as_of.as_str(),
+            area.map_or("", |area| area.code.as_str()),
+            area.map_or("", |area| area.name.as_str()),
+        ]
+        .join("\u{1f}");
+        crate::fingerprint(stated.as_bytes())
     }
 }
 

@@ -456,6 +456,75 @@ async fn an_older_file_changes_nothing_that_is_published() {
     }
 }
 
+/// A publisher takes a wrong edition back by putting the earlier file up
+/// again. Under a manifest of the later date it is a new statement of the
+/// source, and the newest.
+#[tokio::test]
+async fn a_file_that_comes_back_at_a_later_date_speaks_for_its_source_again() {
+    let first = edition('a', date!(2026 - 04 - 01), three_toilets());
+    let mut without_station = three_toilets();
+    without_station.truncate(2);
+    let second = edition('b', date!(2027 - 04 - 01), without_station);
+    let back = edition('a', date!(2028 - 04 - 01), three_toilets());
+    assert_ne!(first.id, back.id);
+    let catalog = MemoryCatalog::new(&vocabulary(), &[first, second, back]);
+
+    assert_eq!(
+        catalog.places(&PlaceQuery::default()).await.unwrap().total,
+        3
+    );
+    let station = catalog.place(id("3")).await.unwrap().unwrap();
+    let condition = &station.place.conditions[0].condition;
+    assert_eq!(condition.last_confirmed_on, date!(2028 - 04 - 01));
+    let sources = catalog.sources().await.unwrap();
+    assert_eq!(sources[0].as_of, date!(2028 - 04 - 01));
+}
+
+/// The same file under the same manifest is one batch. Reading it in again
+/// changes nothing, also when another file of the same date was read in
+/// between: the first reading counts.
+#[tokio::test]
+async fn the_same_file_under_the_same_manifest_is_read_in_once() {
+    let day = date!(2026 - 04 - 01);
+    let first = edition('a', day, three_toilets());
+    let mut without_station = three_toilets();
+    without_station.truncate(2);
+    let second = edition('b', day, without_station);
+    let again = edition('a', day, three_toilets());
+    assert_eq!(first.id, again.id);
+
+    let read_twice = MemoryCatalog::new(&vocabulary(), &[first.clone(), second.clone(), again]);
+    let read_once = MemoryCatalog::new(&vocabulary(), &[first, second]);
+    assert_eq!(answers(&read_twice).await, answers(&read_once).await);
+    assert_eq!(
+        read_twice
+            .places(&PlaceQuery::default())
+            .await
+            .unwrap()
+            .total,
+        2
+    );
+}
+
+/// A source whose newest file lists nothing is still shown, with its date
+/// and no places: a reader sees that the list was read and is empty.
+#[tokio::test]
+async fn a_source_whose_newest_file_lists_no_place_is_shown_with_none() {
+    let first = edition('a', date!(2026 - 04 - 01), three_toilets());
+    let empty = edition('b', date!(2027 - 04 - 01), vec![]);
+    let catalog = MemoryCatalog::new(&vocabulary(), &[first, empty]);
+
+    assert_eq!(
+        catalog.places(&PlaceQuery::default()).await.unwrap().total,
+        0
+    );
+    assert_eq!(catalog.areas().await.unwrap(), vec![]);
+    let sources = catalog.sources().await.unwrap();
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].as_of, date!(2027 - 04 - 01));
+    assert_eq!(sources[0].places, 0);
+}
+
 /// A source that no longer states something no longer says it. The site
 /// then shows the attribute as not known, which is never read as "no".
 #[tokio::test]
@@ -530,6 +599,45 @@ async fn an_area_is_described_by_the_newest_file_that_names_it() {
         let park = catalog.place(id("1")).await.unwrap().unwrap();
         assert_eq!(park.area, Some(renamed_city.clone()));
     }
+}
+
+/// Areas are shared by sources. When the source that named an area last no
+/// longer names it, the area is called what another source calls it.
+#[tokio::test]
+async fn an_area_takes_the_name_of_another_source_when_the_last_one_no_longer_names_it() {
+    let other = "another-town-toilets";
+    let renamed_city = Area {
+        code: mihon_city().code,
+        name: "新見本市".to_owned(),
+    };
+    let mut harbor = toilet(1, "1", "港トイレ", "ミナトトイレ", &[]);
+    harbor.area = Some(renamed_city.clone());
+    let city = batch(SLUG, 'a', three_toilets());
+    let town = Batch::assemble(
+        &vocabulary(),
+        header(other, 'c', date!(2027 - 04 - 01)),
+        vec![harbor.clone()],
+        vec![],
+    );
+    // The newest file of the town names no area any more.
+    harbor.area = None;
+    let town_without_area = Batch::assemble(
+        &vocabulary(),
+        header(other, 'd', date!(2028 - 04 - 01)),
+        vec![harbor],
+        vec![],
+    );
+
+    let catalog = MemoryCatalog::new(&vocabulary(), &[city, town, town_without_area]);
+    assert_eq!(
+        catalog.areas().await.unwrap(),
+        vec![AreaCount {
+            area: mihon_city(),
+            places: 3
+        }]
+    );
+    let park = catalog.place(id("1")).await.unwrap().unwrap();
+    assert_eq!(park.area, Some(mihon_city()));
 }
 
 #[tokio::test]

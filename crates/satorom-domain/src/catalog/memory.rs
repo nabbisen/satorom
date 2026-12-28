@@ -50,14 +50,23 @@ impl MemoryCatalog {
     /// source, lists its places and makes its statements. An older batch is
     /// history: it is kept, and nothing of it is published.
     ///
+    /// The same file under the same manifest is one batch, however often it
+    /// was read in: its first reading counts, and a later one changes
+    /// nothing.
+    ///
     /// So a place that the newest batch does not name is withdrawn, and a
     /// statement that it does not make is no longer published, whatever an
     /// older batch says. An area that several sources name is described by
     /// the newest of their newest batches.
     #[must_use]
     pub fn new(vocabulary: &Vocabulary, batches: &[Batch]) -> Self {
+        // A batch that was read in before is not read in again.
+        let mut read = BTreeSet::new();
         // Oldest first. The sort keeps batches of one date in their order.
-        let mut history: Vec<&Batch> = batches.iter().collect();
+        let mut history: Vec<&Batch> = batches
+            .iter()
+            .filter(|batch| read.insert(batch.id))
+            .collect();
         history.sort_by_key(|batch| batch.header.as_of);
 
         // The newest batch of each source, still oldest first.

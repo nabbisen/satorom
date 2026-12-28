@@ -143,7 +143,9 @@ pub trait Catalog: Send + Sync + 'static {
         id: PlaceId,
     ) -> impl Future<Output = Result<Option<PlaceDetail>, CatalogError>> + Send;
 
-    /// Every source from which something is published, in the order of their slugs.
+    /// Every source that speaks on the site, in the order of their slugs:
+    /// also one whose newest file lists no place, with a count of none, so
+    /// that a reader sees that the list was read and is empty.
     fn sources(&self) -> impl Future<Output = Result<Vec<SourceListing>, CatalogError>> + Send;
 }
 

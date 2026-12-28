@@ -6,7 +6,8 @@ use super::{
 use crate::observation::{DateBasis, Method, ObservationError, ObservationId, Origin};
 use crate::place::PlaceId;
 use crate::testing::{
-    NO, RECORDED_AT, YES, fingerprint, header, key, kind, mihon_city, toilet, vocabulary,
+    NO, RECORDED_AT, YES, fingerprint, header, key, kind, manifest_fingerprint, mihon_city, toilet,
+    vocabulary,
 };
 use crate::text::TextError;
 use crate::value::AttributeValue;
@@ -45,6 +46,35 @@ fn a_fingerprint_is_a_sha_256_digest_in_lower_case_hex() {
 }
 
 #[test]
+fn the_same_file_under_another_manifest_is_another_batch_that_states_things_anew() {
+    let records = || {
+        vec![toilet(
+            1,
+            "12",
+            "中央公園トイレ",
+            "チュウオウコウエントイレ",
+            &[("toilet.wheelchair_accessible", YES)],
+        )]
+    };
+    let batch = |as_of| Batch::assemble(&vocabulary(), header(SLUG, 'a', as_of), records(), vec![]);
+    let first = batch(date!(2026 - 04 - 01));
+    let again = batch(date!(2026 - 04 - 01));
+    let later = batch(date!(2027 - 04 - 01));
+
+    // Read in again under the same manifest, it is the same batch.
+    assert_eq!(first.id, again.id);
+    assert_eq!(first.observations[0].id, again.observations[0].id);
+
+    // Under a manifest of a later date the file is a new statement of its
+    // source: another batch, with observations of its own about the same
+    // place.
+    assert_ne!(first.id, later.id);
+    assert_ne!(first.observations[0].id, later.observations[0].id);
+    assert_eq!(first.places[0].id, later.places[0].id);
+    assert_eq!(later.observations[0].date, date!(2027 - 04 - 01));
+}
+
+#[test]
 fn an_external_identifier_is_one_cleaned_line() {
     assert_eq!(ExternalId::new(" 0001 ").unwrap().as_str(), "0001");
     assert_eq!(ExternalId::new("a\u{1f}b").unwrap().as_str(), "ab");
@@ -69,7 +99,11 @@ fn a_record_becomes_a_place_and_an_observation() {
 
     assert_eq!(
         batch.id,
-        BatchId::for_file(source.slug(), &fingerprint('a'))
+        BatchId::for_import(
+            source.slug(),
+            &fingerprint('a'),
+            &manifest_fingerprint(date!(2026 - 04 - 01))
+        )
     );
     assert_eq!(batch.rejections, vec![]);
     assert_eq!(batch.areas, vec![mihon_city()]);
@@ -91,7 +125,7 @@ fn a_record_becomes_a_place_and_an_observation() {
     };
     assert_eq!(
         observation.id,
-        ObservationId::for_source_record(source.slug(), &fingerprint('a'), &external)
+        ObservationId::for_batch_record(batch.id, &external)
     );
     assert_eq!(observation.place, place.id);
     assert_eq!(observation.date, date!(2026 - 04 - 01));

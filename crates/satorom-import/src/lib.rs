@@ -76,6 +76,7 @@ pub fn import(
     let header = BatchHeader {
         source: manifest.source.clone(),
         fingerprint: fingerprint(bytes)?,
+        manifest: manifest.fingerprint()?,
         as_of: manifest.as_of,
         recorded_at,
     };
@@ -86,7 +87,7 @@ pub fn import(
 }
 
 /// The SHA-256 digest of the bytes of a file.
-fn fingerprint(bytes: &[u8]) -> Result<ContentFingerprint, IngestError> {
+pub(crate) fn fingerprint(bytes: &[u8]) -> Result<ContentFingerprint, IngestError> {
     use std::fmt::Write as _;
 
     let digest = Sha256::digest(bytes);
@@ -116,7 +117,7 @@ pub enum ImportError {
     /// The file does not have the layout that the manifest names.
     #[error(transparent)]
     Layout(#[from] LayoutError),
-    /// The fingerprint of the file could not be made.
+    /// A fingerprint, of the file or of its manifest, could not be made.
     #[error(transparent)]
     Fingerprint(#[from] IngestError),
 }

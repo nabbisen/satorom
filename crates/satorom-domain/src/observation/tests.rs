@@ -1,17 +1,28 @@
 use time::macros::date;
 
 use super::{Basis, DateBasis, Method, Observation, ObservationError, ObservationId, Origin};
-use crate::ingest::ExternalId;
+use crate::ingest::{BatchId, ExternalId};
 use crate::place::PlaceId;
 use crate::provenance::SourceId;
-use crate::testing::{NO, RECORDED_AT, YES, fingerprint, key, kind, source, values, vocabulary};
+use crate::testing::{
+    NO, RECORDED_AT, YES, fingerprint, key, kind, manifest_fingerprint, source, values, vocabulary,
+};
 use crate::value::{AttributeValue, ValueError};
+
+/// The batch that a file gives of which only one digit is of interest.
+fn batch_of(digit: char) -> BatchId {
+    BatchId::for_import(
+        source("mihon-city-public-toilets").slug(),
+        &fingerprint(digit),
+        &manifest_fingerprint(date!(2026 - 04 - 01)),
+    )
+}
 
 fn observation(pairs: &[(&str, AttributeValue)]) -> Observation {
     let source = source("mihon-city-public-toilets");
     let external = ExternalId::new("1").unwrap();
     Observation {
-        id: ObservationId::for_source_record(source.slug(), &fingerprint('a'), &external),
+        id: ObservationId::for_batch_record(batch_of('a'), &external),
         place: PlaceId::for_source_record(source.slug(), &external),
         date: date!(2026 - 04 - 01),
         date_basis: DateBasis::Published,
@@ -90,23 +101,22 @@ fn a_value_of_the_wrong_type_is_refused() {
 }
 
 #[test]
-fn the_same_record_of_the_same_file_is_the_same_observation() {
-    let slug = source("mihon-city-public-toilets").slug().clone();
+fn the_same_record_of_the_same_batch_is_the_same_observation() {
     let record = ExternalId::new("1").unwrap();
-    let first = ObservationId::for_source_record(&slug, &fingerprint('a'), &record);
+    let first = ObservationId::for_batch_record(batch_of('a'), &record);
     assert_eq!(
         first,
-        ObservationId::for_source_record(&slug, &fingerprint('a'), &record)
+        ObservationId::for_batch_record(batch_of('a'), &record)
     );
     // A changed file states things anew.
     assert_ne!(
         first,
-        ObservationId::for_source_record(&slug, &fingerprint('b'), &record)
+        ObservationId::for_batch_record(batch_of('b'), &record)
     );
     let other = ExternalId::new("2").unwrap();
     assert_ne!(
         first,
-        ObservationId::for_source_record(&slug, &fingerprint('a'), &other)
+        ObservationId::for_batch_record(batch_of('a'), &other)
     );
 }
 

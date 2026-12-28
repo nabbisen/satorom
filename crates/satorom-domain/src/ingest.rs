@@ -5,7 +5,8 @@
 //! adapter extracts from each record is handed over here as plain
 //! [`RecordFacts`], and [`Batch::assemble`] applies the rules that hold for
 //! every dataset: identifiers are derived from public names, so that the same
-//! file always gives the same places and observations; every value is checked
+//! file under the same manifest always gives the same places and
+//! observations; every value is checked
 //! against the vocabulary; and a record that cannot be accepted is set aside
 //! with its reason instead of being repaired by guessing.
 
@@ -93,18 +94,30 @@ impl fmt::Display for ExternalId {
 }
 
 uuid_id!(
-    /// The identifier of a batch: one file of one source.
+    /// The identifier of a batch: one file of one source, as one manifest
+    /// describes it.
     BatchId
 );
 
 impl BatchId {
-    /// The identifier of the batch that one file of one source gives.
+    /// The identifier of the batch that one file of one source gives under
+    /// one manifest.
+    ///
+    /// The same file under the same manifest is the same batch, however
+    /// often it is read in. Under another manifest it is another batch: a
+    /// later date, or a corrected credit line, is a new statement about the
+    /// file, and it has to be able to speak for the source.
     #[must_use]
-    pub fn for_file(source: &SourceSlug, fingerprint: &ContentFingerprint) -> Self {
+    pub fn for_import(
+        source: &SourceSlug,
+        file: &ContentFingerprint,
+        manifest: &ContentFingerprint,
+    ) -> Self {
         Self(id::derive(&[
             "batch",
             source.as_str(),
-            fingerprint.as_str(),
+            file.as_str(),
+            manifest.as_str(),
         ]))
     }
 }
@@ -170,13 +183,16 @@ pub enum RejectionReason {
     Observation(#[from] ObservationError),
 }
 
-/// What identifies one file of one source.
+/// What identifies one file of one source, as one manifest describes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BatchHeader {
     /// The source that published the file.
     pub source: Source,
     /// The fingerprint of the content of the file.
     pub fingerprint: ContentFingerprint,
+    /// The fingerprint of what the operator stated about the file: its
+    /// manifest. The same file under another manifest is another batch.
+    pub manifest: ContentFingerprint,
     /// The date as of which the source stated what the file says: its date of
     /// publication or of last update. It is not the day of the import.
     pub as_of: Date,
@@ -214,6 +230,7 @@ impl Batch {
         mut rejections: Vec<Rejection>,
     ) -> Self {
         let slug = header.source.slug();
+        let id = BatchId::for_import(slug, &header.fingerprint, &header.manifest);
         let origin = Origin::Dataset {
             source: header.source.id(),
         };
@@ -237,7 +254,7 @@ impl Batch {
 
             let place = PlaceId::for_source_record(slug, &facts.external_id);
             let observation = (!facts.values.is_empty()).then(|| Observation {
-                id: ObservationId::for_source_record(slug, &header.fingerprint, &facts.external_id),
+                id: ObservationId::for_batch_record(id, &facts.external_id),
                 place,
                 date: header.as_of,
                 date_basis: DateBasis::Published,
@@ -275,7 +292,7 @@ impl Batch {
 
         rejections.sort_by_key(|rejection| rejection.record);
         Self {
-            id: BatchId::for_file(slug, &header.fingerprint),
+            id,
             header,
             areas: areas.into_values().collect(),
             places,

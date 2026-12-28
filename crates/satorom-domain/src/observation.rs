@@ -11,9 +11,9 @@ use time::{Date, OffsetDateTime};
 use uuid::Uuid;
 
 use crate::id::{self, uuid_id};
-use crate::ingest::{ContentFingerprint, ExternalId};
+use crate::ingest::{BatchId, ExternalId};
 use crate::place::PlaceId;
-use crate::provenance::{SourceId, SourceSlug};
+use crate::provenance::SourceId;
 use crate::value::{AttributeValue, ValueError};
 use crate::vocabulary::{AttributeKey, PlaceKindKey, Vocabulary};
 
@@ -26,19 +26,15 @@ uuid_id!(
 );
 
 impl ObservationId {
-    /// The identifier of the observation that one record of one imported
-    /// file gives. Importing the same file again gives the same observation,
-    /// and a changed file gives new ones.
+    /// The identifier of the observation that one record of one batch
+    /// gives. Reading the same file in again under the same manifest gives
+    /// the same observation; a changed file, or the same file under another
+    /// manifest, states things anew.
     #[must_use]
-    pub fn for_source_record(
-        source: &SourceSlug,
-        fingerprint: &ContentFingerprint,
-        external_id: &ExternalId,
-    ) -> Self {
+    pub fn for_batch_record(batch: BatchId, external_id: &ExternalId) -> Self {
         Self(id::derive(&[
             "observation",
-            source.as_str(),
-            fingerprint.as_str(),
+            &batch.to_string(),
             external_id.as_str(),
         ]))
     }

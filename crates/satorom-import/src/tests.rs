@@ -82,6 +82,56 @@ fn a_file_becomes_a_batch_of_places_and_observations() {
 }
 
 #[test]
+fn a_manifest_has_the_fingerprint_of_what_it_states_whatever_its_spacing() {
+    let stated = manifest().fingerprint().unwrap();
+
+    // Spacing and comments state nothing.
+    let spaced = MANIFEST.replace("[dataset]", "# The file itself.\n\n[dataset]");
+    assert_ne!(spaced, MANIFEST);
+    assert_eq!(
+        Manifest::parse(&spaced).unwrap().fingerprint().unwrap(),
+        stated
+    );
+
+    // A later date, a corrected credit line and an area for the whole file
+    // each state something else.
+    for (old, new) in [
+        ("2026-10-01", "2026-10-02"),
+        ("を加工して作成", "を加工して作成。"),
+        (
+            "as_of = \"2026-10-01\"",
+            "as_of = \"2026-10-01\"\narea_code = \"999997\"\narea_name = \"見本市\"",
+        ),
+    ] {
+        let other = MANIFEST.replace(old, new);
+        assert_ne!(other, MANIFEST);
+        assert_ne!(
+            Manifest::parse(&other).unwrap().fingerprint().unwrap(),
+            stated,
+            "{new}"
+        );
+    }
+}
+
+#[test]
+fn the_same_file_under_a_corrected_manifest_is_another_batch() {
+    let read = |manifest: &Manifest| {
+        import(&vocabulary(), manifest, FILE.as_bytes(), RECORDED_AT)
+            .unwrap()
+            .batch
+    };
+    let first = read(&manifest());
+    let again = read(&manifest());
+    let corrected =
+        read(&Manifest::parse(&MANIFEST.replace("を加工して作成", "をもとに作成")).unwrap());
+
+    assert_eq!(first.id, again.id);
+    assert_eq!(first.header.fingerprint, corrected.header.fingerprint);
+    assert_ne!(first.header.manifest, corrected.header.manifest);
+    assert_ne!(first.id, corrected.id);
+}
+
+#[test]
 fn the_fingerprint_is_the_sha_256_digest_of_the_bytes() {
     let batch = import(
         &vocabulary(),
