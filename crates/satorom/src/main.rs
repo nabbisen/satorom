@@ -4,9 +4,20 @@
 //!   anyone can see and test it without a database and without real data.
 //! * `satorom import check` reads a dataset exactly as an import would and
 //!   reports what it would bring in. Nothing is stored.
+//! * `satorom db status` and `satorom db migrate` look after the schema of
+//!   the database.
+//! * `satorom import apply` imports a dataset into the database and
+//!   publishes it; `satorom publication rebuild` makes the public places
+//!   again from the records.
+//! * `satorom serve` serves the published places.
+//!
+//! A command that needs the database takes its address from
+//! `SATOROM_DATABASE_URL`, and accepts one database role.
 
 mod check;
+mod database;
 mod demo;
+mod serving;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -26,14 +37,26 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     /// Serve the demonstration site: invented places, nothing stored.
-    Demo(DemoArgs),
+    Demo(ListenArgs),
     /// Work with datasets from outside.
     #[command(subcommand)]
     Import(ImportCommand),
+    #[command(
+        subcommand,
+        about = "Look after the schema of the database (role satorom_owner)."
+    )]
+    Db(DbCommand),
+    #[command(
+        subcommand,
+        about = "Make the public places again from the records (role satorom_keeper)."
+    )]
+    Publication(PublicationCommand),
+    #[command(about = "Serve the published places from the database (role satorom_web).")]
+    Serve(ListenArgs),
 }
 
 #[derive(Debug, Args)]
-struct DemoArgs {
+struct ListenArgs {
     /// The address to listen on. The program speaks plain HTTP: anything
     /// that is reachable from outside belongs behind a proxy with TLS.
     #[arg(long, env = "SATOROM_LISTEN", default_value = "127.0.0.1:8080")]
@@ -51,6 +74,32 @@ enum ImportCommand {
         /// The file of the dataset.
         data: PathBuf,
     },
+    #[command(about = "Import a dataset into the database and publish it (role satorom_keeper).")]
+    Apply {
+        /// The manifest that describes the dataset: its source, its license
+        /// and its date.
+        manifest: PathBuf,
+        /// The file of the dataset.
+        data: PathBuf,
+        /// Import even if places would be withdrawn or statements would no
+        /// longer be made.
+        #[arg(long)]
+        allow_withdrawals: bool,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+enum DbCommand {
+    /// List the migrations that are applied and those that wait.
+    Status,
+    /// Apply the migrations that wait.
+    Migrate,
+}
+
+#[derive(Debug, Subcommand)]
+enum PublicationCommand {
+    /// Make the public places again from the records.
+    Rebuild,
 }
 
 fn main() -> ExitCode {
@@ -66,6 +115,15 @@ fn main() -> ExitCode {
     let done = match cli.command {
         Command::Demo(arguments) => demo::run(arguments.listen),
         Command::Import(ImportCommand::Check { manifest, data }) => check::run(&manifest, &data),
+        Command::Import(ImportCommand::Apply {
+            manifest,
+            data,
+            allow_withdrawals,
+        }) => database::apply(&manifest, &data, allow_withdrawals),
+        Command::Db(DbCommand::Status) => database::status(),
+        Command::Db(DbCommand::Migrate) => database::migrate(),
+        Command::Publication(PublicationCommand::Rebuild) => database::rebuild(),
+        Command::Serve(arguments) => database::serve(arguments.listen),
     };
     match done {
         Ok(()) => ExitCode::SUCCESS,

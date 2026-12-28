@@ -21,6 +21,21 @@ mod tests;
 /// failure of the check: the program ends with success whenever the dataset
 /// as a whole can be read.
 pub(crate) fn run(manifest: &Path, data: &Path) -> anyhow::Result<()> {
+    let (manifest_text, bytes) = read(manifest, data)?;
+    print!(
+        "{}",
+        report(&manifest_text, &bytes, OffsetDateTime::now_utc())?
+    );
+    Ok(())
+}
+
+/// Reads the two files of a dataset: the text of the manifest and the bytes
+/// of the data.
+///
+/// # Errors
+///
+/// Fails when a file cannot be read or the data file is too large.
+pub(crate) fn read(manifest: &Path, data: &Path) -> anyhow::Result<(String, Vec<u8>)> {
     let manifest_text = fs::read_to_string(manifest)
         .with_context(|| format!("cannot read the manifest {}", manifest.display()))?;
     // A file that is too large is refused before it is read into memory.
@@ -32,11 +47,7 @@ pub(crate) fn run(manifest: &Path, data: &Path) -> anyhow::Result<()> {
     }
     let bytes =
         fs::read(data).with_context(|| format!("cannot read the dataset {}", data.display()))?;
-    print!(
-        "{}",
-        report(&manifest_text, &bytes, OffsetDateTime::now_utc())?
-    );
-    Ok(())
+    Ok((manifest_text, bytes))
 }
 
 /// What an import of a dataset would bring in, as a text for a person.
@@ -45,6 +56,22 @@ pub(crate) fn run(manifest: &Path, data: &Path) -> anyhow::Result<()> {
 ///
 /// Fails when the manifest or the dataset as a whole cannot be read.
 pub(crate) fn report(manifest: &str, data: &[u8], now: OffsetDateTime) -> anyhow::Result<String> {
+    let (mut text, _) = describe(manifest, data, now)?;
+    writeln!(text, "Nothing was stored.")?;
+    Ok(text)
+}
+
+/// The report of a dataset without its last line, which says what became of
+/// it, and the batch that was read from it.
+///
+/// # Errors
+///
+/// Fails when the manifest or the dataset as a whole cannot be read.
+pub(crate) fn describe(
+    manifest: &str,
+    data: &[u8],
+    now: OffsetDateTime,
+) -> anyhow::Result<(String, Batch)> {
     let vocabulary = Vocabulary::builtin().context("the built-in vocabulary cannot be read")?;
     let manifest = Manifest::parse(manifest).context("the manifest is not valid")?;
     let imported =
@@ -95,8 +122,7 @@ pub(crate) fn report(manifest: &str, data: &[u8], now: OffsetDateTime) -> anyhow
         writeln!(text, "  record {}: {}", rejection.record, rejection.reason)?;
     }
     writeln!(text)?;
-    writeln!(text, "Nothing was stored.")?;
-    Ok(text)
+    Ok((text, imported.batch))
 }
 
 /// What the records of a dataset state about one attribute, in numbers. An

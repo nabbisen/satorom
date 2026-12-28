@@ -1,0 +1,29 @@
+[package]
+name = "satorom-store"
+description = "The store of satorom: the records and the published places in PostgreSQL with PostGIS."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+satorom-domain.workspace = true
+
+deadpool-postgres.workspace = true
+postgres-types.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tokio-postgres.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+satorom-import.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

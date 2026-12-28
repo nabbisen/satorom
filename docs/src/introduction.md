@@ -22,23 +22,26 @@ One foundation serves two needs.
 ## The state of the project
 
 The project is at its first milestone, *Foundation*. As of 2026-12-28 the
-program does two things:
+program does three things:
 
 - **It serves a demonstration** with invented data: a website in Japanese,
   Easy Japanese (やさしい日本語) and English, in plain HTML that needs no
   script, no cookie and no service of a third party.
 - **It checks a dataset**: it reads the list of public toilets that a
   Japanese municipality publishes as open data, strictly, and reports what
-  an import would bring in. Nothing is stored.
+  an import would bring in, without storing anything.
+- **It stores a dataset and serves it**: it keeps the records in PostgreSQL,
+  and serves the public places from a part of the database that holds
+  nothing else.
 
-Behind both is the same code: it keeps the license and the credit of each
+Behind all of them is the same code: it keeps the license and the credit of each
 source, and it derives what is known about a place from the observations of
 it, by rules that a reader can follow, without a score.
 
-**It cannot serve a real list yet**, because it stores nothing. Also not
-built yet: storage in a database, contributions by people, review and
-moderation, referral of issues to those who can act, and what follows from
-them. The [roadmap](https://github.com/nabbisen/satorom/blob/main/ROADMAP.md)
+**Nothing has been released, and it is not ready to run a public site.** Not
+built yet: what an operator needs to run one, contributions by people,
+review and moderation, referral of issues to those who can act, and what
+follows from them. The [roadmap](https://github.com/nabbisen/satorom/blob/main/ROADMAP.md)
 gives their order, which the owner of the project approved on 2026-12-28.
 
 No conformance to an accessibility standard is claimed. The site is designed
@@ -55,7 +58,7 @@ been checked and how.
 | know what comes when | [Implementation plan and schedule](project/implementation-plan.md) |
 | know how quality is kept | [Quality plan](project/quality-plan.md), [Testing strategy](design/testing-strategy.md) |
 | see what is undecided | [Open questions and decisions](project/open-questions.md) |
-| try the program or check a dataset | [Running satorom](guide/running.md) |
+| try the program, check a dataset, or store and serve one | [Running satorom](guide/running.md) |
 | plan to run a site | [Operations](guide/operations.md) |
 | publish data that satorom can read | [Data sources and licenses](reference/data-sources.md) |
 | understand the data | [Domain model](design/domain-model.md), [Data model](design/data-model.md), [Data lifecycle and correlation](design/data-lifecycle.md) |

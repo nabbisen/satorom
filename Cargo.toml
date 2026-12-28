@@ -4,6 +4,7 @@ members = [
     "crates/satorom",
     "crates/satorom-domain",
     "crates/satorom-import",
+    "crates/satorom-store",
     "crates/satorom-web",
 ]
 
@@ -20,6 +21,7 @@ publish = false
 # Workspace crates.
 satorom-domain = { path = "crates/satorom-domain" }
 satorom-import = { path = "crates/satorom-import" }
+satorom-store = { path = "crates/satorom-store" }
 satorom-web = { path = "crates/satorom-web" }
 
 # Third-party crates. One place names every version.
@@ -27,19 +29,23 @@ anyhow = "1.0.105"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "matched-path", "tokio"] }
 clap = { version = "4.6.10", features = ["derive", "env"] }
 csv = "1.4.0"
+deadpool-postgres = "0.15.0"
 encoding_rs = "0.8.44"
 fluent-bundle = "0.16.0"
 fluent-syntax = "0.12.0"
 form_urlencoded = "1.2.3"
 http-body-util = "0.1.3"
 maud = { version = "0.28.0", features = ["axum"] }
+postgres-types = { version = "0.2.15", features = ["with-serde_json-1", "with-time-0_3", "with-uuid-1"] }
 proptest = "1.12.0"
 scraper = "0.29.0"
 serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 sha2 = "0.11.3"
 thiserror = "2.0.24"
 time = { version = "0.3.55", features = ["macros", "parsing", "formatting"] }
 tokio = { version = "1.55.0", features = ["macros", "rt-multi-thread", "net", "signal"] }
+tokio-postgres = { version = "0.7.19", features = ["with-serde_json-1", "with-time-0_3", "with-uuid-1"] }
 toml = "1.2.3"
 tower = { version = "0.5.3", features = ["util"] }
 tracing = "0.1.45"

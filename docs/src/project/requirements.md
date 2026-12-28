@@ -66,15 +66,15 @@ milestones come first.
 | FR-103 | An import can be tried without storing anything, and reports what it would bring in | BR-11 | Built | `satorom`: `check/tests.rs` |
 | FR-104 | The same file under the same manifest always gives the same places, observations and identifiers | BR-10 | Built | `satorom-domain`: `ingest/tests.rs`, `id/tests.rs` |
 | FR-105 | What is known about an attribute of a place is derived from its observations by the published rules: one voice per source, sightings lead, differences are current or earlier, disputed or agreed, current or stale | BR-01, BR-04 | Built | `satorom-domain`: `condition/tests.rs` |
-| FR-106 | The public reads only what the publication step returns | BR-09, BR-12 | Built in the program; **Designed** for the database (unit 07) | `satorom-domain`: `publication/tests.rs`, `catalog/tests.rs` |
+| FR-106 | The public reads only what the publication step returns | BR-09, BR-12 | Built | `satorom-domain`: `publication/tests.rs`, `catalog/tests.rs`; gate `db`: `satorom-store`: `catalog/tests.rs` |
 | FR-107 | Places are listed by area, can be narrowed to those that are reported to have chosen facilities, and are shown twenty at a time | BR-01 | Built | `satorom-web`: `app/tests.rs`, `query/tests.rs`, `route/tests.rs` |
 | FR-108 | The page of a place shows each known attribute with value, state, date, method and number of sources; the attributes that are not known; the position as text with a link to a map; and the sources with their credit | BR-01, BR-10 | Built | `satorom-web`: `app/tests.rs`, which asserts each of these parts on the page of a place |
 | FR-109 | Every source is listed with its license and its credit, on a page to which every page links | BR-10 | Built | `satorom-web`: `app/tests.rs` |
 | FR-110 | Every page exists in Japanese, Easy Japanese and English, at an address of its own, and `/` chooses by what the browser asks for | BR-08 | Built | `satorom-web`: `locale/tests.rs`, `messages/tests.rs`, `app/tests.rs` |
 | FR-111 | A demonstration with invented data runs from the program alone and says on every page, in every language, that it is one | BR-11 | Built | `satorom-import`: `demo/tests.rs`; `satorom-web`: `app/tests.rs` |
 | FR-112 | The program says whether it runs and whether it can serve | BR-11 | Built | `satorom-web`: `app/tests.rs`; `satorom`: `tests/process.rs` |
-| FR-113 | Records and the published projection are stored in a database, and the web server can read the projection only | BR-09, BR-11 | Designed (RFC 001, unit 07) | |
-| FR-114 | A later edition of a dataset is imported as a new batch, and the source speaks through its newest edition alone. A place that it no longer lists, and a statement that it no longer makes, leave the public pages and stay on record. An import that would take either away is refused until the operator allows it | BR-01, BR-04 | Built in memory for what is published; **Designed** for the store and the refusal (RFC 001, unit 07) | `satorom-domain`: `catalog/tests.rs` |
+| FR-113 | Records and the published projection are stored in a database, and the web server can read the projection only | BR-09, BR-11 | Built | Gate `db`: `satorom-store`: `keeper/tests.rs`, `owner/tests.rs`, `catalog/tests.rs`; `satorom`: `tests/db.rs` |
+| FR-114 | A later edition of a dataset is imported as a new batch, and the source speaks through its newest edition alone. A place that it no longer lists, and a statement that it no longer makes, leave the public pages and stay on record. An import that would take either away is refused until the operator allows it | BR-01, BR-04 | Built | `satorom-domain`: `catalog/tests.rs`; gate `db`: `satorom-store`: `keeper/tests.rs`, `catalog/tests.rs`; `satorom`: `tests/db.rs` |
 
 ### M2 Experience
 
@@ -177,7 +177,7 @@ person with the stated role; "gate" means a check that every change passes.
 | QR-S2 | Text from outside is never interpreted as markup, script or address | Built | Gate: `app/tests.rs`, the audit |
 | QR-S3 | Every response carries the security headers, and the content security policy allows no script and no inline style | Built | Gate: `guard/tests.rs` |
 | QR-S4 | Dependencies have no known vulnerability, come from the public registry, and carry a listed license | Built | Gate: `deny` |
-| QR-S5 | The web server cannot read the records, by the rights of its database role | Designed (unit 07) | |
+| QR-S5 | The web server cannot read the records, by the rights of its database role | Built | Gate `db`: `satorom-store`: `owner/tests.rs`; `satorom`: `tests/db.rs`, which gives the website rights that it must not have and asserts that `serve` does not start |
 | QR-S6 | The threat model is reviewed at every release, and a review by somebody outside the project precedes a public pilot | Proposed | [Threat model](../design/security.md) |
 
 ### Reliability and performance
@@ -185,7 +185,7 @@ person with the stated role; "gate" means a check that every change passes.
 | | Requirement | State | Verified by |
 |---|---|---|---|
 | QR-R1 | No request runs longer than 15 seconds; a failure gives a page that says so, in the language of the address, without its cause | Built | Gate: `guard/tests.rs`, `app/tests.rs` |
-| QR-R2 | A failure of the data does not stop the program: it reports not ready, and serves again as soon as the data answers again, without a restart | Built against a catalog that fails and returns in the tests; **Designed** against a database (unit 07) | Gate: `app/tests.rs` |
+| QR-R2 | A failure of the data does not stop the program: it reports not ready, and serves again as soon as the data answers again, without a restart | Built | Gate: `app/tests.rs`; gate `db`: `satorom`: `tests/db.rs`, which takes the database away from a running site and gives it back |
 | QR-R3 | A page of M1 is sent in one response plus one stylesheet, and the HTML of a list page stays below 100 kB | Proposed (M3). Not measured | |
 | QR-R4 | A site with 100,000 places answers a list request within half a second on a machine with two cores and 2 GB | Proposed (M3). Not measured | |
 | QR-R5 | A site can be restored from its backup to another machine; this is tried in the gates, and on a running site at least twice a year | Proposed (M3) | |
@@ -198,7 +198,7 @@ person with the stated role; "gate" means a check that every change passes.
 | QR-M2 | A design is accepted as an RFC before it is built, and a decision of design has a record | Built as a process | Gate `rules` for the form; review for the substance |
 | QR-M3 | Every public item and every module is documented, and the book builds | Built | Gate: lint, `docs` |
 | QR-M4 | The formats that others write, the manifest and the vocabulary, carry a version, and a file of an older version stays readable or is refused with a reason | Built for refusal | `manifest/tests.rs`, `vocabulary/tests.rs` |
-| QR-M5 | The program is one binary for Linux that needs nothing but its database | Built without the database: the vocabulary, the messages, the stylesheet and the demonstration are compiled in. **Designed** with the database (unit 07) | Gate: `satorom`: `tests/process.rs` starts the built program alone, in an empty directory with an empty environment |
+| QR-M5 | The program is one binary for Linux that needs nothing but its database | Built | Gate: `satorom`: `tests/process.rs` starts the built program alone, in an empty directory with an empty environment; gate `db`: `tests/db.rs` does so with no setting but the address of the database |
 | QR-M6 | Everything in the repository is in English; the interface is in Japanese, Easy Japanese and English | Built | Gate: tests of the catalogs |
 
 ## Constraints

@@ -1,8 +1,10 @@
 # Running satorom
 
-Today the program does two things: it serves a demonstration, and it checks
-whether it can read a dataset. It cannot run a real site yet, because it does
-not store anything. That comes with the store (RFC 001, unit 07).
+The program serves a demonstration, checks whether it can read a dataset,
+stores datasets in a database, and serves what is stored. Nothing has been
+released yet, and what an operator of a public site needs besides, from
+backups to limits of the rate of requests, is planned and not built: see
+[Operations](operations.md).
 
 ## Build
 
@@ -15,8 +17,9 @@ cd satorom
 cargo build --release -p satorom
 ```
 
-The program is `target/release/satorom`. It is one file and needs nothing
-else to run.
+The program is `target/release/satorom`. It is one file. The demonstration
+and the check of a dataset need nothing else; the other commands need a
+database.
 
 ## The demonstration
 
@@ -87,6 +90,121 @@ Read the report like this:
 - The program ends with success when the dataset as a whole can be read,
   even if records were set aside. It fails when the manifest is wrong or the
   file cannot be read at all.
+
+## Setting up the database
+
+satorom stores its data in PostgreSQL with the extension PostGIS, on the
+same machine as the program. The tests run against PostgreSQL 18 with
+PostGIS 3.7. No other release has been tried.
+
+The program uses three roles of the database, so that the website cannot
+read or change the records:
+
+| Role | Used by | May |
+|---|---|---|
+| `satorom_owner` | `db status`, `db migrate` | create and change the tables |
+| `satorom_keeper` | `import apply`, `publication rebuild` | add records, and make the public places from them |
+| `satorom_web` | `serve` | read the public places |
+
+An administrator of the database server creates the roles and the database
+once, with `psql`:
+
+```sql
+CREATE ROLE satorom_owner LOGIN;
+CREATE ROLE satorom_keeper LOGIN;
+CREATE ROLE satorom_web LOGIN;
+CREATE DATABASE satorom ENCODING 'UTF8' TEMPLATE template0;
+\connect satorom
+CREATE EXTENSION postgis;
+GRANT CREATE ON DATABASE satorom TO satorom_owner;
+\password satorom_owner
+\password satorom_keeper
+\password satorom_web
+```
+
+The database has to be in UTF-8. Do not make any of the three roles a
+superuser or a member of another role: `serve` refuses to start when the
+website's role could do more than read the public places.
+
+### The address of the database
+
+Every command that needs the database takes its address from the setting
+`SATOROM_DATABASE_URL`, and connects as the role that the address names.
+There is no option for it, because a list of processes shows the arguments
+of a command to everybody on the machine.
+
+```text
+postgres://satorom_web:PASSWORD@localhost/satorom
+postgres:///satorom?host=/var/run/postgresql&user=satorom_web
+```
+
+The address has to name this machine: a local socket, `localhost`,
+`127.0.0.1` or `::1`. In a password, write a character that has a meaning
+in an address, such as `@`, `:`, `/`, `?`, `#` or `%`, as `%` and its two
+hexadecimal digits. The address holds a password: keep it in a file that
+only the account of the program can read, and out of the history of a
+shell.
+
+## Creating and updating the tables
+
+With the address for `satorom_owner`:
+
+```sh
+satorom db status    # which changes of the tables are applied, and which wait
+satorom db migrate   # applies those that wait
+```
+
+Run `db migrate` once after setting up the database, and again after each
+new release of the program. After an upgrade, also run
+`publication rebuild`, so that the public places are made by the rules of
+the new release. The other commands do not start while a change of the
+tables waits, or when the database is newer than the program.
+
+## Importing a dataset
+
+With the address for `satorom_keeper`:
+
+```sh
+satorom import apply MANIFEST DATA
+```
+
+prints the same report as `import check`, stores the dataset, and says what
+that did. From then on, the website shows it.
+
+A source speaks through the newest edition of its dataset, by the date
+`as_of` in the manifest. Importing an edition that is older than the one
+that speaks adds to the record and changes nothing that the public sees.
+
+Each import keeps the file as it was described. To correct a manifest that
+was wrong, the date included, correct it and import the same file again.
+
+When an edition would take something away from the public pages, a place
+that it no longer lists or a statement that it no longer makes, the command
+stores nothing and says what would go. If that is what the publisher means,
+run it again with `--allow-withdrawals`. What is taken away stays in the
+record.
+
+## Serving the site
+
+With the address for `satorom_web`:
+
+```sh
+satorom serve
+```
+
+It listens and logs like the demonstration, with the same settings
+`--listen` and `SATOROM_LOG`. When the database cannot be reached, the
+pages say that the site cannot answer, `/readyz` says not ready, and the
+program carries on: it serves again when the database is back.
+
+## Making the public places again
+
+```sh
+satorom publication rebuild
+```
+
+makes the public places from the records, with the address for
+`satorom_keeper`. It changes no record.
 
 ## Writing a manifest
 

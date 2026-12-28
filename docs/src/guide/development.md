@@ -11,8 +11,10 @@ This page is for people who change the code. Read
 - Python 3, for the two scripts under `tools/`. They are run with 3.14.
 - `cargo-deny` and `mdbook`, for the gates `deny` and `docs`:
   `cargo install --locked cargo-deny mdbook`.
+- `podman` or `docker`, usable without administrative rights, for the gate
+  `db`. No database has to be installed: the gate starts its own.
 
-No database, no Node.js and no browser are needed for the gates of today.
+No Node.js and no browser are needed for the gates of today.
 
 ## The gates
 
@@ -28,7 +30,8 @@ python3 tools/gate.py fmt rules  # only the gates that are named
 |---|---|
 | `fmt` | `cargo fmt --all --check` finds nothing to change |
 | `clippy` | `cargo clippy` finds nothing in any target, with warnings as errors |
-| `test` | Every test of the workspace passes |
+| `test` | Every test of the workspace that needs no database passes |
+| `db` | The tests that need a database pass (below) |
 | `deny` | No dependency has a known vulnerability, an unlisted license or an unknown origin |
 | `docs` | This book builds, and so does the API documentation, with warnings as errors; every link between files of the repository leads somewhere |
 | `rules` | The rules of the repository hold that a machine can check (below) |
@@ -39,6 +42,20 @@ directory, that every file is UTF-8 text, that a module is `name.rs` beside
 test of a built program, in the folder `tests` of its crate, that English
 is in American spelling, and that every RFC states the status of the folder
 it is in and is listed in the index.
+
+### The gate `db`
+
+The gate builds the tests, starts PostgreSQL with PostGIS in a container,
+creates the three roles with a password made for the run, runs the tests
+that need a database, and removes the container, also when a test fails.
+The image is pinned by its digest in `tools/gate.py`. It is downloaded
+once. The database listens on this machine only, on a free port.
+
+A test that needs a database is marked
+`#[ignore = "needs a database: run the gate db"]`, so that `cargo test`
+alone passes without one. Each test makes a database of its own from a
+template. A test that changes a role, which all databases share, takes the
+server for itself.
 
 ### Heavy runs on your own machine
 
@@ -79,7 +96,8 @@ Layout:
   `#[cfg(test)] mod tests;`. There are no test modules inside a source file.
 - A test that needs the built program is in the folder `tests` of its
   crate: `crates/satorom/tests/process.rs` starts the program alone, in an
-  empty directory with an empty environment.
+  empty directory with an empty environment, and
+  `crates/satorom/tests/db.rs` does so with a database.
 - Names of tests are sentences: `a_source_has_one_voice_and_it_is_its_latest`.
 
 Everything in the repository is written in English: code, comments,
@@ -98,13 +116,14 @@ has to change first; a test is not adjusted to make it pass.
 |---|---|---|
 | 1 | Rules and state: derivation of conditions, parsing, negotiation of languages | Beside each module |
 | 2 | Pages without a browser: every page in every language through the audit; the stylesheet; the catalogs | `crates/satorom-web` |
+| Database | The records, the public places, the rights of the roles, and the commands that need them | `crates/satorom-store`, `crates/satorom/tests/db.rs` |
 | 3 | Rendered pages | Not yet (RFC 001, unit 08) |
 
 Every change says which level supports which of its claims. See
 [Accessibility](../design/accessibility.md) for the audit.
 
-Wherever a rule depends on the day, the test fixes the day. No test uses the
-network or a file outside the repository.
+Wherever a rule depends on the day, the test fixes the day. No test uses a
+network beyond this machine, or a file outside the repository.
 
 ## Words of the interface
 

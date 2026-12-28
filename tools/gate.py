@@ -8,6 +8,8 @@
     fmt     the code is formatted
     clippy  the linter finds nothing, with warnings as errors
     test    every test passes
+    db      the tests that need a database pass, against a PostgreSQL with
+            PostGIS that is started in a container and thrown away
     deny    dependencies: no known vulnerability, only allowed licenses
     docs    the documentation builds, the book and the API documentation,
             and every link between files of the repository leads somewhere
@@ -16,7 +18,9 @@
 The same script runs on a developer's machine and on the build server. On a
 developer's machine the heavy gates run through `tools/heavy.py`, which
 keeps the machine usable and watches its temperature. A build server sets
-`CI`, and the commands run directly.
+`CI`, and the commands run directly. A command of a container tool never runs
+through `tools/heavy.py`: the guard pauses what it runs, and a paused
+container tool keeps a lock that everybody else on the machine waits for.
 """
 
 from __future__ import annotations
@@ -24,7 +28,9 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import secrets
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -65,6 +71,21 @@ BRITISH_FORMS = re.compile(
 # the policy of the RFC process, which is adopted as its author wrote it.
 NOT_OURS_TO_RESPELL = {"LICENSE", "Cargo.lock", "rfcs/done/000-rfc-lifecycle-policy.md"}
 
+# The database of the gate `db`: the image `postgis/postgis:18-3.7`, pinned by
+# the digest of its index. A change of the pin is a change for review.
+DATABASE_IMAGE = (
+    "docker.io/postgis/postgis@sha256:5444531ee802df86c55f9c9b36f95b1c56b99768278c48105e9e927fe8359a7a"
+)
+# The roles that an operator sets up, and the database that the tests copy.
+DATABASE_SETUP = """\
+CREATE ROLE satorom_owner LOGIN PASSWORD '{password}';
+CREATE ROLE satorom_keeper LOGIN PASSWORD '{password}';
+CREATE ROLE satorom_web LOGIN PASSWORD '{password}';
+CREATE DATABASE satorom_template IS_TEMPLATE true ENCODING 'UTF8';
+\\connect satorom_template
+CREATE EXTENSION postgis;
+"""
+
 RFC_FOLDERS = {
     "draft": "Draft",
     "proposed": "Proposed",
@@ -96,6 +117,94 @@ def gate_clippy(beside: bool) -> bool:
 
 def gate_test(beside: bool) -> bool:
     return run(["cargo", "test", "--workspace", "--locked"], heavy=True, beside=beside)
+
+
+def container_tool() -> str | None:
+    """The tool that runs containers here: `podman`, or else `docker`."""
+    return shutil.which("podman") or shutil.which("docker")
+
+
+def database_is_ready(tool: str, container: str, give_up_after: float = 120.0) -> bool:
+    """Waits until the server in the container answers on its port."""
+    # While the image sets itself up, its server listens on a local socket
+    # only, so asking over TCP waits for the server that stays.
+    command = [tool, "exec", container, "pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
+    deadline = time.monotonic() + give_up_after
+    while time.monotonic() < deadline:
+        if subprocess.run(command, capture_output=True, check=False).returncode == 0:
+            return True
+        time.sleep(1)
+    return False
+
+
+def set_up_database(tool: str, container: str, password: str) -> str | None:
+    """Creates the roles and the template, and returns the port of the server."""
+    if not database_is_ready(tool, container):
+        print("  the database did not start; its log follows")
+        subprocess.run([tool, "logs", "--tail", "40", container], check=False)
+        return None
+    # The statements hold a password, so they are written to the standard
+    # input and are never part of a command.
+    psql = [tool, "exec", "--interactive", container, "psql", "--username", "postgres"]
+    made = subprocess.run(
+        [*psql, "--quiet", "--set", "ON_ERROR_STOP=1"],
+        input=DATABASE_SETUP.format(password=password),
+        text=True,
+        check=False,
+    )
+    if made.returncode != 0:
+        return None
+    mapped = subprocess.run(
+        [tool, "port", container, "5432/tcp"], capture_output=True, text=True, check=False
+    )
+    if mapped.returncode != 0:
+        return None
+    return mapped.stdout.split()[0].rsplit(":", 1)[1]
+
+
+def gate_db(beside: bool) -> bool:
+    """The tests that need a database, against one that is thrown away."""
+    tool = container_tool()
+    if tool is None:
+        print("  neither podman nor docker is installed")
+        return False
+    print(f"  containers are run by {Path(tool).name}")
+    tests = ["cargo", "test", "--locked", "-p", "satorom-store", "-p", "satorom"]
+    # Built first, so that no database waits while the guard does.
+    if not run([*tests, "--no-run"], heavy=True, beside=beside):
+        return False
+
+    password = secrets.token_hex(24)
+    container = f"satorom-db-{secrets.token_hex(6)}"
+    start = [
+        tool, "run", "--detach", "--rm", "--name", container,
+        # Named here and given its value through the environment.
+        "--env", "POSTGRES_PASSWORD",
+        "--publish", "127.0.0.1::5432",
+        DATABASE_IMAGE,
+        # The data is thrown away with the container.
+        "-c", "max_connections=200", "-c", "fsync=off", "-c", "full_page_writes=off",
+    ]
+
+    def terminated(signum: int, _frame: object) -> None:
+        sys.exit(128 + signum)
+
+    before = signal.signal(signal.SIGTERM, terminated)
+    try:
+        if not run(start, heavy=False, beside=beside, env={"POSTGRES_PASSWORD": password}):
+            return False
+        port = set_up_database(tool, container, password)
+        if port is None:
+            return False
+        return run(
+            [*tests, "--", "--ignored"],
+            heavy=True,
+            beside=beside,
+            env={"SATOROM_TEST_PORT": port, "SATOROM_TEST_PASSWORD": password},
+        )
+    finally:
+        run([tool, "rm", "--force", "--volumes", container], heavy=False, beside=beside)
+        signal.signal(signal.SIGTERM, before)
 
 
 def gate_deny(beside: bool) -> bool:
@@ -245,6 +354,7 @@ GATES = {
     "fmt": gate_fmt,
     "clippy": gate_clippy,
     "test": gate_test,
+    "db": gate_db,
     "deny": gate_deny,
     "docs": gate_docs,
     "rules": gate_rules,

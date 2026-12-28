@@ -3,8 +3,10 @@
 How a site is run over the years: by whom, with which duties, and what is
 done when something goes wrong.
 
-**State: Proposed.** Nothing on this page can be done today, because the
-program does not store anything yet. The page is the plan from which two
+**State: Proposed.** The program stores datasets in a database and serves
+them, but it has nothing yet for backing up, watching or running a site over
+time, and nothing on this page is built except where it says so. The page is
+the plan from which two
 milestones are built: M3 *Operate*, for installing, updating, backing up
 and watching a site that shows open data, and M7 *Pilot readiness*, for
 what a site owes people once it holds their contributions. It is written
@@ -141,8 +143,8 @@ Listed here so that they are not forgotten. FR-501 and FR-701 to FR-707
 are the requirements of M3; the RFCs of M3 and M7 settle the rest.
 
 - Withdrawing a batch or a whole source from publication, with one command.
-- Rebuilding the projection from the records. *Designed for M1:
-  `satorom publication rebuild`, RFC 001.*
+- Rebuilding the projection from the records. *Built:
+  `satorom publication rebuild`.*
 - A command that says what a migration will do before it does it.
 - Exporting everything that concerns one account, and deleting it.
 - A full export of the published data with sources and licenses.

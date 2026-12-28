@@ -23,14 +23,13 @@ One foundation serves two needs:
   whoever can act on it, and followed up.
 
 **State of the project (2026-12-28): first milestone, in progress.** The
-program does two things today. It **serves a demonstration** with invented
-data, as an accessible website in Japanese, Easy Japanese (やさしい日本語)
-and English. And it **checks a dataset**: it reads the list of public
-toilets that a Japanese municipality publishes as open data and reports
-what an import would bring in. It cannot serve a real list yet, because it
-stores nothing. Storage in a database, contributions by people, and
-referral of issues are designed or planned, not built. See the
-[roadmap](./ROADMAP.md).
+program reads the list of public toilets that a Japanese municipality
+publishes as open data, checks it, stores it in a database, and serves it
+as a website in Japanese, Easy Japanese (やさしい日本語) and English. It also
+serves a demonstration with invented data that needs no database. Nothing
+has been released. Contributions by people, referral of issues, and what an
+operator needs to run a public site are designed or planned, not built. See
+the [roadmap](./ROADMAP.md).
 
 ## Why, and when
 
@@ -43,9 +42,10 @@ against each:
 | Reports that lead nowhere | An issue has a visible course, from receipt to follow-up *(planned)* |
 | Services that end and take the knowledge with them | Open code, open data with its origin and license, one small program that a community group can run |
 
-Use it today to **try the idea** with the built-in demonstration, or to
-**check whether it can read your municipality's dataset**. It cannot run a
-site with real data yet, public or not.
+Use it today to **try the idea** with the built-in demonstration, to
+**check whether it can read your municipality's dataset**, or to try it
+with that dataset on your own machine. It is not ready to run a public
+site.
 
 ## Quick start
 
@@ -62,8 +62,10 @@ cargo run -p satorom -- demo
 cargo run -p satorom -- import check MANIFEST.toml public_toilet.csv
 ```
 
+Storing a dataset and serving it needs PostgreSQL with PostGIS.
+
 [Running satorom](https://nabbisen.github.io/satorom/guide/running.html)
-explains the manifest and the report.
+explains the manifest, the report, and how to set up a database.
 
 ## Design notes
 
@@ -85,7 +87,7 @@ explains the manifest and the report.
   reads a projection that holds no data about persons.
 - **Provenance and licenses.** Every record keeps its source, its license
   and its credit line.
-- **One program.** Rust, one binary, PostgreSQL later. `unsafe` is forbidden.
+- **One program.** Rust, one binary, and PostgreSQL. `unsafe` is forbidden.
 
 ## More detail
 

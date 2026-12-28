@@ -7,7 +7,7 @@ letter before the number.
 
 ## Unreleased
 
-The foundation, units 01 to 06 of [RFC 001](./rfcs/accepted/001-foundation.md).
+The foundation, units 01 to 07 of [RFC 001](./rfcs/accepted/001-foundation.md).
 Nothing has been released yet.
 
 ### Added
@@ -82,9 +82,29 @@ Nothing has been released yet.
   strategy, operations, twelve decision records, and reference pages.
 - The RFC process, RFC 001 and its handoff.
 
+**The store** (unit 07)
+
+- A crate `satorom-store`: PostgreSQL with PostGIS. Records are only ever
+  added. The public places are kept apart from them, made by the rules of
+  the domain, and can be made again from the records.
+- `satorom db status` and `satorom db migrate`: the changes of the tables,
+  applied by their own role and checked against what was applied before.
+- `satorom import apply MANIFEST DATA [--allow-withdrawals]`: stores a
+  dataset. An import that would take something away from the public pages is
+  refused, and says what, until it is allowed.
+- `satorom publication rebuild`.
+- `satorom serve`: the website on the database, with a role that can read
+  the public places and nothing else. It does not start when that role could
+  do more.
+- The setting `SATOROM_DATABASE_URL`, for a database on the same machine.
+- The gate `db`, which runs the tests against a PostgreSQL that it starts in
+  a container.
+- A place keeps the identifier that its publisher gave the record.
+
 ### Known limits
 
-- Nothing is stored: there is no database yet (unit 07).
+- A database on another machine is refused: there is no TLS to it yet.
+- Nothing backs the database up or watches the site.
 - No rendered page has been tested in a browser by the gates, and no person
   who uses assistive technology has tested the site. No conformance to an
   accessibility standard is claimed.
