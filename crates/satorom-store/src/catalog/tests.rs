@@ -2,6 +2,7 @@
 //! reference: no answer is written down here.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::io;
 use std::num::NonZeroU32;
 
 use satorom_domain::area::LocalGovernmentCode;
@@ -11,6 +12,7 @@ use satorom_domain::place::PlaceId;
 use satorom_domain::vocabulary::{AttributeKey, PlaceKindKey, Vocabulary};
 
 use super::PgCatalog;
+use crate::testing::stops::again_if_stopped;
 use crate::testing::{History, Store, histories, key};
 use crate::{Outcome, Withdrawals};
 
@@ -128,33 +130,35 @@ async fn assert_same_answers(
     }
 }
 
-#[tokio::test]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn pg_catalog_answers_exactly_as_memory_catalog_does() {
-    // How often each of the two answers of the writer occurred, so that the
-    // histories are known to exercise what they are meant to.
-    let mut outcomes = BTreeMap::new();
-    for History {
-        name,
-        vocabulary,
-        readings,
-    } in histories()
-    {
-        let store = Store::new().await.unwrap();
-        let catalog = store.catalog(vocabulary.clone()).await.unwrap();
-        for number in 1..=readings.len() {
-            let outcome = store
-                .keeper
-                .apply(&vocabulary, &readings[number - 1], Withdrawals::Allow)
-                .await
-                .unwrap();
-            let Outcome::Applied(applied) = outcome else {
-                panic!("{name}: an import that was allowed everything was refused")
-            };
-            *outcomes.entry(applied.speaking.changed).or_insert(0) += 1;
-            // After each reading, not only at the end of the history.
-            assert_same_answers(name, &vocabulary, &readings[..number], &catalog).await;
+fn pg_catalog_answers_exactly_as_memory_catalog_does() -> io::Result<()> {
+    again_if_stopped(async || {
+        // How often each of the two answers of the writer occurred, so that the
+        // histories are known to exercise what they are meant to.
+        let mut outcomes = BTreeMap::new();
+        for History {
+            name,
+            vocabulary,
+            readings,
+        } in histories()
+        {
+            let store = Store::new().await.unwrap();
+            let catalog = store.catalog(vocabulary.clone()).await.unwrap();
+            for number in 1..=readings.len() {
+                let outcome = store
+                    .keeper
+                    .apply(&vocabulary, &readings[number - 1], Withdrawals::Allow)
+                    .await
+                    .unwrap();
+                let Outcome::Applied(applied) = outcome else {
+                    panic!("{name}: an import that was allowed everything was refused")
+                };
+                *outcomes.entry(applied.speaking.changed).or_insert(0) += 1;
+                // After each reading, not only at the end of the history.
+                assert_same_answers(name, &vocabulary, &readings[..number], &catalog).await;
+            }
         }
-    }
-    assert!(outcomes[&true] > 0 && outcomes[&false] > 0, "{outcomes:?}");
+        assert!(outcomes[&true] > 0 && outcomes[&false] > 0, "{outcomes:?}");
+    })
 }

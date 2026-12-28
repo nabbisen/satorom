@@ -57,15 +57,24 @@ alone passes without one. Each test makes a database of its own from a
 template. A test that changes a role, which all databases share, takes the
 server for itself.
 
-On a developer's machine the guard can pause the tests while the database
-runs on. The tests are built to wait through that, and one run on
-2026-12-28 passed through a pause of three minutes. Two of them still
-have a limit that a long pause at the wrong moment can pass: a command of
-the built program gives up on a connection after 5 seconds, as it must,
-and a migration gives up on a lock after 10. When the gate fails with
-`cannot connect` or with a migration that could not have its lock, and its
-log shows a pause, run it again. The build server has no guard, and its
-result is the one that counts.
+On a developer's machine the guard can stop the tests, and the program that
+they started, while the database runs on and every clock goes on. A limit
+can then pass with nothing wrong. So a test that needs a database, or that
+starts the built program, runs inside `again_if_stopped`
+(`crates/satorom-store/src/testing/stops.rs`): the test process sees that it
+was stopped, because a short sleep took far longer than asked, and a test
+that failed during such a stop is run again from its beginning. It says so,
+also when it then passes: look for `RUN AGAIN`. A test that fails in a run
+without a stop fails. The build server never stops a test, so nothing is
+run twice there, and its result is the one that counts.
+
+On a machine that does stop the tests, a fault that shows only now and then
+can be hidden by a second run. Read what a `RUN AGAIN` says it failed with.
+
+When you write such a test, put its body inside `again_if_stopped`, so that
+it can run a second time: make what it needs inside. What it changes on the
+server itself, such as a role, it changes with `change_for_a_while`, which
+takes the change back also when the test fails.
 
 ### Heavy runs on your own machine
 

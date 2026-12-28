@@ -12,6 +12,9 @@ mod program;
 #[cfg(test)]
 #[path = "../../satorom-store/src/testing/server.rs"]
 mod server;
+#[cfg(test)]
+#[path = "../../satorom-store/src/testing/stops.rs"]
+mod stops;
 
 use std::fs;
 use std::io;
@@ -23,6 +26,7 @@ use std::time::{Duration, Instant};
 
 use self::program::{EmptyDirectory, PATIENCE, Running, satorom};
 use self::server::{Arranged, Template, TestDatabase};
+use self::stops::again_if_stopped;
 use tokio_postgres::Client;
 
 const SETTING: &str = "SATOROM_DATABASE_URL";
@@ -146,290 +150,306 @@ async fn count(client: &Client, query: &str) -> Arranged<i64> {
     Ok(client.query_one(query, &[]).await?.get(0))
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn db_status_on_an_empty_database_lists_every_migration_as_waiting_and_creates_nothing() {
-    let directory = dataset("status").expect("a dataset");
-    let database = TestDatabase::create(Template::Ready)
-        .await
-        .expect("a database");
-    let owner = database.url("satorom_owner");
-    let said = succeeds(&directory, &owner, &["db", "status"]).expect("a command that runs");
-    assert_eq!(
-        said,
-        "0001_schema                    waits\n\n\
+fn db_status_on_an_empty_database_lists_every_migration_as_waiting_and_creates_nothing()
+-> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("status").expect("a dataset");
+        let database = TestDatabase::create(Template::Ready)
+            .await
+            .expect("a database");
+        let owner = database.url("satorom_owner");
+        let said = succeeds(&directory, &owner, &["db", "status"]).expect("a command that runs");
+        assert_eq!(
+            said,
+            "0001_schema                    waits\n\n\
          Migrations that wait: 1. Run `satorom db migrate`.\n"
-    );
-    let superuser = database.superuser().await.expect("a superuser");
-    let schemas = "SELECT count(*) FROM pg_namespace WHERE nspname IN ('meta', 'core', 'pub')";
-    assert_eq!(count(&superuser, schemas).await.expect("an answer"), 0);
+        );
+        let superuser = database.superuser().await.expect("a superuser");
+        let schemas = "SELECT count(*) FROM pg_namespace WHERE nspname IN ('meta', 'core', 'pub')";
+        assert_eq!(count(&superuser, schemas).await.expect("an answer"), 0);
 
-    let said = succeeds(&directory, &owner, &["db", "migrate"]).expect("a command that runs");
-    assert_eq!(
-        said,
-        "Applied 0001_schema.\nThe database has the schema that this program expects.\n"
-    );
-    let said = succeeds(&directory, &owner, &["db", "status"]).expect("a command that runs");
-    assert_eq!(
-        said,
-        "0001_schema                    applied\n\n\
+        let said = succeeds(&directory, &owner, &["db", "migrate"]).expect("a command that runs");
+        assert_eq!(
+            said,
+            "Applied 0001_schema.\nThe database has the schema that this program expects.\n"
+        );
+        let said = succeeds(&directory, &owner, &["db", "status"]).expect("a command that runs");
+        assert_eq!(
+            said,
+            "0001_schema                    applied\n\n\
          The database has the schema that this program expects.\n"
-    );
+        );
+    })
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn db_migrate_on_a_database_that_is_not_set_up_says_which_statements_to_run() {
-    let directory = dataset("bare").expect("a dataset");
-    let database = TestDatabase::create(Template::Bare)
-        .await
-        .expect("a database");
-    let said = refused(
-        &directory,
-        &database.url("satorom_owner"),
-        &["db", "migrate"],
-    )
-    .expect("a command that runs");
-    assert_eq!(
-        said,
-        format!(
-            "satorom: the database is not ready for satorom. An administrator of the database \
+fn db_migrate_on_a_database_that_is_not_set_up_says_which_statements_to_run() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("bare").expect("a dataset");
+        let database = TestDatabase::create(Template::Bare)
+            .await
+            .expect("a database");
+        let said = refused(
+            &directory,
+            &database.url("satorom_owner"),
+            &["db", "migrate"],
+        )
+        .expect("a command that runs");
+        assert_eq!(
+            said,
+            format!(
+                "satorom: the database is not ready for satorom. An administrator of the database \
              server has to run these statements, connected to this database, and then give a \
              password to each role that they create:\n  CREATE EXTENSION postgis;\n  GRANT CREATE \
              ON DATABASE {} TO satorom_owner;\n",
-            database.name
-        )
-    );
+                database.name
+            )
+        );
+    })
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn importing_a_file_stores_it_and_both_answers_are_those_of_the_design() {
-    let directory = dataset("apply").expect("a dataset");
-    let database = migrated(&directory).await.expect("a database");
-    let keeper = database.url("satorom_keeper");
+fn importing_a_file_stores_it_and_both_answers_are_those_of_the_design() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("apply").expect("a dataset");
+        let database = migrated(&directory).await.expect("a database");
+        let keeper = database.url("satorom_keeper");
 
-    let checked = run(
-        &directory,
-        &keeper,
-        &["import", "check", "first.toml", "first.csv"],
-    )
-    .expect("a command that runs");
-    let checked = text(&checked.stdout);
-    let report = checked
-        .strip_suffix("Nothing was stored.\n")
-        .expect("the last line of a check");
+        let checked = run(
+            &directory,
+            &keeper,
+            &["import", "check", "first.toml", "first.csv"],
+        )
+        .expect("a command that runs");
+        let checked = text(&checked.stdout);
+        let report = checked
+            .strip_suffix("Nothing was stored.\n")
+            .expect("the last line of a check");
 
-    let apply = ["import", "apply", "first.toml", "first.csv"];
-    let first = succeeds(&directory, &keeper, &apply).expect("a command that runs");
-    let after = first
-        .strip_prefix(report)
-        .expect("the report of the check without its last line");
-    let batch = after
-        .strip_prefix("Stored as batch ")
-        .and_then(|rest| rest.split_once('.'))
-        .expect("the batch")
-        .0;
-    assert_eq!(
-        after,
-        format!("Stored as batch {batch}.\nThis batch speaks for its source now.\n")
-    );
+        let apply = ["import", "apply", "first.toml", "first.csv"];
+        let first = succeeds(&directory, &keeper, &apply).expect("a command that runs");
+        let after = first
+            .strip_prefix(report)
+            .expect("the report of the check without its last line");
+        let batch = after
+            .strip_prefix("Stored as batch ")
+            .and_then(|rest| rest.split_once('.'))
+            .expect("the batch")
+            .0;
+        assert_eq!(
+            after,
+            format!("Stored as batch {batch}.\nThis batch speaks for its source now.\n")
+        );
 
-    let again = succeeds(&directory, &keeper, &apply).expect("a command that runs");
-    assert_eq!(
-        again,
-        format!(
-            "{report}Read in again as batch {batch}: this file was imported before with this \
+        let again = succeeds(&directory, &keeper, &apply).expect("a command that runs");
+        assert_eq!(
+            again,
+            format!(
+                "{report}Read in again as batch {batch}: this file was imported before with this \
              manifest.\nThis batch spoke for its source already. Nothing that is published has \
              changed.\n"
-        )
-    );
+            )
+        );
 
-    let rebuilt =
-        succeeds(&directory, &keeper, &["publication", "rebuild"]).expect("a command that runs");
-    assert_eq!(
-        rebuilt,
-        "The public places were made again from the records. Places: 3. Sources: 1.\n"
-    );
+        let rebuilt = succeeds(&directory, &keeper, &["publication", "rebuild"])
+            .expect("a command that runs");
+        assert_eq!(
+            rebuilt,
+            "The public places were made again from the records. Places: 3. Sources: 1.\n"
+        );
+    })
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn an_import_that_would_take_something_away_is_refused_and_says_what() {
-    let directory = dataset("withdrawal").expect("a dataset");
-    let database = migrated(&directory).await.expect("a database");
-    let keeper = database.url("satorom_keeper");
-    succeeds(
-        &directory,
-        &keeper,
-        &["import", "apply", "first.toml", "first.csv"],
-    )
-    .expect("a command that runs");
+fn an_import_that_would_take_something_away_is_refused_and_says_what() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("withdrawal").expect("a dataset");
+        let database = migrated(&directory).await.expect("a database");
+        let keeper = database.url("satorom_keeper");
+        succeeds(
+            &directory,
+            &keeper,
+            &["import", "apply", "first.toml", "first.csv"],
+        )
+        .expect("a command that runs");
 
-    let apply = ["import", "apply", "later.toml", "later.csv"];
-    let said = refused(&directory, &keeper, &apply).expect("a command that runs");
-    assert_eq!(
-        said,
-        "satorom: nothing was stored, because this import would take away what is published.\n\
+        let apply = ["import", "apply", "later.toml", "later.csv"];
+        let said = refused(&directory, &keeper, &apply).expect("a command that runs");
+        assert_eq!(
+            said,
+            "satorom: nothing was stored, because this import would take away what is published.\n\
          Places that would be withdrawn: 1\n  川ぞい緑道\n\
          Statements that would no longer be made: 1, about places that stay: 1\n  見本駅南口\n\
          If this is what the source says now, run the command again with --allow-withdrawals.\n"
-    );
-    let superuser = database.superuser().await.expect("a superuser");
-    let readings = count(&superuser, "SELECT count(*) FROM core.reading")
-        .await
-        .expect("an answer");
-    assert_eq!(readings, 1);
+        );
+        let superuser = database.superuser().await.expect("a superuser");
+        let readings = count(&superuser, "SELECT count(*) FROM core.reading")
+            .await
+            .expect("an answer");
+        assert_eq!(readings, 1);
 
-    let allowed = [&apply[..], &["--allow-withdrawals"]].concat();
-    let said = succeeds(&directory, &keeper, &allowed).expect("a command that runs");
-    assert!(
-        said.ends_with("This batch speaks for its source now.\n"),
-        "{said}"
-    );
+        let allowed = [&apply[..], &["--allow-withdrawals"]].concat();
+        let said = succeeds(&directory, &keeper, &allowed).expect("a command that runs");
+        assert!(
+            said.ends_with("This batch speaks for its source now.\n"),
+            "{said}"
+        );
+    })
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn import_apply_refuses_the_website_and_the_owner_and_db_migrate_refuses_every_role_but_the_owner()
- {
-    let directory = dataset("roles").expect("a dataset");
-    let database = migrated(&directory).await.expect("a database");
-    let apply = ["import", "apply", "first.toml", "first.csv"];
-    let cases: &[(&[&str], &str, &[&str])] = &[
-        (
-            &apply,
-            "satorom_keeper",
-            &["satorom_web", "satorom_owner", "postgres"],
-        ),
-        (
-            &["publication", "rebuild"],
-            "satorom_keeper",
-            &["satorom_web", "satorom_owner", "postgres"],
-        ),
-        (
-            &["db", "migrate"],
-            "satorom_owner",
-            &["satorom_web", "satorom_keeper", "postgres"],
-        ),
-        (
-            &["db", "status"],
-            "satorom_owner",
-            &["satorom_web", "satorom_keeper", "postgres"],
-        ),
-    ];
-    for &(command, needed, others) in cases {
-        for given in others {
-            let said =
-                refused(&directory, &database.url(given), command).expect("a command that runs");
-            assert_eq!(
-                said,
-                format!(
-                    "satorom: this command needs the database role {needed}, and \
+fn import_apply_refuses_the_website_and_the_owner_and_db_migrate_refuses_every_role_but_the_owner()
+-> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("roles").expect("a dataset");
+        let database = migrated(&directory).await.expect("a database");
+        let apply = ["import", "apply", "first.toml", "first.csv"];
+        let cases: &[(&[&str], &str, &[&str])] = &[
+            (
+                &apply,
+                "satorom_keeper",
+                &["satorom_web", "satorom_owner", "postgres"],
+            ),
+            (
+                &["publication", "rebuild"],
+                "satorom_keeper",
+                &["satorom_web", "satorom_owner", "postgres"],
+            ),
+            (
+                &["db", "migrate"],
+                "satorom_owner",
+                &["satorom_web", "satorom_keeper", "postgres"],
+            ),
+            (
+                &["db", "status"],
+                "satorom_owner",
+                &["satorom_web", "satorom_keeper", "postgres"],
+            ),
+        ];
+        for &(command, needed, others) in cases {
+            for given in others {
+                let said = refused(&directory, &database.url(given), command)
+                    .expect("a command that runs");
+                assert_eq!(
+                    said,
+                    format!(
+                        "satorom: this command needs the database role {needed}, and \
                      SATOROM_DATABASE_URL connects as {given}: set it to the address for \
                      {needed}\n"
-                )
+                    )
+                );
+            }
+        }
+    })
+}
+
+#[test]
+#[ignore = "needs a database: run the gate db"]
+fn serve_refuses_to_start_as_the_keeper_and_as_the_owner() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("serve-roles").expect("a dataset");
+        let database = migrated(&directory).await.expect("a database");
+        for given in ["satorom_keeper", "satorom_owner"] {
+            let said =
+                refused(&directory, &database.url(given), &["serve"]).expect("a command that runs");
+            assert!(
+                said.contains("needs the database role satorom_web")
+                    && said.contains(&format!("connects as {given}")),
+                "{said}"
             );
         }
-    }
+    })
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn serve_refuses_to_start_as_the_keeper_and_as_the_owner() {
-    let directory = dataset("serve-roles").expect("a dataset");
-    let database = migrated(&directory).await.expect("a database");
-    for given in ["satorom_keeper", "satorom_owner"] {
-        let said =
-            refused(&directory, &database.url(given), &["serve"]).expect("a command that runs");
-        assert!(
-            said.contains("needs the database role satorom_web")
-                && said.contains(&format!("connects as {given}")),
-            "{said}"
-        );
-    }
-}
-
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "needs a database: run the gate db"]
-async fn serve_refuses_to_start_when_the_website_is_an_administrator() {
-    let directory = dataset("serve-administrator").expect("a dataset");
-    // A role is changed, so this test runs alone.
-    let database = TestDatabase::create_alone(Template::Ready)
-        .await
-        .expect("a database");
-    migrate(&database, &directory).expect("a migrated database");
-    let superuser = database.superuser().await.expect("a superuser");
-    for (attribute, said_as) in [
-        ("SUPERUSER", "superuser"),
-        ("CREATEROLE", "may create roles"),
-        ("CREATEDB", "may create databases"),
-        ("REPLICATION", "may replicate"),
-        ("BYPASSRLS", "bypasses row security"),
-    ] {
-        superuser
-            .batch_execute(&format!("ALTER ROLE satorom_web {attribute}"))
+fn serve_refuses_to_start_when_the_website_is_an_administrator() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("serve-administrator").expect("a dataset");
+        // A role is changed, so this test runs alone.
+        let database = TestDatabase::create_alone(Template::Ready)
             .await
-            .expect("a changed role");
-        let said = refused(&directory, &database.url("satorom_web"), &["serve"])
-            .expect("a command that runs");
-        superuser
-            .batch_execute(&format!("ALTER ROLE satorom_web NO{attribute}"))
-            .await
-            .expect("a role as it was");
-        assert!(
-            said.contains(&format!(
-                "is an administrator of the database server ({said_as})"
-            )),
-            "{said}"
-        );
-    }
+            .expect("a database");
+        migrate(&database, &directory).expect("a migrated database");
+        for (attribute, said_as) in [
+            ("SUPERUSER", "superuser"),
+            ("CREATEROLE", "may create roles"),
+            ("CREATEDB", "may create databases"),
+            ("REPLICATION", "may replicate"),
+            ("BYPASSRLS", "bypasses row security"),
+        ] {
+            let changed = database
+                .change_for_a_while(
+                    &format!("ALTER ROLE satorom_web {attribute}"),
+                    &format!("ALTER ROLE satorom_web NO{attribute}"),
+                )
+                .await
+                .expect("a changed role");
+            let said = refused(&directory, &database.url("satorom_web"), &["serve"])
+                .expect("a command that runs");
+            drop(changed);
+            assert!(
+                said.contains(&format!(
+                    "is an administrator of the database server ({said_as})"
+                )),
+                "{said}"
+            );
+        }
+    })
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn serve_refuses_to_start_when_the_website_has_a_right_on_the_records() {
-    let directory = dataset("serve-rights").expect("a dataset");
-    let database = TestDatabase::create_alone(Template::Ready)
-        .await
-        .expect("a database");
-    migrate(&database, &directory).expect("a migrated database");
-    let superuser = database.superuser().await.expect("a superuser");
-    for (grant, revoke) in [
-        (
-            "GRANT USAGE ON SCHEMA core TO satorom_web",
-            "REVOKE USAGE ON SCHEMA core FROM satorom_web",
-        ),
-        (
-            "GRANT SELECT ON core.batch TO satorom_web",
-            "REVOKE SELECT ON core.batch FROM satorom_web",
-        ),
-        (
-            "GRANT SELECT (title) ON core.batch TO satorom_web",
-            "REVOKE SELECT (title) ON core.batch FROM satorom_web",
-        ),
-        (
-            "GRANT MAINTAIN ON core.batch TO satorom_web",
-            "REVOKE MAINTAIN ON core.batch FROM satorom_web",
-        ),
-        (
-            "GRANT USAGE ON SEQUENCE core.reading_number_seq TO satorom_web",
-            "REVOKE USAGE ON SEQUENCE core.reading_number_seq FROM satorom_web",
-        ),
-        (
-            "GRANT INSERT ON core.place TO PUBLIC",
-            "REVOKE INSERT ON core.place FROM PUBLIC",
-        ),
-    ] {
-        superuser.batch_execute(grant).await.expect("a right");
-        let said = refused(&directory, &database.url("satorom_web"), &["serve"])
-            .expect("a command that runs");
-        superuser.batch_execute(revoke).await.expect("no right");
-        assert!(
-            said.contains("has a right on the schema core or on something in it"),
-            "{grant}: {said}"
-        );
-    }
+fn serve_refuses_to_start_when_the_website_has_a_right_on_the_records() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("serve-rights").expect("a dataset");
+        let database = TestDatabase::create_alone(Template::Ready)
+            .await
+            .expect("a database");
+        migrate(&database, &directory).expect("a migrated database");
+        let superuser = database.superuser().await.expect("a superuser");
+        for (grant, revoke) in [
+            (
+                "GRANT USAGE ON SCHEMA core TO satorom_web",
+                "REVOKE USAGE ON SCHEMA core FROM satorom_web",
+            ),
+            (
+                "GRANT SELECT ON core.batch TO satorom_web",
+                "REVOKE SELECT ON core.batch FROM satorom_web",
+            ),
+            (
+                "GRANT SELECT (title) ON core.batch TO satorom_web",
+                "REVOKE SELECT (title) ON core.batch FROM satorom_web",
+            ),
+            (
+                "GRANT MAINTAIN ON core.batch TO satorom_web",
+                "REVOKE MAINTAIN ON core.batch FROM satorom_web",
+            ),
+            (
+                "GRANT USAGE ON SEQUENCE core.reading_number_seq TO satorom_web",
+                "REVOKE USAGE ON SEQUENCE core.reading_number_seq FROM satorom_web",
+            ),
+            (
+                "GRANT INSERT ON core.place TO PUBLIC",
+                "REVOKE INSERT ON core.place FROM PUBLIC",
+            ),
+        ] {
+            superuser.batch_execute(grant).await.expect("a right");
+            let said = refused(&directory, &database.url("satorom_web"), &["serve"])
+                .expect("a command that runs");
+            superuser.batch_execute(revoke).await.expect("no right");
+            assert!(
+                said.contains("has a right on the schema core or on something in it"),
+                "{grant}: {said}"
+            );
+        }
+    })
 }
 
 /// Arranges one right or ownership too many, sees `serve` refuse it and name
@@ -462,220 +482,229 @@ async fn refused_until_what_it_says_is_run(
     Ok(())
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn serve_refuses_to_start_when_the_website_could_change_what_it_serves() {
-    let directory = dataset("serve-changes").expect("a dataset");
-    let database = TestDatabase::create_alone(Template::Ready)
-        .await
-        .expect("a database");
-    migrate(&database, &directory).expect("a migrated database");
-    let name = &database.name;
-    let cases: &[(&str, &[&str])] = &[
-        // The three of finding F1, to the role and to everybody.
-        (
-            "GRANT INSERT ON pub.place TO satorom_web",
-            &["REVOKE INSERT ON TABLE pub.place FROM satorom_web;"],
-        ),
-        (
-            "GRANT INSERT ON pub.place TO PUBLIC",
-            &["REVOKE INSERT ON TABLE pub.place FROM PUBLIC;"],
-        ),
-        (
-            "GRANT CREATE ON SCHEMA pub TO satorom_web",
-            &["REVOKE CREATE ON SCHEMA pub FROM satorom_web;"],
-        ),
-        (
-            "GRANT CREATE ON SCHEMA pub TO PUBLIC",
-            &["REVOKE CREATE ON SCHEMA pub FROM PUBLIC;"],
-        ),
-        (
-            &format!("GRANT CREATE ON DATABASE {name} TO satorom_web"),
-            &["REVOKE CREATE ON DATABASE DATABASE_NAME FROM satorom_web;"],
-        ),
-        (
-            &format!("GRANT CREATE ON DATABASE {name} TO PUBLIC"),
-            &["REVOKE CREATE ON DATABASE DATABASE_NAME FROM PUBLIC;"],
-        ),
-        // The other ways to hold a right to change something.
-        (
-            "GRANT UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON pub.area \
-             TO satorom_web",
-            &[
-                "REVOKE DELETE, MAINTAIN, REFERENCES, TRIGGER, TRUNCATE, UPDATE ON TABLE \
-               pub.area FROM satorom_web;",
-            ],
-        ),
-        (
-            "GRANT UPDATE (name), INSERT (code) ON pub.area TO satorom_web",
-            &["REVOKE INSERT (code), UPDATE (name) ON TABLE pub.area FROM satorom_web;"],
-        ),
-        (
-            "GRANT SELECT ON pub.area TO satorom_web WITH GRANT OPTION",
-            &["REVOKE GRANT OPTION FOR SELECT ON TABLE pub.area FROM satorom_web;"],
-        ),
-        (
-            "GRANT DELETE ON meta.migration TO satorom_web",
-            &["REVOKE DELETE ON TABLE meta.migration FROM satorom_web;"],
-        ),
-        (
-            "CREATE SEQUENCE pub.counter; GRANT USAGE ON SEQUENCE pub.counter TO satorom_web",
-            &["REVOKE USAGE ON SEQUENCE pub.counter FROM satorom_web;"],
-        ),
-        // A function may be run by everybody unless somebody says otherwise.
-        (
-            "CREATE FUNCTION pub.nothing(a integer) RETURNS void LANGUAGE sql AS ''",
-            &["REVOKE EXECUTE ON ROUTINE pub.nothing(a integer) FROM PUBLIC;"],
-        ),
-        // What the role owns, in each of the three schemas.
-        (
-            "ALTER TABLE pub.area OWNER TO satorom_web",
-            &[
-                "ALTER TABLE pub.area OWNER TO satorom_owner;",
-                "GRANT SELECT ON TABLE pub.area TO satorom_web;",
-            ],
-        ),
-        (
-            "ALTER SCHEMA meta OWNER TO satorom_web",
-            &[
-                "ALTER SCHEMA meta OWNER TO satorom_owner;",
-                "GRANT USAGE ON SCHEMA meta TO satorom_web;",
-            ],
-        ),
-        (
-            "ALTER TABLE core.rejection OWNER TO satorom_web",
-            &["ALTER TABLE core.rejection OWNER TO satorom_owner;"],
-        ),
-        (
-            "CREATE TYPE pub.pair AS (a integer); ALTER TYPE pub.pair OWNER TO satorom_web",
-            &["ALTER TYPE pub.pair OWNER TO satorom_owner;"],
-        ),
-        (
-            "CREATE SEQUENCE core.spare; ALTER SEQUENCE core.spare OWNER TO satorom_web",
-            &["ALTER SEQUENCE core.spare OWNER TO satorom_owner;"],
-        ),
-        // An owner of the database can give itself the right to create.
-        (
-            &format!("ALTER DATABASE {name} OWNER TO satorom_web"),
-            &["ALTER DATABASE DATABASE_NAME OWNER TO CURRENT_USER;"],
-        ),
-    ];
-    for (arrange, statements) in cases {
-        refused_until_what_it_says_is_run(&directory, &database, arrange, statements)
+fn serve_refuses_to_start_when_the_website_could_change_what_it_serves() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("serve-changes").expect("a dataset");
+        let database = TestDatabase::create_alone(Template::Ready)
             .await
-            .expect("a refusal and a start");
-    }
-}
-
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "needs a database: run the gate db"]
-async fn serve_refuses_to_start_when_the_website_is_a_member_of_the_keeper() {
-    let directory = dataset("serve-member").expect("a dataset");
-    let database = TestDatabase::create_alone(Template::Ready)
-        .await
-        .expect("a database");
-    migrate(&database, &directory).expect("a migrated database");
-    let superuser = database.superuser().await.expect("a superuser");
-    superuser
-        .batch_execute("GRANT satorom_keeper TO satorom_web")
-        .await
-        .expect("a membership");
-    let said =
-        refused(&directory, &database.url("satorom_web"), &["serve"]).expect("a command that runs");
-    superuser
-        .batch_execute("REVOKE satorom_keeper FROM satorom_web")
-        .await
-        .expect("no membership");
-    assert!(said.contains("is a member of satorom_keeper,"), "{said}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "needs a database: run the gate db"]
-async fn serve_refuses_to_start_while_a_migration_waits_or_when_one_is_unknown() {
-    let directory = dataset("serve-schema").expect("a dataset");
-    let database = TestDatabase::create_alone(Template::Ready)
-        .await
-        .expect("a database");
-    let web = database.url("satorom_web");
-    let said = refused(&directory, &web, &["serve"]).expect("a command that runs");
-    assert!(said.contains("Run `satorom db migrate`"), "{said}");
-    let said = refused(
-        &directory,
-        &database.url("satorom_keeper"),
-        &["import", "apply", "first.toml", "first.csv"],
-    )
-    .expect("a command that runs");
-    assert!(said.contains("Run `satorom db migrate`"), "{said}");
-
-    migrate(&database, &directory).expect("a migrated database");
-    let superuser = database.superuser().await.expect("a superuser");
-    superuser
-        .batch_execute("INSERT INTO meta.migration VALUES (2, 'from_later', 'x')")
-        .await
-        .expect("a later migration");
-    let said = refused(&directory, &web, &["serve"]).expect("a command that runs");
-    assert!(
-        said.contains("the database is newer than this program"),
-        "{said}"
-    );
-    let said = refused(
-        &directory,
-        &database.url("satorom_owner"),
-        &["db", "status"],
-    )
-    .expect("a command that runs");
-    assert!(
-        said.contains("the database is newer than this program"),
-        "{said}"
-    );
-
-    superuser
-        .batch_execute(
-            "DELETE FROM meta.migration WHERE version = 2; \
-             REVOKE SELECT ON pub.area FROM satorom_web",
-        )
-        .await
-        .expect("a projection that cannot be read");
-    let said = refused(&directory, &web, &["serve"]).expect("a command that runs");
-    assert!(said.contains("cannot read the published tables"), "{said}");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-#[ignore = "needs a database: run the gate db"]
-async fn serve_refuses_to_start_when_the_database_is_not_in_utf_8() {
-    let directory = dataset("serve-encoding").expect("a dataset");
-    let database = TestDatabase::create(Template::NotUtf8)
-        .await
-        .expect("a database");
-    let said =
-        refused(&directory, &database.url("satorom_web"), &["serve"]).expect("a command that runs");
-    assert!(said.contains("is encoded in LATIN1"), "{said}");
+            .expect("a database");
+        migrate(&database, &directory).expect("a migrated database");
+        let name = &database.name;
+        let cases: &[(&str, &[&str])] = &[
+            // The three of finding F1, to the role and to everybody.
+            (
+                "GRANT INSERT ON pub.place TO satorom_web",
+                &["REVOKE INSERT ON TABLE pub.place FROM satorom_web;"],
+            ),
+            (
+                "GRANT INSERT ON pub.place TO PUBLIC",
+                &["REVOKE INSERT ON TABLE pub.place FROM PUBLIC;"],
+            ),
+            (
+                "GRANT CREATE ON SCHEMA pub TO satorom_web",
+                &["REVOKE CREATE ON SCHEMA pub FROM satorom_web;"],
+            ),
+            (
+                "GRANT CREATE ON SCHEMA pub TO PUBLIC",
+                &["REVOKE CREATE ON SCHEMA pub FROM PUBLIC;"],
+            ),
+            (
+                &format!("GRANT CREATE ON DATABASE {name} TO satorom_web"),
+                &["REVOKE CREATE ON DATABASE DATABASE_NAME FROM satorom_web;"],
+            ),
+            (
+                &format!("GRANT CREATE ON DATABASE {name} TO PUBLIC"),
+                &["REVOKE CREATE ON DATABASE DATABASE_NAME FROM PUBLIC;"],
+            ),
+            // The other ways to hold a right to change something.
+            (
+                "GRANT UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON pub.area \
+             TO satorom_web",
+                &[
+                    "REVOKE DELETE, MAINTAIN, REFERENCES, TRIGGER, TRUNCATE, UPDATE ON TABLE \
+               pub.area FROM satorom_web;",
+                ],
+            ),
+            (
+                "GRANT UPDATE (name), INSERT (code) ON pub.area TO satorom_web",
+                &["REVOKE INSERT (code), UPDATE (name) ON TABLE pub.area FROM satorom_web;"],
+            ),
+            (
+                "GRANT SELECT ON pub.area TO satorom_web WITH GRANT OPTION",
+                &["REVOKE GRANT OPTION FOR SELECT ON TABLE pub.area FROM satorom_web;"],
+            ),
+            (
+                "GRANT DELETE ON meta.migration TO satorom_web",
+                &["REVOKE DELETE ON TABLE meta.migration FROM satorom_web;"],
+            ),
+            (
+                "CREATE SEQUENCE pub.counter; GRANT USAGE ON SEQUENCE pub.counter TO satorom_web",
+                &["REVOKE USAGE ON SEQUENCE pub.counter FROM satorom_web;"],
+            ),
+            // A function may be run by everybody unless somebody says otherwise.
+            (
+                "CREATE FUNCTION pub.nothing(a integer) RETURNS void LANGUAGE sql AS ''",
+                &["REVOKE EXECUTE ON ROUTINE pub.nothing(a integer) FROM PUBLIC;"],
+            ),
+            // What the role owns, in each of the three schemas.
+            (
+                "ALTER TABLE pub.area OWNER TO satorom_web",
+                &[
+                    "ALTER TABLE pub.area OWNER TO satorom_owner;",
+                    "GRANT SELECT ON TABLE pub.area TO satorom_web;",
+                ],
+            ),
+            (
+                "ALTER SCHEMA meta OWNER TO satorom_web",
+                &[
+                    "ALTER SCHEMA meta OWNER TO satorom_owner;",
+                    "GRANT USAGE ON SCHEMA meta TO satorom_web;",
+                ],
+            ),
+            (
+                "ALTER TABLE core.rejection OWNER TO satorom_web",
+                &["ALTER TABLE core.rejection OWNER TO satorom_owner;"],
+            ),
+            (
+                "CREATE TYPE pub.pair AS (a integer); ALTER TYPE pub.pair OWNER TO satorom_web",
+                &["ALTER TYPE pub.pair OWNER TO satorom_owner;"],
+            ),
+            (
+                "CREATE SEQUENCE core.spare; ALTER SEQUENCE core.spare OWNER TO satorom_web",
+                &["ALTER SEQUENCE core.spare OWNER TO satorom_owner;"],
+            ),
+            // An owner of the database can give itself the right to create.
+            (
+                &format!("ALTER DATABASE {name} OWNER TO satorom_web"),
+                &["ALTER DATABASE DATABASE_NAME OWNER TO CURRENT_USER;"],
+            ),
+        ];
+        for (arrange, statements) in cases {
+            refused_until_what_it_says_is_run(&directory, &database, arrange, statements)
+                .await
+                .expect("a refusal and a start");
+        }
+    })
 }
 
 #[test]
-fn a_command_says_what_is_wrong_with_the_setting_without_showing_it() {
-    let directory = dataset("setting").expect("a dataset");
-    let done = satorom(&directory)
-        .args(["serve"])
-        .output()
-        .expect("a program that runs");
-    assert_eq!(done.status.code(), Some(1));
-    assert!(
-        text(&done.stderr).starts_with("satorom: SATOROM_DATABASE_URL is not set"),
-        "{}",
-        text(&done.stderr)
-    );
-    let said = refused(
-        &directory,
-        "postgres://satorom_web:secret@db.example.org/satorom",
-        &["serve"],
-    )
-    .expect("a command that runs");
-    assert!(
-        said.contains("needs TLS, which is not supported yet"),
-        "{said}"
-    );
-    assert!(!said.contains("example"), "{said}");
+#[ignore = "needs a database: run the gate db"]
+fn serve_refuses_to_start_when_the_website_is_a_member_of_the_keeper() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("serve-member").expect("a dataset");
+        let database = TestDatabase::create_alone(Template::Ready)
+            .await
+            .expect("a database");
+        migrate(&database, &directory).expect("a migrated database");
+        let changed = database
+            .change_for_a_while(
+                "GRANT satorom_keeper TO satorom_web",
+                "REVOKE satorom_keeper FROM satorom_web",
+            )
+            .await
+            .expect("a membership");
+        let said = refused(&directory, &database.url("satorom_web"), &["serve"])
+            .expect("a command that runs");
+        drop(changed);
+        assert!(said.contains("is a member of satorom_keeper,"), "{said}");
+    })
+}
+
+#[test]
+#[ignore = "needs a database: run the gate db"]
+fn serve_refuses_to_start_while_a_migration_waits_or_when_one_is_unknown() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("serve-schema").expect("a dataset");
+        let database = TestDatabase::create_alone(Template::Ready)
+            .await
+            .expect("a database");
+        let web = database.url("satorom_web");
+        let said = refused(&directory, &web, &["serve"]).expect("a command that runs");
+        assert!(said.contains("Run `satorom db migrate`"), "{said}");
+        let said = refused(
+            &directory,
+            &database.url("satorom_keeper"),
+            &["import", "apply", "first.toml", "first.csv"],
+        )
+        .expect("a command that runs");
+        assert!(said.contains("Run `satorom db migrate`"), "{said}");
+
+        migrate(&database, &directory).expect("a migrated database");
+        let superuser = database.superuser().await.expect("a superuser");
+        superuser
+            .batch_execute("INSERT INTO meta.migration VALUES (2, 'from_later', 'x')")
+            .await
+            .expect("a later migration");
+        let said = refused(&directory, &web, &["serve"]).expect("a command that runs");
+        assert!(
+            said.contains("the database is newer than this program"),
+            "{said}"
+        );
+        let said = refused(
+            &directory,
+            &database.url("satorom_owner"),
+            &["db", "status"],
+        )
+        .expect("a command that runs");
+        assert!(
+            said.contains("the database is newer than this program"),
+            "{said}"
+        );
+
+        superuser
+            .batch_execute(
+                "DELETE FROM meta.migration WHERE version = 2; \
+             REVOKE SELECT ON pub.area FROM satorom_web",
+            )
+            .await
+            .expect("a projection that cannot be read");
+        let said = refused(&directory, &web, &["serve"]).expect("a command that runs");
+        assert!(said.contains("cannot read the published tables"), "{said}");
+    })
+}
+
+#[test]
+#[ignore = "needs a database: run the gate db"]
+fn serve_refuses_to_start_when_the_database_is_not_in_utf_8() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("serve-encoding").expect("a dataset");
+        let database = TestDatabase::create(Template::NotUtf8)
+            .await
+            .expect("a database");
+        let said = refused(&directory, &database.url("satorom_web"), &["serve"])
+            .expect("a command that runs");
+        assert!(said.contains("is encoded in LATIN1"), "{said}");
+    })
+}
+
+#[test]
+fn a_command_says_what_is_wrong_with_the_setting_without_showing_it() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("setting").expect("a dataset");
+        let done = satorom(&directory)
+            .args(["serve"])
+            .output()
+            .expect("a program that runs");
+        assert_eq!(done.status.code(), Some(1));
+        assert!(
+            text(&done.stderr).starts_with("satorom: SATOROM_DATABASE_URL is not set"),
+            "{}",
+            text(&done.stderr)
+        );
+        let said = refused(
+            &directory,
+            "postgres://satorom_web:secret@db.example.org/satorom",
+            &["serve"],
+        )
+        .expect("a command that runs");
+        assert!(
+            said.contains("needs TLS, which is not supported yet"),
+            "{said}"
+        );
+        assert!(!said.contains("example"), "{said}");
+    })
 }
 
 /// What the relay does with a connection that it accepts.
@@ -763,76 +792,78 @@ fn status_of(site: &Running, path: &str) -> Arranged<(String, String)> {
     Ok((status.to_owned(), body))
 }
 
-#[tokio::test(flavor = "multi_thread")]
+#[test]
 #[ignore = "needs a database: run the gate db"]
-async fn when_the_database_goes_away_pages_say_the_site_cannot_answer_and_both_recover_when_it_is_back()
- {
-    let directory = dataset("serve-away").expect("a dataset");
-    let database = migrated(&directory).await.expect("a database");
-    succeeds(
-        &directory,
-        &database.url("satorom_keeper"),
-        &["import", "apply", "first.toml", "first.csv"],
-    )
-    .expect("a command that runs");
-    let relay = Relay::start(format!("127.0.0.1:{}", database.server.port)).expect("a relay");
-    let through =
-        database
-            .server
-            .url_through(&relay.port.to_string(), "satorom_web", &database.name);
-    let site = Running::start(&directory, "serve", &[(SETTING, &through)]).expect("a website");
+fn when_the_database_goes_away_pages_say_the_site_cannot_answer_and_both_recover_when_it_is_back()
+-> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("serve-away").expect("a dataset");
+        let database = migrated(&directory).await.expect("a database");
+        succeeds(
+            &directory,
+            &database.url("satorom_keeper"),
+            &["import", "apply", "first.toml", "first.csv"],
+        )
+        .expect("a command that runs");
+        let relay = Relay::start(format!("127.0.0.1:{}", database.server.port)).expect("a relay");
+        let through =
+            database
+                .server
+                .url_through(&relay.port.to_string(), "satorom_web", &database.name);
+        let site = Running::start(&directory, "serve", &[(SETTING, &through)]).expect("a website");
 
-    // What was imported is served, and it is not the demonstration.
-    let (status, list) = status_of(&site, "/ja/places").expect("an answer");
-    assert_eq!(status, "200", "{list}");
-    assert!(list.contains("川ぞい緑道"), "{list}");
-    assert!(!list.contains("これはデモです"), "{list}");
-    assert_eq!(status_of(&site, "/readyz").expect("an answer").0, "200");
+        // What was imported is served, and it is not the demonstration.
+        let (status, list) = status_of(&site, "/ja/places").expect("an answer");
+        assert_eq!(status, "200", "{list}");
+        assert!(list.contains("川ぞい緑道"), "{list}");
+        assert!(!list.contains("これはデモです"), "{list}");
+        assert_eq!(status_of(&site, "/readyz").expect("an answer").0, "200");
 
-    relay.set(Line::Away);
-    let (status, page) = status_of(&site, "/ja/places").expect("an answer");
-    assert_eq!(status, "503", "{page}");
-    assert_ne!(status_of(&site, "/readyz").expect("an answer").0, "200");
-    assert_eq!(status_of(&site, "/healthz").expect("an answer").0, "200");
+        relay.set(Line::Away);
+        let (status, page) = status_of(&site, "/ja/places").expect("an answer");
+        assert_eq!(status, "503", "{page}");
+        assert_ne!(status_of(&site, "/readyz").expect("an answer").0, "200");
+        assert_eq!(status_of(&site, "/healthz").expect("an answer").0, "200");
 
-    // A database that does not answer is waited for five seconds, not longer.
-    relay.set(Line::Silent);
-    let asked = Instant::now();
-    let (status, page) = status_of(&site, "/ja/places").expect("an answer");
-    assert_eq!(status, "503", "{page}");
-    assert!(
-        asked.elapsed() >= Duration::from_secs(4),
-        "{:?}",
-        asked.elapsed()
-    );
+        // A database that does not answer is waited for five seconds, not longer.
+        relay.set(Line::Silent);
+        let asked = Instant::now();
+        let (status, page) = status_of(&site, "/ja/places").expect("an answer");
+        assert_eq!(status, "503", "{page}");
+        assert!(
+            asked.elapsed() >= Duration::from_secs(4),
+            "{:?}",
+            asked.elapsed()
+        );
 
-    relay.set(Line::Open);
-    let deadline = Instant::now() + PATIENCE;
-    while status_of(&site, "/readyz").expect("an answer").0 != "200"
-        || status_of(&site, "/ja/places").expect("an answer").0 != "200"
-    {
-        assert!(Instant::now() < deadline, "the site did not recover");
-        thread::sleep(Duration::from_millis(100));
-    }
+        relay.set(Line::Open);
+        let deadline = Instant::now() + PATIENCE;
+        while status_of(&site, "/readyz").expect("an answer").0 != "200"
+            || status_of(&site, "/ja/places").expect("an answer").0 != "200"
+        {
+            assert!(Instant::now() < deadline, "the site did not recover");
+            thread::sleep(Duration::from_millis(100));
+        }
 
-    let (ended, written, log) = site.stop().expect("a program that stops");
-    assert!(ended.success(), "{ended}: {log:#?}");
-    assert_eq!(written, "");
-    let log = log.join("\n");
-    assert!(log.contains("the catalog cannot be read"), "{log}");
-    // The silent database was given up by the limit on connecting, and not
-    // by the longer limit on a request.
-    assert!(log.contains("Timeout("), "{log}");
-    assert!(!log.contains(&relay.port.to_string()), "{log}");
-    let password = through
-        .split_once('@')
-        .and_then(|(before, _)| before.rsplit_once(':'))
-        .expect("a password")
-        .1;
-    assert!(!log.contains(password), "{log}");
-    assert_eq!(
-        directory.entries().expect("a directory").len(),
-        4,
-        "nothing was written beside the program"
-    );
+        let (ended, written, log) = site.stop().expect("a program that stops");
+        assert!(ended.success(), "{ended}: {log:#?}");
+        assert_eq!(written, "");
+        let log = log.join("\n");
+        assert!(log.contains("the catalog cannot be read"), "{log}");
+        // The silent database was given up by the limit on connecting, and not
+        // by the longer limit on a request.
+        assert!(log.contains("Timeout("), "{log}");
+        assert!(!log.contains(&relay.port.to_string()), "{log}");
+        let password = through
+            .split_once('@')
+            .and_then(|(before, _)| before.rsplit_once(':'))
+            .expect("a password")
+            .1;
+        assert!(!log.contains(password), "{log}");
+        assert_eq!(
+            directory.entries().expect("a directory").len(),
+            4,
+            "nothing was written beside the program"
+        );
+    })
 }

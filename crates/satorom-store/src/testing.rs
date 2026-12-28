@@ -19,6 +19,9 @@ use time::{Date, OffsetDateTime};
 use tokio_postgres::Client;
 
 pub(crate) mod server;
+pub(crate) mod stops;
+#[cfg(test)]
+mod tests;
 
 use self::server::{Arranged, Template, TestDatabase};
 use crate::{DatabaseAddress, Keeper, Outcome, Owner, PgCatalog, Withdrawals};

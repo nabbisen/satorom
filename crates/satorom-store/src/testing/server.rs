@@ -3,12 +3,16 @@
 //!
 //! Each test works in a database of its own. Roles belong to the whole
 //! server, so a test that changes one runs alone: every test takes a turn,
-//! shared with the others or alone, as a lock on the server.
+//! shared with the others or alone, as a lock on the server. What it changes
+//! there is taken back when the change goes out of scope, so that a test that
+//! fails leaves the server as it found it.
 //!
 //! The tests of the store and of the program both use this file.
 
 use std::env;
+use std::io::Write as _;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tokio_postgres::{Client, NoTls};
@@ -139,5 +143,65 @@ impl TestDatabase {
     /// to look at what a program did.
     pub(crate) async fn superuser(&self) -> Arranged<Client> {
         self.client(SUPERUSER).await
+    }
+
+    /// Changes something that every test shares, such as a role, until what
+    /// is returned is dropped. The test has to run alone.
+    pub(crate) async fn change_for_a_while(
+        &self,
+        change: &str,
+        undo: &str,
+    ) -> Arranged<Changed<'_>> {
+        self.superuser().await?.batch_execute(change).await?;
+        Ok(Changed {
+            database: self,
+            undo: undo.to_owned(),
+        })
+    }
+}
+
+/// A change that is taken back when this is dropped. It borrows the database,
+/// so that the turn of the test does not end before the change does.
+#[derive(Debug)]
+pub(crate) struct Changed<'database> {
+    database: &'database TestDatabase,
+    undo: String,
+}
+
+impl Drop for Changed<'_> {
+    fn drop(&mut self) {
+        let (server, database, undo) = (
+            self.database.server.clone(),
+            self.database.name.clone(),
+            self.undo.clone(),
+        );
+        // On a thread and a runtime of its own, because nothing can be
+        // awaited here and the test may be on its way out.
+        let taken_back = thread::spawn(move || -> Arranged<()> {
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?;
+            let once = || async {
+                let superuser = server.superuser(&database).await?;
+                superuser.batch_execute(&undo).await?;
+                Arranged::Ok(())
+            };
+            // A login that a long stop broke off is tried again.
+            runtime
+                .block_on(once())
+                .or_else(|_| runtime.block_on(once()))
+                .map_err(|error| format!("{undo}: {error}").into())
+        })
+        .join();
+        let failed = match taken_back {
+            Ok(Ok(())) => return,
+            Ok(Err(error)) => error.to_string(),
+            Err(_) => "the thread that takes the change back failed".to_owned(),
+        };
+        writeln!(
+            std::io::stderr(),
+            "THE SERVER OF THE TESTS IS LEFT CHANGED: {failed}"
+        )
+        .ok();
     }
 }
