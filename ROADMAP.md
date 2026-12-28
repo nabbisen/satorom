@@ -22,14 +22,13 @@ The plan behind it, with the work of each milestone, the dependencies, the
 risks and the decisions, is in the book:
 [Implementation plan](./docs/src/project/implementation-plan.md).
 
-## Where the project stands (2026-12-28)
+## Where the project stands (2026-12-29)
 
 - **Milestone M1 Foundation is in progress.** Seven of its eight units are
-  built. With the seventh, the store, the list of public toilets of a real
-  municipality was imported into a database and served in three languages.
-  That unit has one round left, on its tests: they have to hold when a
-  developer's machine stops them. The eighth, the checks of rendered pages
-  in a browser, is handed over and not started.
+  complete. With the seventh, the store, the list of public toilets of a
+  real municipality was imported into a database and served in three
+  languages. The eighth, the checks of rendered pages in a browser, is
+  handed over and not started.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs

@@ -85,7 +85,7 @@ RFC 001 is accepted, and its handoff has eight units.
 | 04 | Website: pages, three languages, audit | Built by the architect |
 | 05 | Program: `demo`, `import check` | Built by the architect |
 | 06 | Documentation, RFC process, decision records | Built by the architect |
-| 07 | Store: PostgreSQL, the projection, database roles, `serve`, `import apply` | Built by the development team. Second review, 2026-12-28: what the unit builds is approved, and the list of a real municipality was imported and served. One condition is left: its tests have to hold through a pause of the machine |
+| 07 | Store: PostgreSQL, the projection, database roles, `serve`, `import apply` | Complete: built by the development team, approved in its third review on 2026-12-29. The list of a real municipality was imported and served |
 | 08 | Checks of rendered pages in a browser | Handed over |
 
 Sequence: 07, then 08. Unit 08 does not depend on 07.
