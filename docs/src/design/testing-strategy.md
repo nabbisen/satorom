@@ -39,9 +39,9 @@ the tests, is on the page [Development](../guide/development.md).
 | **The stylesheet** | Colors meet their contrast in both themes; the focus is visible; nothing moves; colors are tokens | `satorom-web`: `assets/tests.rs` | Built |
 | **The catalogs** | Three languages have the same messages and variables; every kanji of Easy Japanese has a reading; every message is used, and every message used exists | `satorom-web`: `messages/tests.rs`, `view/tests.rs`, `terms/tests.rs` | Built |
 | **Hostile input** | Markup inside data is shown as text on every page that shows text from data, in every language; the log holds nothing that a visitor sent; no cookie is set; nothing can be changed over the network | `satorom-web` | Built |
-| **Two implementations agree** | The catalog over the database answers every question as the catalog in memory does | `satorom-store` | Designed (unit 07) |
-| **The database** | Migrations apply to an empty database and are checked; importing a file twice changes nothing; a later edition takes away what it no longer lists or states, and only when the operator allows it; the role of the website is refused when it reads a record | `satorom-store` | Designed (unit 07) |
-| **Rights, tested by refusal** | The website's role is refused when it reads a record; the writing role is refused when it changes an observation | `satorom-store` | Designed (unit 07) |
+| **Two implementations agree** | The catalog over the database answers every question as the catalog in memory does | `satorom-store`: `catalog/tests.rs`, in the gate `db` | Built |
+| **The database** | Migrations apply to an empty database and are checked; importing a file twice changes nothing; a later edition takes away what it no longer lists or states, and only when the operator allows it; the role of the website is refused when it reads a record | `satorom-store`; `satorom`: `tests/db.rs`; in the gate `db` | Built |
+| **Rights, tested by refusal** | The website's role is refused when it reads a record; the writing role is refused when it changes anything on record | `satorom-store`: `owner/tests.rs`, in the gate `db` | Built |
 | **Rendered pages** | Keyboard order and visible focus; no sideways scrolling at 320 pixels; text spacing and enlargement; forced colors; a second opinion from an established rule set | A browser driven by tests | Designed (unit 08) |
 | **Real data** | An adapter reads what publishers really publish | By hand, recorded on the page of data sources. The files are not committed | Practiced |
 | **Upgrades** | A site of each released version can be upgraded with its data | | Proposed, from the second release |
@@ -88,7 +88,7 @@ documentation.
 |---|---|---|
 | A developer's machine | The gates, through a guard that keeps the machine usable | Linux |
 | The build server | The same gates, on every push to `main` and on every pull request | Ubuntu, x86-64. Running since the first push, on 2026-12-28 |
-| A database for tests | A throw-away PostgreSQL in a container, for the gate `db` | Designed (unit 07) |
+| A database for tests | A throw-away PostgreSQL in a container, for the gate `db` | PostgreSQL 18 with PostGIS 3.7, on a developer's machine and on the build server |
 | A browser for tests | Chromium with its driver, for the gate `e2e` | Designed (unit 08) |
 
 Only Linux on x86-64 is tested. Nothing in the code is known to depend on
@@ -96,14 +96,16 @@ it, and nothing proves that it does not.
 
 ## The numbers today
 
-As of 2026-12-28: 341 tests, all at levels 1 and 2.
+As of 2026-12-28: 388 tests, all at levels 1 and 2. 355 of them need
+nothing but the repository; 33 need a database, which the gate `db` starts.
 
 | Crate | Tests |
 |---|---|
-| `satorom-domain` | 149 |
+| `satorom-domain` | 150 |
 | `satorom-import` | 50 |
 | `satorom-web` | 135 |
-| `satorom` | 7 |
+| `satorom-store` | 30, of which 21 need a database |
+| `satorom` | 23, of which 12 need a database |
 
 ## Not tested
 

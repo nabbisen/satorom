@@ -633,6 +633,44 @@ async fn an_area_is_described_by_the_newest_file_that_names_it() {
     }
 }
 
+/// Two sources of one date give one area two names. The source whose key
+/// comes first decides, in whatever order the files were read in, and
+/// reading one of them in again changes nothing: between sources, the order
+/// of readings decides nothing.
+#[tokio::test]
+async fn between_sources_of_one_date_the_first_key_names_an_area_whatever_was_read_in_last() {
+    let other = "another-town-toilets";
+    assert!(other < SLUG);
+    let renamed_city = Area {
+        code: mihon_city().code,
+        name: "新見本市".to_owned(),
+    };
+    let mut harbor = toilet(1, "1", "港トイレ", "ミナトトイレ", &[]);
+    harbor.area = Some(renamed_city.clone());
+    let city = batch(SLUG, 'a', three_toilets());
+    let town = batch(other, 'c', vec![harbor]);
+    assert_eq!(city.header.as_of, town.header.as_of);
+
+    let mut expected = None;
+    for readings in [
+        vec![city.clone(), town.clone()],
+        vec![town.clone(), city.clone()],
+        vec![city.clone(), town.clone(), city.clone()],
+        vec![town.clone(), city.clone(), town.clone()],
+    ] {
+        let catalog = MemoryCatalog::new(&vocabulary(), &readings);
+        assert_eq!(
+            catalog.areas().await.unwrap(),
+            vec![AreaCount {
+                area: renamed_city.clone(),
+                places: 4
+            }]
+        );
+        let all = answers(&catalog).await;
+        assert_eq!(expected.get_or_insert_with(|| all.clone()), &all);
+    }
+}
+
 /// Areas are shared by sources. When the source that named an area last no
 /// longer names it, the area is called what another source calls it.
 #[tokio::test]

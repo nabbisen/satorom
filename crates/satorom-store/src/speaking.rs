@@ -22,9 +22,10 @@ pub(crate) struct Speaker {
     pub(crate) as_of: Date,
 }
 
-/// The batches that speak, one for each source that has one, in the order of
-/// their date and, among equal dates, of their last reading: a later one of
-/// this list is the newer one.
+/// The batches that speak, one for each source that has one, in the order
+/// in which a later one decides the name of an area: by their date, and
+/// among equal dates the source whose key comes first is the last. The
+/// order of readings decides nothing between sources.
 ///
 /// With a source, only its batch is looked for.
 pub(crate) async fn speakers(
@@ -44,7 +45,8 @@ pub(crate) async fn speakers(
                  ) AS last_reading_of_each_file \
                  ORDER BY source_id, as_of DESC, number DESC \
              ) AS newest_file_of_each_source \
-             ORDER BY as_of, number",
+             JOIN core.source s ON s.id = source_id \
+             ORDER BY as_of, s.slug COLLATE \"C\" DESC",
             &[&source],
         )
         .await

@@ -232,7 +232,7 @@ async fn insert_sources(
 /// published, with their number, and named as the newest of the speaking
 /// batches that name them does.
 ///
-/// `speakers` come in the order in which a later one is the newer one.
+/// `speakers` come in the order in which a later one decides the name.
 pub(crate) async fn remake_areas(
     client: &impl GenericClient,
     speakers: &[Speaker],

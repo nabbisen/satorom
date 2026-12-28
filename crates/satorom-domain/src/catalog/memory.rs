@@ -62,8 +62,13 @@ impl MemoryCatalog {
     /// statement that it does not make is no longer published, whatever an
     /// older file says. A manifest that was wrong is corrected by reading
     /// the file in again under the right one, also when the right date is
-    /// the earlier one. An area that several sources name is described by
-    /// the newest of their newest files.
+    /// the earlier one.
+    ///
+    /// An area that several sources name is called what the newest of
+    /// their newest files calls it, by the date alone. Between files of one
+    /// date, the source whose key comes first decides: the order of
+    /// readings decides nothing between sources, so that reading a batch in
+    /// again which speaks already changes nothing that is published.
     #[must_use]
     pub fn new(vocabulary: &Vocabulary, batches: &[Batch]) -> Self {
         // What was read in last about a file describes it. The number is
@@ -74,7 +79,9 @@ impl MemoryCatalog {
             described.insert(file, (reading, batch));
         }
 
-        // The newest file of each source, the newest of them last.
+        // The newest file of each source. For the names of areas the one
+        // that decides comes last: the latest date, and among equal dates
+        // the source whose key comes first.
         let mut speaking: BTreeMap<SourceId, (Date, usize, &Batch)> = BTreeMap::new();
         for (reading, batch) in described.into_values() {
             let candidate = (batch.header.as_of, reading, batch);
@@ -85,9 +92,13 @@ impl MemoryCatalog {
                 *newest = candidate;
             }
         }
-        let mut newest: Vec<(Date, usize, &Batch)> = speaking.into_values().collect();
-        newest.sort_by_key(|&(as_of, reading, _)| (as_of, reading));
-        let newest: Vec<&Batch> = newest.into_iter().map(|(_, _, batch)| batch).collect();
+        let mut newest: Vec<&Batch> = speaking.into_values().map(|(_, _, batch)| batch).collect();
+        newest.sort_by(|left, right| {
+            let (left, right) = (&left.header, &right.header);
+            left.as_of
+                .cmp(&right.as_of)
+                .then_with(|| right.source.slug().cmp(left.source.slug()))
+        });
 
         let mut sources: BTreeMap<SourceId, (Source, Date)> = BTreeMap::new();
         let mut areas = BTreeMap::new();

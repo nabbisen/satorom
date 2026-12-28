@@ -202,10 +202,11 @@ impl Keeper {
             places = counted;
             statements_no_longer_made = taken.statements;
             projection::replace_source(&*transaction, &stored, &new).await?;
+            projection::remake_areas(&*transaction, &speakers).await?;
         }
-        // Also when the source speaks as before: which of two sources of one
-        // date names an area follows the readings.
-        projection::remake_areas(&*transaction, &speakers).await?;
+        // When the source speaks as before, nothing that is published
+        // changes: the areas follow the batches that speak, and not the
+        // order of readings.
         transaction.commit().await.map_err(database)?;
 
         Ok(Outcome::Applied(Applied {

@@ -41,13 +41,13 @@ build server. A gate is never switched off to let a change pass.
 |---|---|
 | `fmt` | Formatting that differs |
 | `clippy` | Lints, as errors: no `unsafe`, no `unwrap` outside tests, no undocumented public item, the pedantic set |
+| `db` | A store that answers otherwise than the catalog in memory; a role of the database that may do what it must not; a command that starts when it should refuse |
 | `test` | A rule of the design that no longer holds; a page that fails the audit of accessibility; a message that is missing in a language |
 | `deny` | A dependency with a known vulnerability, an unlisted license or an unknown origin |
 | `docs` | Documentation that does not build |
 | `rules` | A private path or a home directory in a file; a module or a test in the wrong place; an RFC whose status and folder disagree |
 
-Planned gates: `db`, the tests that need a database (unit 07), and `e2e`, the
-checks of rendered pages (unit 08).
+Planned gate: `e2e`, the checks of rendered pages (unit 08).
 
 ### After code: review (in force)
 
@@ -190,7 +190,7 @@ problems, not for judging people.
 
 | Measure | Now (2026-12-28) |
 |---|---|
-| Tests, and at which level | 341 at levels 1 and 2; none at level 3 |
+| Tests, and at which level | 388 at levels 1 and 2, of which 33 need a database; none at level 3 |
 | Gates on the build server | All six pass, since the first push |
 | Open defects by severity | None recorded |
 | Known vulnerabilities in dependencies | None (`cargo deny`) |
