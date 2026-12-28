@@ -190,7 +190,7 @@ problems, not for judging people.
 
 | Measure | Now (2026-12-28) |
 |---|---|
-| Tests, and at which level | 390 at levels 1 and 2, of which 34 need a database; none at level 3 |
+| Tests, and at which level | 395 at levels 1 and 2, of which 35 need a database; none at level 3 |
 | Gates on the build server | All six pass, since the first push |
 | Open defects by severity | None recorded |
 | Known vulnerabilities in dependencies | None (`cargo deny`) |

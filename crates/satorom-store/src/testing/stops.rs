@@ -123,6 +123,8 @@ pub(crate) fn again(
             panic::resume_unwind(failure);
         }
         number += 1;
+        // The gate counts the lines with these words, and on the build
+        // server it fails for one: `tools/gate.py`, `SECOND_RUN`.
         say(&format!(
             "RUN AGAIN, as run {number}: the run before failed, and the process was stopped \
              for {:.0} s during it. It failed with: {}",

@@ -66,11 +66,13 @@ was stopped, because a short sleep took far longer than asked, and a test
 that failed during such a stop is run again from its beginning. It says so,
 also when it then passes: look for `RUN AGAIN`. A test that fails in a run
 without a stop fails, and so does one that has failed thirty times, stops
-or not. The build server never stops a test, so nothing is run twice there, and
-its result is the one that counts.
+or not.
 
 On a machine that does stop the tests, a fault that shows only now and then
-can be hidden by a second run. Read what a `RUN AGAIN` says it failed with.
+can be hidden by a second run. So the gate counts the second runs and
+names their number in its last lines, beside `pass`: read above what each
+`RUN AGAIN` says it failed with. The build server never stops a test, and a
+second run there fails the gate. Its result is the one that counts.
 
 When you write such a test, put its body inside `again_if_stopped`, so that
 it can run a second time: make what it needs inside. What it changes on the

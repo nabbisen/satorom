@@ -94,17 +94,28 @@ documentation.
 Only Linux on x86-64 is tested. Nothing in the code is known to depend on
 it, and nothing proves that it does not.
 
+**A test never passes by being run again, with one exception that is
+counted.** On a developer's machine the guard stops the tests while the
+machine is hot, for minutes, and the clocks of the program and of the
+database go on. A test that needs a database or starts the program sees
+that it was stopped, and when it failed during a stop it runs again from
+its beginning and says so. Nothing else is ever run twice. The gate names
+the number of such second runs in its last lines, and on the build server,
+where nothing stops a test, one second run fails the gate: the result that
+counts cannot come from a second run. See
+[The gate `db`](../guide/development.md#the-gate-db).
+
 ## The numbers today
 
-As of 2026-12-28: 390 tests, all at levels 1 and 2. 356 of them need
-nothing but the repository; 34 need a database, which the gate `db` starts.
+As of 2026-12-29: 395 tests, all at levels 1 and 2. 360 of them need
+nothing but the repository; 35 need a database, which the gate `db` starts.
 
 | Crate | Tests |
 |---|---|
 | `satorom-domain` | 150 |
 | `satorom-import` | 50 |
 | `satorom-web` | 135 |
-| `satorom-store` | 30, of which 21 need a database |
+| `satorom-store` | 35, of which 22 need a database |
 | `satorom` | 25, of which 13 need a database |
 
 ## Not tested

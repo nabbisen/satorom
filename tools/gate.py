@@ -17,7 +17,10 @@
 
 The same script runs on a developer's machine and on the build server. On a
 developer's machine the heavy gates run through `tools/heavy.py`, which
-keeps the machine usable and watches its temperature. A build server sets
+keeps the machine usable and watches its temperature. It stops the tests
+while the machine is hot, and a test that failed while it was stopped runs
+a second time: the last lines name the number of second runs, and on a
+build server one of them fails the gate. A build server sets
 `CI`, and the commands run directly. A command of a container tool never runs
 through `tools/heavy.py`: the guard pauses what it runs, and a paused
 container tool keeps a lock that everybody else on the machine waits for.
@@ -95,15 +98,59 @@ RFC_FOLDERS = {
 }
 
 
-def run(command: list[str], *, heavy: bool, beside: bool, env: dict[str, str] | None = None) -> bool:
-    """Runs one command in the repository and says whether it succeeded."""
+# What a test writes when it is run a second time, because it failed while
+# the guard had stopped it: `crates/satorom-store/src/testing/stops.rs`.
+SECOND_RUN = ": RUN AGAIN, as run "
+# How many such lines the gate that runs now has shown.
+second_runs = 0
+
+
+def run(
+    command: list[str],
+    *,
+    heavy: bool,
+    beside: bool,
+    env: dict[str, str] | None = None,
+    tests: bool = False,
+) -> bool:
+    """Runs one command in the repository and says whether it succeeded.
+
+    A command that runs tests is read while it writes, so that every second
+    run of a test is counted. On the build server nothing stops a test: a
+    second run there fails the command, because it could hide a fault.
+    """
+    global second_runs
     if heavy and not ON_BUILD_SERVER:
         guard = [sys.executable, str(ROOT / "tools" / "heavy.py")]
         if beside:
             guard += ["--beside", "--give-up-after", "600"]
         command = [*guard, "--", *command]
     print(f"  $ {' '.join(command)}", flush=True)
-    return subprocess.run(command, cwd=ROOT, env={**os.environ, **(env or {})}, check=False).returncode == 0
+    environment = {**os.environ, **(env or {})}
+    if not tests:
+        return subprocess.run(command, cwd=ROOT, env=environment, check=False).returncode == 0
+
+    seen = 0
+    with subprocess.Popen(
+        command,
+        cwd=ROOT,
+        env=environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    ) as running:
+        assert running.stdout is not None
+        for line in running.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            seen += SECOND_RUN in line
+    second_runs += seen
+    if seen and ON_BUILD_SERVER:
+        print(f"  {seen} second run(s) of a test on the build server, where nothing stops a test")
+        return False
+    return running.returncode == 0
 
 
 def gate_fmt(beside: bool) -> bool:
@@ -116,7 +163,7 @@ def gate_clippy(beside: bool) -> bool:
 
 
 def gate_test(beside: bool) -> bool:
-    return run(["cargo", "test", "--workspace", "--locked"], heavy=True, beside=beside)
+    return run(["cargo", "test", "--workspace", "--locked"], heavy=True, beside=beside, tests=True)
 
 
 def container_tool() -> str | None:
@@ -204,6 +251,7 @@ def gate_db(beside: bool) -> bool:
             heavy=True,
             beside=beside,
             env={"SATOROM_TEST_PORT": port, "SATOROM_TEST_PASSWORD": password},
+            tests=True,
         )
     finally:
         run([tool, "rm", "--force", "--volumes", container], heavy=False, beside=beside)
@@ -377,16 +425,24 @@ def main() -> int:
     if unknown:
         parser.error(f"no such gate: {', '.join(unknown)} (there are: {', '.join(GATES)})")
 
-    results: dict[str, tuple[bool, float]] = {}
+    global second_runs
+    results: dict[str, tuple[bool, float, int]] = {}
     for name in arguments.gates or list(GATES):
         print(f"gate: {name}", flush=True)
         started = time.monotonic()
-        results[name] = (GATES[name](arguments.beside), time.monotonic() - started)
+        second_runs = 0
+        passed = GATES[name](arguments.beside)
+        results[name] = (passed, time.monotonic() - started, second_runs)
 
     print()
-    for name, (passed, seconds) in results.items():
-        print(f"  {'pass' if passed else 'FAIL'}  {name:7} {seconds:6.1f} s")
-    return 0 if all(passed for passed, _ in results.values()) else 1
+    for name, (passed, seconds, again) in results.items():
+        note = ""
+        if again:
+            # Said where everybody looks: a second run can hide a fault that
+            # shows only now and then.
+            note = f"   {again} second run(s) of a test after a stop: read above what failed"
+        print(f"  {'pass' if passed else 'FAIL'}  {name:7} {seconds:6.1f} s{note}")
+    return 0 if all(passed for passed, _, _ in results.values()) else 1
 
 
 if __name__ == "__main__":
