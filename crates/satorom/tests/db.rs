@@ -546,6 +546,19 @@ async fn serve_refuses_to_start_when_the_website_could_change_what_it_serves() {
             "ALTER TABLE core.rejection OWNER TO satorom_web",
             &["ALTER TABLE core.rejection OWNER TO satorom_owner;"],
         ),
+        (
+            "CREATE TYPE pub.pair AS (a integer); ALTER TYPE pub.pair OWNER TO satorom_web",
+            &["ALTER TYPE pub.pair OWNER TO satorom_owner;"],
+        ),
+        (
+            "CREATE SEQUENCE core.spare; ALTER SEQUENCE core.spare OWNER TO satorom_web",
+            &["ALTER SEQUENCE core.spare OWNER TO satorom_owner;"],
+        ),
+        // An owner of the database can give itself the right to create.
+        (
+            &format!("ALTER DATABASE {name} OWNER TO satorom_web"),
+            &["ALTER DATABASE DATABASE_NAME OWNER TO CURRENT_USER;"],
+        ),
     ];
     for (arrange, statements) in cases {
         refused_until_what_it_says_is_run(&directory, &database, arrange, statements)
