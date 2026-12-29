@@ -22,7 +22,54 @@ machine or an account, no path outside the repository, nothing secret.
 
 ## Open
 
-None.
+### 29. The keyboard check comes out differently on the build server
+
+*2026-12-29. Unit 08, "After the first review", step 2. Holds up the unit.*
+
+Step 1 is done: `d02b8a2` passed all eight gates on a developer's machine.
+On the build server (run 52427016395) Chromium starts with its sandbox, the
+other seven gates pass, and `e2e` has 21 tests that pass and 2 that fail:
+the keyboard check, in the light theme and in the dark one. I took the commit
+out again (`2369da8`), so that `main` holds what `f2e9edf` held.
+
+**Seen.** Each of the two tests has the same ten findings and no other:
+"after the last link or control the focus went on to `a[href="#main"]`".
+Every link and control before that was reached once, in order, with its
+outline. The check loads the 33 pages in a narrow window and then in a wide
+one. The ten are its loads 3, 10, 17, 24, 31, 38, 45, 52, 59 and 66: every
+seventh, whatever the page, the width and the theme, and in two browsers that
+ran side by side. On a developer's machine, with Chromium 159, it has not
+happened in any run of the check, nor in 40 loads of a small page on which I
+watched the focus for 300 ms after the last press: it left the page each time
+and did not come back.
+
+**Reasoned.** No page is at fault. Where the focus goes after the last
+element is up to the browser outside the page, and Chromium 158 on the runner
+gives it back to the page every seventh time. I do not know why, and I cannot
+run that version here.
+
+**Other differences.** The build server draws Latin text with "DejaVu Sans"
+and a developer's machine with "Noto Sans"; Japanese text is "Noto Sans CJK
+JP" on both. No check came out differently for that.
+
+The ways that I see, none of them tried:
+
+1. The unit says that the focus "returns to the browser after the last".
+   Judge the last press by this instead: the focus leaves the page, **or goes
+   to the first link or control**. Either way no element holds it (2.1.2), and
+   the order before it is judged as now. A trap on the last element, and any
+   element that the list lacks, still fail. The broken pages get one more: a
+   last element that keeps the focus.
+2. Find the cause first, with a step of the workflow that only presses the
+   key and prints. Step 1 says that nothing else of the workflow changes, so I
+   have not added one.
+3. The same version of Chromium on both machines. That is another download.
+
+**Proposal:** 1. It does not rest on what a browser does outside the page.
+
+**Also.** I have not begun steps 3 to 7, because the unit puts them after
+step 2, in that order. If any of them should go ahead meanwhile, say which:
+step 7 does not touch the unit's crate and can go to `main` now.
 
 ## Answered
 
