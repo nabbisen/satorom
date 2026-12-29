@@ -212,12 +212,18 @@ and decision records 0001 to 0004 and 0007 to 0012.
   AppArmor profile allows it, and its image brings Chromium without a
   profile, so that the browser ends as soon as it starts. The workflow
   loads a profile that allows that one program that one thing, and then
-  starts the browser once to show it. Not chosen: `--no-sandbox`; lifting
+  starts the browser once to show it. The gate `e2e` starts the browser
+  once too, on every machine, before any test, and says in plain words
+  what is wrong when it does not start. A test looks from outside the
+  browser that the processes which draw pages run under a filter of system
+  calls and in a namespace of their own. The gate `rules` refuses, in any
+  code or configuration of the repository, a switch that takes the sandbox
+  away or weakens it. Not chosen: `--no-sandbox`; lifting
   the restriction for every program of the job; another browser on the
   build server than on a developer's machine. Shown on the build server on
   2026-12-29: with the profile, Chromium starts.
 - **What tests of several crates share is a crate of its own**,
-  `satorom-testing`, with nothing but support for tests: today the part
+  `satorom-test-support`, with nothing but support for tests: today the part
   that sees that a test run was stopped (unit 07, third round). The crates
   whose tests need it have it as a development dependency, and it is no
   part of the program. A file of one crate is not compiled into the tests
