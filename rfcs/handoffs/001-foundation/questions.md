@@ -33,6 +33,39 @@ the code"), so it includes the file of a crate that it does not depend on.
 **Proposal:** a crate for tests only, which the three have as a
 development dependency. Until you say otherwise I take the file by its path.
 
+### 28. Chromium does not start on the build server
+
+*2026-12-29. Unit 08. Holds up the whole unit.* The unit is built and passes
+all eight gates on a developer's machine, with no finding of any check on a
+page of the site: commit `1eddaf8`. On the build server every one of its 23
+tests in a browser failed, because the browser ended as soon as the driver
+started it. I took the commit out again (`a6a5545`), so that `main` is
+green.
+
+**Tried**, with one step on the build server that only printed:
+`kernel.apparmor_restrict_unprivileged_userns` is `1`, and
+`chromium --headless=new` aborts in `ZygoteHostImpl::Init`. The browser and
+the driver are both there, version 158 (point 3 of "Known risks").
+**Read:** the script that builds the image unzips Chromium into
+`/usr/local/share/chromium` and sets up no sandbox for it. **Reasoned:**
+Ubuntu 24.04 allows a program without a profile no user namespace of its own,
+and Chromium's sandbox needs one.
+
+The ways that I see, none of them tried:
+
+1. A step in `ci.yml` that loads an AppArmor profile which allows user
+   namespaces to that one program. The sandbox stays on. Chromium's own
+   documentation gives this way.
+2. `--no-sandbox` for the browser of the test, on the build server alone.
+   The browser then runs our pages and axe-core without its sandbox.
+3. `sysctl` that lifts the restriction for every program of the job.
+4. The Google Chrome of the image in place of Chromium, which the unit names.
+
+**Proposal:** 1. I did not take it myself: it loosens a protection of the
+machine that runs the build, and the handoff keeps the settings of the build
+server's host from whoever builds a unit. If a step of a job is not such a
+setting, say so and I take it.
+
 ## Answered
 
 ### Fourth round, 2026-12-28
