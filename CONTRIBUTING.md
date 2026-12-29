@@ -37,9 +37,8 @@ new decision is a new record.
 python3 tools/gate.py
 ```
 
-runs the gates: formatting, lints as errors, tests, also against a database
-and in a browser, dependencies, documentation, and the rules of the
-repository. The build server runs the
+runs the gates: formatting, lints as errors, tests, dependencies,
+documentation, and the rules of the repository. The build server runs the
 same script. [Development](./docs/src/guide/development.md) explains each
 gate, the conventions of the code and how tests are written.
 

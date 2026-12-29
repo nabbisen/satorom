@@ -7,7 +7,7 @@ letter before the number.
 
 ## Unreleased
 
-The foundation, units 01 to 08 of [RFC 001](./rfcs/accepted/001-foundation.md).
+The foundation, units 01 to 07 of [RFC 001](./rfcs/accepted/001-foundation.md).
 Nothing has been released yet.
 
 ### Added
@@ -103,22 +103,11 @@ Nothing has been released yet.
   a container.
 - A place keeps the identifier that its publisher gave the record.
 
-**Checks of rendered pages** (unit 08)
-
-- The gate `e2e`: every kind of page, in every language, in the light and
-  the dark theme, in a real browser. It checks that a narrow page does not
-  scroll sideways, that the keyboard reaches every link and control in order
-  and shows where it is, that targets are 24 by 24 pixels, and asks a second,
-  independent set of rules (axe-core). Every check has a page that it has to
-  report.
-- A crate `satorom-e2e`, which holds these tests only and is no part of the
-  program.
-
 ### Known limits
 
 - A database on another machine is refused: there is no TLS to it yet.
 - Nothing backs the database up or watches the site.
-- Rendered pages are tested in one browser only, Chromium. No person who uses
-  assistive technology has tested the site, and nothing was tried with a
-  screen reader. No conformance to an accessibility standard is claimed.
+- No rendered page has been tested in a browser by the gates, and no person
+  who uses assistive technology has tested the site. No conformance to an
+  accessibility standard is claimed.
 - One dataset layout is read, without opening hours.
