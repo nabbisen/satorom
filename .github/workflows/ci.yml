@@ -46,5 +46,35 @@ jobs:
         with:
           tool: cargo-deny@0.20.2,mdbook@0.5.4
 
+      # Ubuntu lets a program create a user namespace only when an AppArmor
+      # profile allows it, and the sandbox of Chromium needs one. The image
+      # brings Chromium as an unpacked archive without a profile, so it would
+      # end as soon as it starts. This profile allows that one program that
+      # one thing. The restriction stays for every other program, and the
+      # sandbox of the browser stays on. The machine of a job is thrown away
+      # when the job ends. The last line shows that the browser starts.
+      #
+      # A trial: for now the step may fail without failing the job.
+      - name: Let Chromium use its sandbox
+        continue-on-error: true
+        run: |
+          expected=/usr/local/share/chromium/chrome-linux/chrome
+          browser="$(readlink --canonicalize-existing "$(command -v chromium)")"
+          if [ "$browser" != "$expected" ]; then
+            echo "Chromium is at $browser and not at $expected: the image has changed, and so must this step"
+            exit 1
+          fi
+          sudo tee /etc/apparmor.d/satorom-chromium > /dev/null <<'EOF'
+          abi <abi/4.0>,
+          include <tunables/global>
+
+          profile satorom-chromium /usr/local/share/chromium/chrome-linux/chrome flags=(unconfined) {
+            userns,
+          }
+          EOF
+          sudo apparmor_parser --replace /etc/apparmor.d/satorom-chromium
+          timeout 60 chromium --headless=new --disable-gpu --dump-dom about:blank
+          echo "Chromium started with its sandbox"
+
       - name: Run the gates
         run: python3 tools/gate.py
