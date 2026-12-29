@@ -6,10 +6,10 @@
 
 use std::env;
 use std::fs;
-use std::io::{BufRead, BufReader};
+use std::io::{self, BufRead, BufReader};
 use std::net::Ipv4Addr;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc;
 use std::thread;
@@ -36,6 +36,15 @@ pub(crate) const ENTER: &str = "\u{e007}";
 /// for. Both are far more than either needs on a working machine.
 const CALL_LIMIT: Duration = Duration::from_secs(120);
 const WAIT_LIMIT: Duration = Duration::from_secs(30);
+
+/// With `--port=0` the driver takes a port that is free for IPv6, and then
+/// needs the same one for IPv4, which another program may hold. It says these
+/// words and ends, and is started again, this many times in all.
+const PORT_TAKEN: &str = "IPv4 port not available";
+const DRIVER_STARTS: u32 = 5;
+
+#[cfg(test)]
+mod tests;
 
 /// The theme that the browser asks the pages for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,29 +90,31 @@ impl Browser {
         // Nothing of the user's own: no settings, no flags, no profile. The
         // processes stay in the group of the tests, so that the guard of heavy
         // runs stops them with the tests.
-        let mut driver = Command::new(driver_at)
-            .arg("--port=0")
-            .env_clear()
-            .env("PATH", env::var_os("PATH").unwrap_or_default())
-            .env("HOME", &home)
-            .env("XDG_CONFIG_HOME", home.join("config"))
-            .env("XDG_CACHE_HOME", home.join("cache"))
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|error| format!("chromedriver cannot be started: {error}"))?;
-        let output = driver.stdout.take();
+        let (driver, port) = listening(|| {
+            Command::new(&driver_at)
+                .arg("--port=0")
+                .env_clear()
+                .env("PATH", env::var_os("PATH").unwrap_or_default())
+                .env("HOME", &home)
+                .env("XDG_CONFIG_HOME", home.join("config"))
+                .env("XDG_CACHE_HOME", home.join("cache"))
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn()
+        })
+        .inspect_err(|_| {
+            fs::remove_dir_all(&home).ok();
+        })?;
         // Made now, so that the driver is ended whatever happens next.
         let mut browser = Self {
             driver,
-            port: 0,
+            port,
             session: String::new(),
             home,
             folder: None,
             version: String::new(),
         };
-        browser.port = announced_port(output.ok_or("chromedriver has no output")?)?;
 
         let mut arguments = vec![
             "--headless=new".to_owned(),
@@ -272,8 +283,30 @@ fn text(value: &Value) -> Done<String> {
         .ok_or_else(|| format!("not a text: {value}").into())
 }
 
-/// Reads what the driver writes until it names its port.
-fn announced_port(output: std::process::ChildStdout) -> Done<u16> {
+/// Starts a driver that listens, and says on which port. One whose port was
+/// taken is started again; one that fails in any other way is not.
+fn listening(start: impl Fn() -> io::Result<Child>) -> Done<(Child, u16)> {
+    let mut number = 1;
+    loop {
+        let mut driver =
+            start().map_err(|error| format!("chromedriver cannot be started: {error}"))?;
+        let said = match driver.stdout.take().map(announced_port) {
+            Some(Ok(port)) => return Ok((driver, port)),
+            Some(Err(said)) => said,
+            None => Vec::new(),
+        };
+        driver.kill().ok();
+        driver.wait().ok();
+        if number == DRIVER_STARTS || !said.iter().any(|line| line.contains(PORT_TAKEN)) {
+            return Err(format!("chromedriver did not say its port: {said:#?}").into());
+        }
+        number += 1;
+    }
+}
+
+/// Reads what the driver writes until it names its port. Fails with what it
+/// wrote when it names none.
+fn announced_port(output: ChildStdout) -> Result<u16, Vec<String>> {
     let (sender, lines) = mpsc::channel();
     thread::spawn(move || {
         // Read to the end, so that the driver is never held up by a full pipe.
@@ -287,10 +320,13 @@ fn announced_port(output: std::process::ChildStdout) -> Done<u16> {
     loop {
         let left = deadline.saturating_duration_since(Instant::now());
         let Ok(line) = lines.recv_timeout(left) else {
-            return Err(format!("chromedriver did not say its port: {said:#?}").into());
+            return Err(said);
         };
-        if let Some((_, after)) = line.split_once("started successfully on port ") {
-            return Ok(after.trim_end_matches('.').parse()?);
+        let port = line
+            .split_once("started successfully on port ")
+            .and_then(|(_, after)| after.trim_end_matches('.').parse().ok());
+        if let Some(port) = port {
+            return Ok(port);
         }
         said.push(line);
     }
