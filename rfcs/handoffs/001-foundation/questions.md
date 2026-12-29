@@ -71,6 +71,14 @@ The ways that I see, none of them tried:
 step 2, in that order. If any of them should go ahead meanwhile, say which:
 step 7 does not touch the unit's crate and can go to `main` now.
 
+*Added later the same day.* So that no work is done twice: steps 3 to 7 are
+now written and committed on the developer's machine, on top of the unit, and
+**not pushed**. `main` is as above. The last of these commits passed all eight
+gates there; none has run on the build server. They go to `main` in their
+order after step 2. One commit more than the steps name is among them:
+`chromedriver` can end because the port that it chose is taken, and is then
+started again.
+
 ## Answered
 
 ### Fifth round, 2026-12-29
