@@ -90,7 +90,7 @@ build server. A gate is never switched off to let a change pass.
 8. an upgrade from the previous release has been tried with data;
 9. the owner approves.
 
-### How a release is made (proposed; first use with 0.1.0)
+### How a release is made (authorized by the owner on 2026-12-30; first use with 0.1.0)
 
 1. **One commit of the release**, on `main`. In it the change log's
    "Unreleased" becomes the version with its date, and a new, empty
@@ -98,7 +98,7 @@ build server. A gate is never switched off to let a change pass.
    what is released; an RFC that the release completes moves to `done/`
    with the version in its status; and each migration that the release
    contains is entered in the list that keeps a released migration
-   unchanged.
+   unchanged (RFC 001, unit 09).
 2. The gates pass for that commit on the build server.
 3. **A signed tag** with the version, without a letter before the number,
    is put on that commit.
@@ -113,7 +113,7 @@ build server. A gate is never switched off to let a change pass.
    and the history of `main` is never rewritten. A fault is corrected by a
    further commit and a further release.
 
-### What a release promises (proposed)
+### What a release promises (authorized by the owner on 2026-12-30)
 
 Until version 1.0:
 

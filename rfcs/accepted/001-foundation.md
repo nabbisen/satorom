@@ -48,9 +48,12 @@ and the process are proven before personal data makes mistakes expensive.
 
 ## 4. Scope
 
-Eight units. The first six are built; their content is described by the
-book and the code. Units 07 and 08 are handed over, and this RFC holds
-their design.
+Nine units. The first six were built by the architect; their content is
+described by the book and the code. Units 07 and 08 were built by the
+development team, and this RFC holds their design. Unit 09 was added on
+2026-12-30, by a decision of the owner, when the milestone was checked
+before its release: it holds what has to be so before a first version
+exists for good.
 
 | Unit | Delivers | Requirements |
 |---|---|---|
@@ -62,6 +65,7 @@ their design.
 | 06 | The book, the RFC process, the decision records | QR-M2, QR-M3, QR-M6 |
 | 07 | `satorom-store`: PostgreSQL, the projection, database roles; `serve`, `import apply`, `db`, `publication` | FR-113, FR-114 (the store and the refusal), QR-S5; completes FR-106 and QR-M5 |
 | 08 | Checks of rendered pages in a browser | QR-A3 |
+| 09 | Before the first release: a second reader for units 01 to 06; a line at start when other machines can reach the program; released migrations kept as they were released | None new. The review that the quality plan asks of every unit; prepares FR-705 |
 
 ## 5. Behavior that people see
 
@@ -230,6 +234,50 @@ and decision records 0001 to 0004 and 0007 to 0012.
   of another by its path once a crate that may not depend on the first
   needs it: that is so for `satorom-e2e`.
 
+### Unit 09: before the first release
+
+A tag cannot be taken back, and a release is never replaced. Three things
+are therefore settled before the first one. None changes what the program
+does for a visitor.
+
+- **Units 01 to 06 get a second reader.** The architect built them, and
+  nobody else had read them when units 07 and 08 were approved. The
+  development team reads them against this RFC, the requirements and the
+  rules for code, and reports what it finds. The roles are turned round
+  for this once: the team finds, and the architect, who wrote the code,
+  answers each finding before anything is changed. A finding that is
+  accepted is corrected by the team and reviewed by the architect, so that
+  every correction has two readers as well.
+  - The review has a method, so that it is more than an opinion: for each
+    requirement of units 02 to 05, the rule is broken in a copy and the
+    test that the page of requirements names has to fail; the commands are
+    run as the page on running describes them, by somebody who did not
+    write it; each gate is shown to fail when it should; and the code is
+    read with a fixed list of questions.
+  - It is a review of what is built against what was designed. It does not
+    design again: another way of doing the same thing is a recommendation
+    at most, and nothing is rewritten for taste.
+  - A fault that somebody could use against a site is written only where
+    the public cannot read it until it is corrected.
+- **The program says when other machines can reach it.** It speaks plain
+  HTTP and does not limit requests; a proxy on the same machine is what
+  the threat model relies on. When the address that it listens on is not
+  an address of the machine itself, the program says so in the log, once,
+  at start, at the level of a warning, with what it means and what belongs
+  in front. It goes on to serve: a proxy on another machine and a
+  container are honest uses, and whether the program should refuse without
+  an explicit setting is decided with the proxy, in the design of M3.
+  - What is said at start is the result of a function of the address, so
+    that it is tested without opening anything to a network. No test
+    listens on an address that other machines can reach.
+- **A migration that was released stays as it was released.** The store
+  already stops when a migration that a database has applied was changed
+  afterwards. That protects the database and leaves its operator unable
+  to upgrade. From the first release on, the workspace holds a list of the
+  released migrations with their checksums, and a test fails when the
+  program's migration of that number is missing, renamed or changed. The
+  list is empty until the commit of the first release enters `0001`.
+
 ## 7. Data, state and lifecycle
 
 The lifecycles are those of
@@ -297,8 +345,15 @@ makes all of it again from the records.
 
 ## 8. Compatibility and migration
 
-- Nothing has been released, so nothing has to stay compatible with an
-  earlier version.
+- Nothing has been released yet. From the first release on, and until
+  version 1.0, a release promises one thing: a database of a released
+  version is brought to every later version by `satorom db migrate`. A
+  migration that was released is never changed, and a test keeps it so
+  (unit 09). Commands, settings, the addresses of pages and the formats
+  that an operator writes may change from one version to the next, and the
+  change log says each such change. The
+  [quality plan](../../docs/src/project/quality-plan.md) states this for
+  every release.
 - The manifest and the vocabulary declare `format = 1`. A program refuses a
   format that it does not know, with a reason.
 - A change of the database is a migration: a numbered SQL file that is
@@ -394,7 +449,9 @@ By the [testing strategy](../../docs/src/design/testing-strategy.md).
 
 M1 is accepted when:
 
-1. units 01 to 08 are approved by review and on `main`;
+1. units 07 to 09 are approved by review and on `main`, and units 01 to 06
+   have been reviewed by somebody who did not build them (unit 09), with
+   every finding answered;
 2. every gate, including `db` and `e2e`, passes on the build server for the
    commit of the release;
 3. the open data of at least one real municipality has been imported with
@@ -417,10 +474,16 @@ M1 is accepted when:
   changed first.
 - Unit 07 may change `satorom-domain` in the ways its file names, and in no
   other.
+- Unit 09 is built by the development team. In units 01 to 06 it changes
+  nothing before the architect has answered the finding that the change
+  corrects.
 
 ## 16. Release implications
 
 M1 ends with release 0.1.0, the first. It is a release for operators who
 want to try the platform with open data. It is not for a public site: it
 has no packaging, no limit of rate and no review by anybody outside the
-project. The owner decides the release.
+project. The owner decides the release. How a release is made, and what it
+promises, is in the
+[quality plan](../../docs/src/project/quality-plan.md); the owner
+authorized both on 2026-12-30, with unit 09 before the first tag.
