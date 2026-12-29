@@ -5,10 +5,10 @@ use super::Owner;
 use crate::error::StoreError;
 use crate::schema::{MIGRATIONS, Migration};
 use crate::testing::server::{Template, TestDatabase};
-use crate::testing::stops::again_if_stopped;
 use crate::testing::{
     APRIL_2026, Store, address, edition, every_kind_of_thing, rows, until_waiting,
 };
+use satorom_test_support::again_if_stopped;
 
 /// The tables of `core` that hold records, each with a column to write to.
 const RECORDS: [(&str, &str); 9] = [

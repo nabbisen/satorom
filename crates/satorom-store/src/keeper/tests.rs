@@ -9,12 +9,12 @@ use tokio_postgres::error::SqlState;
 
 use super::{Applied, Keeper, Outcome, PlaceChanges, Recorded, TakenAway, Withdrawals, compare};
 use crate::PgCatalog;
-use crate::testing::stops::again_if_stopped;
 use crate::testing::{
     APRIL_2026, APRIL_2027, APRIL_2028, CITY, History, NO, Store, TOWN, address, batch, edition,
     every_kind_of_thing, header, histories, projection, retitled, rows, source, station_renamed,
     three_toilets, toilet, two_toilets, until_waiting, vocabulary,
 };
+use satorom_test_support::again_if_stopped;
 
 fn id(external: &str) -> PlaceId {
     PlaceId::for_source_record(source(CITY).slug(), &ExternalId::new(external).unwrap())

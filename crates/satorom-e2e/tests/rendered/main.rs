@@ -12,9 +12,6 @@ mod driver;
 mod pages;
 mod processes;
 mod site;
-#[cfg(test)]
-#[path = "../../../satorom-store/src/testing/stops.rs"]
-mod stops;
 
 use std::io::{self, Write as _};
 
@@ -24,7 +21,7 @@ use self::checks::{axe, keyboard, links, reflow, targets};
 use self::driver::{Browser, Done, Theme};
 use self::pages::{every_page, kind, kinds};
 use self::site::{Served, demonstration, one_page};
-use self::stops::again_if_stopped;
+use satorom_test_support::again_if_stopped;
 
 /// The inner sizes of the two windows.
 const NARROW: (i64, i64) = (320, 800);

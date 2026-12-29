@@ -124,7 +124,7 @@ RFC_FOLDERS = {
 
 
 # What a test writes when it is run a second time, because it failed while
-# the guard had stopped it: `crates/satorom-store/src/testing/stops.rs`.
+# the guard had stopped it: `crates/satorom-test-support/src/stops.rs`.
 SECOND_RUN = ": RUN AGAIN, as run "
 # How many such lines the gate that runs now has shown.
 second_runs = 0

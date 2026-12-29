@@ -23,6 +23,7 @@ uuid.workspace = true
 
 [dev-dependencies]
 satorom-import.workspace = true
+satorom-test-support.workspace = true
 tokio.workspace = true
 
 [lints]

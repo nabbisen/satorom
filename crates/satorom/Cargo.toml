@@ -24,6 +24,7 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
+satorom-test-support.workspace = true
 tokio-postgres.workspace = true
 
 [lints]

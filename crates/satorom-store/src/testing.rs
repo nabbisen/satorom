@@ -19,7 +19,6 @@ use time::{Date, OffsetDateTime};
 use tokio_postgres::Client;
 
 pub(crate) mod server;
-pub(crate) mod stops;
 #[cfg(test)]
 mod tests;
 

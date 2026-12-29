@@ -13,13 +13,10 @@
 #[path = "common/program.rs"]
 mod program;
 #[cfg(test)]
-#[path = "../../satorom-store/src/testing/stops.rs"]
-mod stops;
-
 use std::io;
 
 use self::program::{EmptyDirectory, Running, satorom};
-use self::stops::again_if_stopped;
+use satorom_test_support::again_if_stopped;
 
 #[test]
 fn the_program_alone_serves_the_demonstration_and_stops_when_it_is_told_to() -> io::Result<()> {

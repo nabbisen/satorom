@@ -13,9 +13,6 @@ mod program;
 #[path = "../../satorom-store/src/testing/server.rs"]
 mod server;
 #[cfg(test)]
-#[path = "../../satorom-store/src/testing/stops.rs"]
-mod stops;
-
 use std::fs;
 use std::io;
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -26,7 +23,7 @@ use std::time::{Duration, Instant};
 
 use self::program::{EmptyDirectory, PATIENCE, Running, satorom};
 use self::server::{Arranged, Template, TestDatabase};
-use self::stops::again_if_stopped;
+use satorom_test_support::again_if_stopped;
 use tokio_postgres::Client;
 
 const SETTING: &str = "SATOROM_DATABASE_URL";

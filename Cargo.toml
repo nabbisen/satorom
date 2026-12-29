@@ -6,6 +6,7 @@ members = [
     "crates/satorom-e2e",
     "crates/satorom-import",
     "crates/satorom-store",
+    "crates/satorom-test-support",
     "crates/satorom-web",
 ]
 
@@ -23,6 +24,7 @@ publish = false
 satorom-domain = { path = "crates/satorom-domain" }
 satorom-import = { path = "crates/satorom-import" }
 satorom-store = { path = "crates/satorom-store" }
+satorom-test-support = { path = "crates/satorom-test-support" }
 satorom-web = { path = "crates/satorom-web" }
 
 # Third-party crates. One place names every version.

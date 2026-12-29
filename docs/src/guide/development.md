@@ -68,7 +68,7 @@ On a developer's machine the guard can stop the tests, and the program that
 they started, while the database runs on and every clock goes on. A limit
 can then pass with nothing wrong. So a test that needs a database, or that
 starts the built program, runs inside `again_if_stopped`
-(`crates/satorom-store/src/testing/stops.rs`): the test process sees that it
+(`crates/satorom-test-support`): the test process sees that it
 was stopped, because a short sleep took far longer than asked, and a test
 that failed during such a stop is run again from its beginning. It says so,
 also when it then passes: look for `RUN AGAIN`. A test that fails in a run

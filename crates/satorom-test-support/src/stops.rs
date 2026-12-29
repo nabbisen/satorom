@@ -6,9 +6,6 @@
 //! on: a limit of the program, of a test or of the database can pass without
 //! anything being wrong. Where nothing stops a test, as on the build server,
 //! nothing is ever run twice.
-//!
-//! This file depends on the standard library and `tokio` only, so that the
-//! tests of any crate can use it by its path.
 
 use std::any::Any;
 use std::io::{self, Write as _};
@@ -16,6 +13,9 @@ use std::panic::{self, AssertUnwindSafe};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
+
+#[cfg(test)]
+mod tests;
 
 /// How often the process looks at the clock.
 const TICK: Duration = Duration::from_millis(50);
@@ -85,7 +85,7 @@ pub(crate) fn stopped_so_far() -> Duration {
 /// # Errors
 ///
 /// Fails when the runtime cannot be started.
-pub(crate) fn again_if_stopped(test: impl AsyncFn()) -> io::Result<()> {
+pub fn again_if_stopped(test: impl AsyncFn()) -> io::Result<()> {
     let runtime = || {
         tokio::runtime::Builder::new_multi_thread()
             .enable_all()

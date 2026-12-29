@@ -1,0 +1,16 @@
+[package]
+name = "satorom-test-support"
+description = "Support for the tests of satorom. Tests only: no part of the program."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

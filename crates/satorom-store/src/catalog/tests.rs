@@ -12,9 +12,9 @@ use satorom_domain::place::PlaceId;
 use satorom_domain::vocabulary::{AttributeKey, PlaceKindKey, Vocabulary};
 
 use super::PgCatalog;
-use crate::testing::stops::again_if_stopped;
 use crate::testing::{History, Store, histories, key};
 use crate::{Outcome, Withdrawals};
+use satorom_test_support::again_if_stopped;
 
 /// Every set of the attributes that lists can be narrowed by, with one that
 /// is no filter and one that does not exist.

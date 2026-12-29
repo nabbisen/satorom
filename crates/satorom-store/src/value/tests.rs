@@ -5,8 +5,8 @@ use std::io;
 use super::{from_json, to_json};
 use crate::error::StoreError;
 use crate::record;
-use crate::testing::stops::again_if_stopped;
 use crate::testing::{APRIL_2026, Store, choice, edition, every_kind_of_thing};
+use satorom_test_support::again_if_stopped;
 
 fn one_of_each_type() -> [AttributeValue; 6] {
     [
