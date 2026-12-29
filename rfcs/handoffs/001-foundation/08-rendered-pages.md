@@ -221,6 +221,23 @@ of the test. The checksum is the control: review it as you would a
 dependency. The browser of the test has no access to anything but the site
 under test; start it with a profile directory of its own under `target/`.
 
+## After the third review (2026-12-29)
+
+**The unit is complete.** The third round was approved on `8f2754f`:
+nothing is asked. The sections below stay as the record of how it got
+there.
+
+Two limits are accepted and recorded here, so that whoever meets them
+knows that they are known:
+
+- A look at the processes is not one moment: it reads one after another.
+  A process that the last look missed, and that writes after the folder
+  was seen to be gone, would go unnoticed.
+- When a browser cannot start and then cannot be ended either, the test
+  shows the words of the end and not the error of the start. Running it
+  again shows the first. If it is ever seen, the correction is to say the
+  error of the start before the end is tried.
+
 ## After the second review (2026-12-29)
 
 The second round was conditionally approved on `3bed063`. The unit is on
