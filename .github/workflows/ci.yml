@@ -55,8 +55,9 @@ jobs:
       # when the job ends. The step ends by starting the browser, so that a
       # change of the image shows here and not as 23 failed tests.
       #
-      # Never `--no-sandbox`, and never the restriction lifted for the whole
-      # machine: RFC 001, unit 08.
+      # Never a switch that takes the sandbox away, and never the restriction
+      # lifted for the whole machine: RFC 001, unit 08. The gate `rules`
+      # refuses such a switch in any code of the repository.
       - name: Let Chromium use its sandbox
         run: |
           expected=/usr/local/share/chromium/chrome-linux/chrome

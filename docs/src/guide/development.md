@@ -40,8 +40,11 @@ The gate `rules` checks that no file names a private working folder or a home
 directory, that every file is UTF-8 text, that a module is `name.rs` beside
 `name/` and never `mod.rs`, that tests live in `tests.rs` files or, for a
 test of a built program, in the folder `tests` of its crate, that English
-is in American spelling, and that every RFC states the status of the folder
-it is in and is listed in the index.
+is in American spelling, that every RFC states the status of the folder
+it is in and is listed in the index, and that no code and no configuration
+holds a switch that starts a browser without its sandbox or with less of
+it: the browser of the tests runs a downloaded script, and a document may
+name such a switch only to say so.
 
 ### The gate `db`
 
@@ -70,8 +73,9 @@ or not.
 
 On a machine that does stop the tests, a fault that shows only now and then
 can be hidden by a second run. So the gate counts the second runs and
-names their number in its last lines, beside `pass`: read above what each
-`RUN AGAIN` says it failed with. The build server never stops a test, and a
+names their number in its last lines, beside `pass`, as
+`tests run again after a stop: 2`: read above what each `RUN AGAIN` says
+it failed with. The build server never stops a test, and a
 second run there fails the gate. Its result is the one that counts.
 
 When you write such a test, put its body inside `again_if_stopped`, so that

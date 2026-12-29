@@ -42,6 +42,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ON_BUILD_SERVER = bool(os.environ.get("CI"))
 
+# A switch that starts a browser without its sandbox, or with less of it. The
+# browser of the tests runs a downloaded script: RFC 001, unit 08. No code and
+# no configuration may hold such a switch; a document may name one to say so.
+# Put together from two halves, so that this file does not hold one itself.
+WEAKER_SANDBOX = re.compile(r"--(?:no|disable)-[a-z-]*" + "sandbox")
+RUNS_SOMETHING = {".rs", ".py", ".js", ".sh", ".yml", ".yaml", ".toml", ".json"}
+
 # The name of the private working folder, which no committed file may name.
 # It is put together here so that this file does not name it either.
 PRIVATE_FOLDER = ".git" + "-exclude"
@@ -148,7 +155,7 @@ def run(
             seen += SECOND_RUN in line
     second_runs += seen
     if seen and ON_BUILD_SERVER:
-        print(f"  {seen} second run(s) of a test on the build server, where nothing stops a test")
+        print(f"  tests run again: {seen}, on the build server, where nothing stops a test")
         return False
     return running.returncode == 0
 
@@ -347,6 +354,10 @@ def gate_rules(beside: bool) -> bool:
         found = HOME_PATH.search(text)
         if found:
             problems.append(f"{name}: names a home directory ({found.group(0)})")
+        if path.suffix in RUNS_SOMETHING:
+            weaker = WEAKER_SANDBOX.search(text)
+            if weaker:
+                problems.append(f"{name}: a browser without its whole sandbox ({weaker.group(0)})")
         if name not in NOT_OURS_TO_RESPELL:
             british = sorted({found.group(0) for found in BRITISH_FORMS.finditer(text)})
             if british:
@@ -440,7 +451,8 @@ def main() -> int:
         if again:
             # Said where everybody looks: a second run can hide a fault that
             # shows only now and then.
-            note = f"   {again} second run(s) of a test after a stop: read above what failed"
+            # The number comes last: before the words it reads as a time.
+            note = f"   tests run again after a stop: {again} (read above what failed)"
         print(f"  {'pass' if passed else 'FAIL'}  {name:7} {seconds:6.1f} s{note}")
     return 0 if all(passed for passed, _, _ in results.values()) else 1
 

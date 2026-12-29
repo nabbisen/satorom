@@ -45,7 +45,7 @@ build server. A gate is never switched off to let a change pass.
 | `test` | A rule of the design that no longer holds; a page that fails the audit of accessibility; a message that is missing in a language |
 | `deny` | A dependency with a known vulnerability, an unlisted license or an unknown origin |
 | `docs` | Documentation that does not build |
-| `rules` | A private path or a home directory in a file; a module or a test in the wrong place; an RFC whose status and folder disagree |
+| `rules` | A private path or a home directory in a file; a module or a test in the wrong place; an RFC whose status and folder disagree; a switch in code that starts a browser without its whole sandbox |
 
 Planned gate: `e2e`, the checks of rendered pages (unit 08).
 
