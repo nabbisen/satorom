@@ -112,7 +112,10 @@ Nothing has been released yet.
   independent set of rules (axe-core). Every check has a page that it has to
   report.
 - A crate `satorom-e2e`, which holds these tests only and is no part of the
-  program.
+  program. The browser of the tests keeps its sandbox, and a test sees that
+  it does.
+- A crate `satorom-test-support`, for what the tests of several crates
+  share. It is no part of the program either.
 
 ### Known limits
 

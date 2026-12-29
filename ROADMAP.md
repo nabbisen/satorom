@@ -24,12 +24,12 @@ risks and the decisions, is in the book:
 
 ## Where the project stands (2026-12-29)
 
-- **Milestone M1 Foundation is in progress.** Seven of its eight units are
+- **Milestone M1 Foundation is built.** All eight of its units are
   complete. With the seventh, the store, the list of public toilets of a
   real municipality was imported into a database and served in three
-  languages. The eighth, the checks of rendered pages in a browser, is
-  built and passes on the build server; its review has one round left. Then
-  the milestone is checked against its own conditions, below.
+  languages. With the eighth, every kind of page is checked in a real
+  browser by every change. Of the six conditions below, five are met; the
+  sixth, the owner's approval of release 0.1.0, is open.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs
@@ -115,7 +115,7 @@ Design: [RFC 001](./rfcs/accepted/001-foundation.md). Work:
 | 05 | Program: `demo`, `import check` | Built |
 | 06 | Documentation, RFC process, decision records | Built |
 | 07 | Store: PostgreSQL, the published projection, database roles | Built |
-| 08 | Checks of rendered pages in a browser | Built, in review |
+| 08 | Checks of rendered pages in a browser | Built |
 
 ### M2 Experience
 
