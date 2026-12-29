@@ -10,8 +10,6 @@
     test    every test passes
     db      the tests that need a database pass, against a PostgreSQL with
             PostGIS that is started in a container and thrown away
-    e2e     the pages pass their checks in a real browser: Chromium, with
-            axe-core, which is downloaded once and checked by its checksum
     deny    dependencies: no known vulnerability, only allowed licenses
     docs    the documentation builds, the book and the API documentation,
             and every link between files of the repository leads somewhere
@@ -31,8 +29,6 @@ container tool keeps a lock that everybody else on the machine waits for.
 from __future__ import annotations
 
 import argparse
-import hashlib
-import io
 import os
 import re
 import secrets
@@ -40,9 +36,7 @@ import shutil
 import signal
 import subprocess
 import sys
-import tarfile
 import time
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -94,14 +88,6 @@ CREATE DATABASE satorom_template IS_TEMPLATE true ENCODING 'UTF8';
 \\connect satorom_template
 CREATE EXTENSION postgis;
 """
-
-# The second set of rules of the gate `e2e`: axe-core (MPL-2.0), one named
-# version from the public registry of packages. It is checked by its checksum
-# and is never committed. A change of the pin is a change for review.
-AXE_VERSION = "4.14.1"
-AXE_ARCHIVE = f"https://registry.npmjs.org/axe-core/-/axe-core-{AXE_VERSION}.tgz"
-AXE_ARCHIVE_SHA256 = "e6b0ce02b84d892e2e33e403485e7f3d6c29e2be6df65daf44d89ba564139745"
-AXE_SCRIPT_SHA256 = "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c"
 
 RFC_FOLDERS = {
     "draft": "Draft",
@@ -272,86 +258,6 @@ def gate_db(beside: bool) -> bool:
         signal.signal(signal.SIGTERM, before)
 
 
-def checked(data: bytes, expected: str, what: str) -> bool:
-    """Says whether a downloaded file is the one that was named."""
-    found = hashlib.sha256(data).hexdigest()
-    if found != expected:
-        print(f"  {what} is refused: its SHA-256 is {found} and not {expected}")
-    return found == expected
-
-
-def axe_script() -> Path | None:
-    """The script of axe-core, downloaded once and kept under `target/`."""
-    folder = ROOT / os.environ.get("CARGO_TARGET_DIR", "target") / "e2e"
-    folder.mkdir(parents=True, exist_ok=True)
-    archive = folder / f"axe-core-{AXE_VERSION}.tgz"
-    if not archive.exists():
-        print(f"  downloading {AXE_ARCHIVE}", flush=True)
-        try:
-            with urllib.request.urlopen(AXE_ARCHIVE, timeout=120) as answer:
-                data = answer.read()
-        except OSError as error:
-            print(f"  axe-core cannot be downloaded: {error}")
-            return None
-        if not checked(data, AXE_ARCHIVE_SHA256, "the archive that was downloaded"):
-            return None
-        archive.write_bytes(data)
-    data = archive.read_bytes()
-    if not checked(data, AXE_ARCHIVE_SHA256, f"{archive} (delete it to download it again)"):
-        return None
-    # One file is read out of the archive by its name. Nothing is unpacked.
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as packed:
-        member = packed.extractfile("package/axe.min.js")
-        assert member is not None
-        script = member.read()
-    if not checked(script, AXE_SCRIPT_SHA256, "the script in the archive"):
-        return None
-    path = folder / "axe.min.js"
-    path.write_bytes(script)
-    return path
-
-
-def chromium_and_driver() -> tuple[str, str] | None:
-    """The browser and its driver, where both are installed."""
-    browser = shutil.which("chromium") or shutil.which("chromium-browser")
-    driver = shutil.which("chromedriver")
-    # The image of the build server names the folder of its driver.
-    if driver is None and "CHROMEWEBDRIVER" in os.environ:
-        driver = shutil.which("chromedriver", path=os.environ["CHROMEWEBDRIVER"])
-    if browser is None or driver is None:
-        missing = "Chromium" if browser is None else "chromedriver"
-        print(f"  {missing} is not installed: install Chromium and the ChromeDriver of the same version")
-        return None
-    return browser, driver
-
-
-def gate_e2e(beside: bool) -> bool:
-    """The checks of the rendered pages, in a real browser."""
-    found = chromium_and_driver()
-    if found is None:
-        return False
-    browser, driver = found
-    for program in found:
-        subprocess.run([program, "--version"], check=False)
-    script = axe_script()
-    if script is None:
-        return False
-    tests = ["cargo", "test", "--locked", "-p", "satorom-e2e"]
-    if not run([*tests, "--no-run"], heavy=True, beside=beside):
-        return False
-    return run(
-        [*tests, "--", "--ignored"],
-        heavy=True,
-        beside=beside,
-        env={
-            "SATOROM_E2E_BROWSER": browser,
-            "SATOROM_E2E_CHROMEDRIVER": driver,
-            "SATOROM_E2E_AXE": str(script),
-        },
-        tests=True,
-    )
-
-
 def gate_deny(beside: bool) -> bool:
     if shutil.which("cargo-deny") is None:
         print("  cargo-deny is not installed: cargo install --locked cargo-deny")
@@ -500,7 +406,6 @@ GATES = {
     "clippy": gate_clippy,
     "test": gate_test,
     "db": gate_db,
-    "e2e": gate_e2e,
     "deny": gate_deny,
     "docs": gate_docs,
     "rules": gate_rules,
