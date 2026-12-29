@@ -46,6 +46,14 @@ jobs:
         with:
           tool: cargo-deny@0.20.2,mdbook@0.5.4
 
+      # The gate `e2e` draws Japanese pages: without a font for them, sizes
+      # would be measured on boxes in place of characters. The browser and its
+      # driver are in the image of the server.
+      - name: Install a font for Japanese
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
+
       # Ubuntu lets a program create a user namespace only when an AppArmor
       # profile allows it, and the sandbox of Chromium needs one. The image
       # brings Chromium as an unpacked archive without a profile, so it would
