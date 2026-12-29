@@ -203,5 +203,11 @@ impl Drop for Changed<'_> {
             "THE SERVER OF THE TESTS IS LEFT CHANGED: {failed}"
         )
         .ok();
+        // A test that would pass fails for it. One that is failing already
+        // keeps its own failure: a second one would end the whole run.
+        assert!(
+            thread::panicking(),
+            "a change of the server of the tests cannot be taken back: {failed}"
+        );
     }
 }

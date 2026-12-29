@@ -86,7 +86,7 @@ When you write such a test, or one in a browser, put its body inside
 `again_if_stopped`, so that it can run a second time: make what it needs
 inside. What it changes on the database server itself, such as a role, it
 changes with `change_for_a_while`, which takes the change back also when the
-test fails.
+test fails. A change that cannot be taken back fails the test that made it.
 
 ### The gate `e2e`
 
