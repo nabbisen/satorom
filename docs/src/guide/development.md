@@ -13,8 +13,11 @@ This page is for people who change the code. Read
   `cargo install --locked cargo-deny mdbook`.
 - `podman` or `docker`, usable without administrative rights, for the gate
   `db`. No database has to be installed: the gate starts its own.
+- Chromium and the ChromeDriver of the same version, for the gate `e2e`, and
+  a font for Japanese. The `chromium` package of Arch Linux holds both
+  programs; on Debian they are `chromium` and `chromium-driver`.
 
-No Node.js and no browser are needed for the gates of today.
+No Node.js is needed.
 
 ## The gates
 
@@ -32,6 +35,7 @@ python3 tools/gate.py fmt rules  # only the gates that are named
 | `clippy` | `cargo clippy` finds nothing in any target, with warnings as errors |
 | `test` | Every test of the workspace that needs no database passes |
 | `db` | The tests that need a database pass (below) |
+| `e2e` | The pages pass their checks in a real browser (below) |
 | `deny` | No dependency has a known vulnerability, an unlisted license or an unknown origin |
 | `docs` | This book builds, and so does the API documentation, with warnings as errors; every link between files of the repository leads somewhere |
 | `rules` | The rules of the repository hold that a machine can check (below) |
@@ -74,10 +78,48 @@ names their number in its last lines, beside `pass`: read above what each
 `RUN AGAIN` says it failed with. The build server never stops a test, and a
 second run there fails the gate. Its result is the one that counts.
 
-When you write such a test, put its body inside `again_if_stopped`, so that
-it can run a second time: make what it needs inside. What it changes on the
-server itself, such as a role, it changes with `change_for_a_while`, which
-takes the change back also when the test fails.
+When you write such a test, or one in a browser, put its body inside
+`again_if_stopped`, so that it can run a second time: make what it needs
+inside. What it changes on the database server itself, such as a role, it
+changes with `change_for_a_while`, which takes the change back also when the
+test fails.
+
+### The gate `e2e`
+
+The gate shows the pages of the demonstration, in every language, to
+Chromium without a screen, which `chromedriver` drives. The tests are in
+`crates/satorom-e2e`. Each test serves the site itself, on a free port of
+this machine, and the browser resolves no name, so it can reach nothing
+else by name.
+
+Four checks run on every kind of page, in the light theme and in the dark
+one, each in windows of 320 and of 1280 pixels in width, but reflow, which
+is about the narrow one:
+
+| Check | Passes when |
+|---|---|
+| A second opinion | [axe-core](https://github.com/dequelabs/axe-core), limited to the rules of WCAG, finds no violation. What it cannot decide is printed |
+| Reflow | The narrow page does not scroll sideways |
+| Keyboard | The skip link takes the focus first and leads past the header; the tab key then reaches every link and control once, in the order of the document, and each shows an outline with a contrast of 3 to 1 that can be seen |
+| Targets | Every link and control is at least 24 by 24 pixels, except a link inside running text |
+
+Each check also runs on a small page that is broken in its way, and has to
+report it. The list of pages is in `tests/rendered/pages.rs`; a link that
+stays on the site and leads to a kind of page that the list does not hold
+fails the gate.
+
+axe-core is not part of the repository. The gate downloads one version of it
+from the registry of npm, once, checks its SHA-256 against the value in
+`tools/gate.py`, and keeps it under `target/`.
+
+The gate prints which browser ran and which fonts it drew with. Sizes depend
+on the fonts, so a developer's machine and the build server can disagree;
+that is a finding about the page, not something to adjust in the check. A
+finding of any check on a page of the site is fixed in the site, or decided
+by the architect: a check is not loosened for it.
+
+No check here says that the site works with a screen reader. Only people
+can say that.
 
 ### Heavy runs on your own machine
 
@@ -120,6 +162,8 @@ Layout:
   crate: `crates/satorom/tests/process.rs` starts the program alone, in an
   empty directory with an empty environment, and
   `crates/satorom/tests/db.rs` does so with a database.
+- The tests in a browser are in `crates/satorom-e2e/tests/rendered/`, a
+  crate that holds tests only.
 - Names of tests are sentences: `a_source_has_one_voice_and_it_is_its_latest`.
 
 Everything in the repository is written in English: code, comments,
@@ -139,7 +183,7 @@ has to change first; a test is not adjusted to make it pass.
 | 1 | Rules and state: derivation of conditions, parsing, negotiation of languages | Beside each module |
 | 2 | Pages without a browser: every page in every language through the audit; the stylesheet; the catalogs | `crates/satorom-web` |
 | Database | The records, the public places, the rights of the roles, and the commands that need them | `crates/satorom-store`, `crates/satorom/tests/db.rs` |
-| 3 | Rendered pages | Not yet (RFC 001, unit 08) |
+| 3 | Rendered pages in one real browser. No person and no screen reader yet | `crates/satorom-e2e`, in the gate `e2e` |
 
 Every change says which level supports which of its claims. See
 [Accessibility](../design/accessibility.md) for the audit.

@@ -46,5 +46,13 @@ jobs:
         with:
           tool: cargo-deny@0.20.2,mdbook@0.5.4
 
+      # The gate `e2e` draws Japanese pages: without a font for them, sizes
+      # would be measured on boxes in place of characters. The browser and its
+      # driver are in the image of the server.
+      - name: Install a font for Japanese
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fonts-noto-cjk
+
       - name: Run the gates
         run: python3 tools/gate.py
