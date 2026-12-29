@@ -93,7 +93,7 @@ impl Browser {
         // Nothing of the user's own: no settings, no flags, no profile. The
         // processes stay in the group of the tests, so that the guard of heavy
         // runs stops them with the tests.
-        let (driver, port) = listening(|| {
+        let start = || {
             Command::new(&driver_at)
                 .arg("--port=0")
                 .env_clear()
@@ -105,8 +105,12 @@ impl Browser {
                 .stdout(Stdio::piped())
                 .stderr(Stdio::null())
                 .spawn()
-        })
-        .inspect_err(|_| {
+        };
+        let say = |what: &str| {
+            let test = thread::current();
+            crate::report(&format!("{}: {what}", test.name().unwrap_or("a test")));
+        };
+        let (driver, port) = listening(start, say).inspect_err(|_| {
             fs::remove_dir_all(&home).ok();
         })?;
         // Made now, so that the driver is ended whatever happens next.
@@ -306,8 +310,9 @@ fn text(value: &Value) -> Done<String> {
 }
 
 /// Starts a driver that listens, and says on which port. One whose port was
-/// taken is started again; one that fails in any other way is not.
-fn listening(start: impl Fn() -> io::Result<Child>) -> Done<(Child, u16)> {
+/// taken is started again, and that is said; one that fails in any other way
+/// is not.
+fn listening(start: impl Fn() -> io::Result<Child>, say: impl Fn(&str)) -> Done<(Child, u16)> {
     let mut number = 1;
     loop {
         let mut driver =
@@ -319,10 +324,15 @@ fn listening(start: impl Fn() -> io::Result<Child>) -> Done<(Child, u16)> {
         };
         driver.kill().ok();
         driver.wait().ok();
-        if number == DRIVER_STARTS || !said.iter().any(|line| line.contains(PORT_TAKEN)) {
+        let taken = said.iter().find(|line| line.contains(PORT_TAKEN));
+        let Some(reason) = taken.filter(|_| number < DRIVER_STARTS) else {
             return Err(format!("chromedriver did not say its port: {said:#?}").into());
-        }
+        };
         number += 1;
+        say(&format!(
+            "chromedriver is STARTED AGAIN, as start {number}: the start before ended, \
+             saying: {reason}"
+        ));
     }
 }
 
