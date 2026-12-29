@@ -45,6 +45,18 @@ answered the requests that are under way.
 The demonstration is not meant to be put on the internet. It has no limit of
 the rate of requests and no TLS: both belong to a proxy in front of it.
 
+At an address that other machines can reach, `0.0.0.0` and `::` among them,
+`satorom demo` and `satorom serve` warn when they start, straight after the
+line that says what is served. Only a loopback address, which this machine
+alone reaches, gets no warning:
+
+```text
+this address can be reached from other machines. The program speaks plain HTTP and does not limit requests: a site that others use needs a proxy with TLS in front of it
+```
+
+The program then serves as it does at any other address. With
+`SATOROM_LOG=error` the warning is not written.
+
 ## Checking a dataset
 
 ```sh

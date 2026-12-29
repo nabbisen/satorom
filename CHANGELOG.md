@@ -7,7 +7,7 @@ letter before the number.
 
 ## Unreleased
 
-The foundation, units 01 to 08 of [RFC 001](./rfcs/accepted/001-foundation.md).
+The foundation, units 01 to 09 of [RFC 001](./rfcs/accepted/001-foundation.md).
 Nothing has been released yet.
 
 ### Added
@@ -116,6 +116,13 @@ Nothing has been released yet.
   it does.
 - A crate `satorom-test-support`, for what the tests of several crates
   share. It is no part of the program either.
+
+**Before the first release** (unit 09)
+
+- `satorom demo` and `satorom serve` warn when they start at an address that
+  other machines can reach: the program speaks plain HTTP and does not limit
+  requests, and a site that others use needs a proxy with TLS in front of it.
+  It serves as before.
 
 ### Known limits
 
