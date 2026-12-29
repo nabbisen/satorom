@@ -28,8 +28,10 @@ risks and the decisions, is in the book:
   complete. With the seventh, the store, the list of public toilets of a
   real municipality was imported into a database and served in three
   languages. With the eighth, every kind of page is checked in a real
-  browser by every change. Of the six conditions below, five are met; the
-  sixth, the owner's approval of release 0.1.0, is open.
+  browser by every change. Of the six conditions below, the second to
+  the fifth are met. The first is met for units 07 and 08 only: units 01
+  to 06 were built by the architect and nobody else has reviewed them.
+  The sixth, the owner's approval of release 0.1.0, is open.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs

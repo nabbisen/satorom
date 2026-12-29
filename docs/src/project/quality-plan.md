@@ -85,9 +85,46 @@ build server. A gate is never switched off to let a change pass.
    to date, and the site's own statement claims no more than it;
 6. the change log says what changed for an operator, including migrations;
 7. the licenses of the dependencies that are shipped are listed with the
-   release;
+   release, made by the build server. A release of the source alone ships
+   none, and says so;
 8. an upgrade from the previous release has been tried with data;
 9. the owner approves.
+
+### How a release is made (proposed; first use with 0.1.0)
+
+1. **One commit of the release**, on `main`. In it the change log's
+   "Unreleased" becomes the version with its date, and a new, empty
+   "Unreleased" stands above it; the README, the roadmap and the plan say
+   what is released; an RFC that the release completes moves to `done/`
+   with the version in its status; and each migration that the release
+   contains is entered in the list that keeps a released migration
+   unchanged.
+2. The gates pass for that commit on the build server.
+3. **A signed tag** with the version, without a letter before the number,
+   is put on that commit.
+4. **A release on GitHub** is published from the tag, with the section of
+   the change log, its known limits first. Until the release that the
+   roadmap names as fit for a public site, every release is marked there
+   as not ready for production.
+5. **The next commit gives `main` the next version with `-dev`.** A
+   program that is built from `main` never calls itself by the name of a
+   release.
+6. A tag that was published is never moved, a release is never replaced,
+   and the history of `main` is never rewritten. A fault is corrected by a
+   further commit and a further release.
+
+### What a release promises (proposed)
+
+Until version 1.0:
+
+- **The data.** A database of a released version is brought to every later
+  version by `satorom db migrate`. A migration that was released is never
+  changed, and a test keeps it so.
+- **Nothing else.** Commands, settings, the addresses of pages and the
+  formats that an operator writes may change from one version to the
+  next. The change log says each such change where an operator looks for
+  it. The manifest and the vocabulary carry the number of their format,
+  and the program refuses one that it does not know.
 
 ## Defects
 

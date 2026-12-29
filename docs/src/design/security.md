@@ -102,6 +102,7 @@ Whatever arrives across a boundary is not trusted.
 | T-17 | B5 | Elevation | A pull request changes the gates or the workflow to let itself pass | A pull request from outside runs without secrets and with a token that can only read; the architect reviews changes of the gates | Low |
 | T-18 | B5 | Disclosure | A private path, a name of a machine or a secret is committed to the public repository | A gate looks for private paths; no secret exists yet | Low |
 | T-19 | B5 | Tampering | The script that the gate `e2e` downloads for its second opinion (axe-core) is replaced, and runs on a developer's machine or on the build server | The archive and the one file read from it are pinned by their SHA-256, and a change of the pin is reviewed like a dependency. The script runs only inside the browser of the tests, which keeps its sandbox (a test sees it, and a gate refuses a switch that weakens it), resolves no name and is shown only the site under test. It is never committed and is no part of the program | Low |
+| T-20 | B5 | Tampering | A release is replaced after it was published, or the history of the trunk is rewritten, so that an operator gets other code than was reviewed | Commits are signed, and the tag of a release is signed. A rule of the project forbids a forced push and the moving of a tag. *Proposed, before the first release:* the repository itself refuses both, so that the rule does not rest on whoever holds the account | **Medium until the repository refuses it.** Nothing has been released yet |
 
 ## Threats to the store (Built: unit 07)
 
@@ -160,7 +161,8 @@ For the owner to accept or to have reduced, at the release of M1:
 |---|---|---|
 | No limit of rate in the program | T-04 | A limit inside the program, when accounts arrive |
 | The origin of a file cannot be checked | T-11 | Publishers who sign or publish checksums; nothing the project can do alone |
-| A wrong date in a manifest | T-12 | A second person who checks an import; a warning when a newer edition is older than the last |
+| A wrong date in a manifest | T-12 | A second person who checks an import. An edition that is dated older than the one in force changes nothing that is published, and `import apply` says which edition speaks for the source. A date that is wrong but newer cannot be seen by a program |
+| A release or the history of the trunk is changed afterwards | T-20 | Two settings of the repository, which wait for the owner's decision before the first release |
 | Hostile code in a dependency | T-15 | Fewer dependencies; review of updates; builds that can be reproduced |
 | No review by anybody outside the project | all | A review before the pilot (planned for M7) |
 
@@ -170,3 +172,4 @@ For the owner to accept or to have reduced, at the release of M1:
 |---|---|---|
 | 2026-12-27 | The architect | First version, with the foundation. Tests added for T-01 (hostile text in data) and T-03 (the content of the log) |
 | 2026-12-29 | The architect | For release 0.1.0, after units 07 and 08. Each control of T-01 to T-19 and T-30 to T-37 was looked up in the code, the workflows or the tests, and stands. Two threats were missing and are added, both with controls that were built already: T-19, the script that the gate `e2e` downloads, and T-39, the way between a program and its database. The risks that are left are unchanged. Not done: a review by anybody outside the project (M7) |
+| 2026-12-30 | The architect | A second look at the same release, asked for by the owner, at what the release itself adds. One threat more was missing: a release or the trunk changed afterwards (T-20). Its protection is not complete: the repository does not refuse a forced push or the moving of a tag, and that is now among the risks that are left. One row of those risks was behind the program and is corrected: since unit 07 an import says which edition speaks for a source. 77 of the 78 commits carry a signature that could be checked; one early commit carries one that could not be checked at this review |
