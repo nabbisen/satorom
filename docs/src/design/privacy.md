@@ -21,7 +21,12 @@ No personal data. In this milestone the program has
 - a log with one line per request that holds the method, the route as a
   pattern (`/{locale}/places/{id}`, not the address asked for), the status
   and the duration. It holds no address of a client, no query and no
-  browser name.
+  browser name;
+- a database, when an operator imports a dataset, with the records of that
+  dataset and what is published from them. Nothing in it is about a
+  visitor, and a request of a visitor writes nothing to it. An import is
+  recorded with its source, the fingerprints of its file and manifest, and
+  the time: not with who ran it.
 
 The datasets that it reads describe public facilities and hold no personal
 data. An adapter refuses a file that lacks the columns by which its layout

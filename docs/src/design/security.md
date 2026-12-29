@@ -105,8 +105,8 @@ Whatever arrives across a boundary is not trusted.
 
 ## Threats to the store (Built: unit 07)
 
-Unit 07 is accepted only when the controls of T-30 to T-37 exist and are
-tested. T-38 belongs to operations.
+The controls of T-30 to T-37 and of T-39 exist and are tested: unit 07
+was accepted on that. T-38 belongs to operations.
 
 | | At | Kind | Threat | Controls | Left |
 |---|---|---|---|---|---|
@@ -119,6 +119,7 @@ tested. T-38 belongs to operations.
 | T-36 | B3 | Repudiation | Nobody knows who imported what | Every batch records its source, the fingerprints of its file and of its manifest, and the time | Low |
 | T-37 | B4 | Tampering | Somebody with the role that writes inserts false batches | The role is used at the machine only. A batch can be traced by its source, fingerprint and time. Taking a batch or a source down with one command is *Proposed, for operations* | Medium, by how the machine is protected |
 | T-38 | — | Disclosure | A backup is taken | Backups are encrypted and kept apart. *Proposed, for operations* | Open until M3 |
+| T-39 | B3 | Disclosure, tampering | What a program and the database say to each other is read or changed on a network | There is no network between them: the address must name this machine, by a local socket, `localhost`, `127.0.0.1` or `::1`, and any other host is refused before a connection is made. A test tries it | Low. A database on another machine needs TLS to it: *Proposed, for operations (M3)* |
 
 ## Threats when people contribute (Proposed)
 
@@ -168,3 +169,4 @@ For the owner to accept or to have reduced, at the release of M1:
 | Date | By | What |
 |---|---|---|
 | 2026-12-27 | The architect | First version, with the foundation. Tests added for T-01 (hostile text in data) and T-03 (the content of the log) |
+| 2026-12-29 | The architect | For release 0.1.0, after units 07 and 08. Each control of T-01 to T-19 and T-30 to T-37 was looked up in the code, the workflows or the tests, and stands. Two threats were missing and are added, both with controls that were built already: T-19, the script that the gate `e2e` downloads, and T-39, the way between a program and its database. The risks that are left are unchanged. Not done: a review by anybody outside the project (M7) |

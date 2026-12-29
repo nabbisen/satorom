@@ -15,13 +15,13 @@ site collects personal data.
 | Class | What | Examples | Held today |
 |---|---|---|---|
 | **A. Public reference** | Made to be public | The vocabulary, the names of licenses, the messages of the interface | Yes |
-| **B. Public source data** | Published by somebody else, under terms | Datasets of municipalities; manifests | Yes, in memory |
-| **C. Published projection** | Derived from B and, later, from D, by the publication step | Published places, conditions, counts | Yes, in memory |
+| **B. Public source data** | Published by somebody else, under terms | Datasets of municipalities; manifests | Yes: in the store, for what an operator imports; in memory, for the demonstration |
+| **C. Published projection** | Derived from B and, later, from D, by the publication step | Published places, conditions, counts | Yes: in the store, and in memory for the demonstration |
 | **D. Contributions** | What people state about places | An observation from a visit; its context; a report of a barrier | No (M4) |
 | **E. Personal data** | About a person who can be identified | A way to sign in; which contributions are whose; what a helper entered for whom; text under review | No (M4) |
 | **F. Special care-required** | Information that a person has a disability, and the like | | **Never as a profile.** See below |
 | **G. Operational** | Produced by running a site | Logs, metrics, records set aside, the audit trail | A log without personal data |
-| **H. Secrets** | Whoever has them can act as the system | The password of a database role; later, the credentials for sending mail | No |
+| **H. Secrets** | Whoever has them can act as the system | The password of a database role; later, the credentials for sending mail | The program keeps none. The address of the database, with a password, is the operator's to keep, and reaches the program through the environment |
 
 **About class F.** The platform does not collect information about a
 person's disability and has no field for it
@@ -82,7 +82,7 @@ person.
 
 ## Lifecycles
 
-### A dataset and its batches (Built in memory; Designed for the store)
+### A dataset and its batches (Built, in memory and in the store)
 
 ```text
  obtained ──▶ checked ──▶ imported ──▶ superseded by a newer edition
@@ -143,7 +143,7 @@ With contributions (*Proposed, M4*):
   content, so that counts can be explained.
 - What a reviewer redacted is deleted, not hidden.
 
-### A condition and the projection (Built in memory; Designed for the store)
+### A condition and the projection (Built, in memory and in the store)
 
 Today every condition is derived once, when the catalog in memory is made
 from its batches; nothing is added while the program runs. In the store, an
@@ -226,5 +226,9 @@ For the release that is being built, this is all the data there is.
 | The vocabulary and the messages | A | In the program | No |
 | The two invented datasets of the demonstration | B | In the program | No |
 | A dataset that an operator checks | B | Read from the operator's file; not stored | No |
+| The records of what an operator imports: sources, batches and their readings, places, observations | B | The database, schema `core`. Only ever added to | No. A batch records its source, the fingerprints of its file and of its manifest, and the time; not who ran the import |
 | The projection of the demonstration | C | In memory | No |
+| The projection of what is imported | C | The database, schema `pub`. Made again from the records by every import | No |
 | The log | G | Standard error of the program | No |
+| The record of the changes of the tables that were applied | G | The database, schema `meta` | No |
+| The address of the database, with the password of a role | H | With the operator. Given to the program through the environment; the program neither stores nor shows it | No |
