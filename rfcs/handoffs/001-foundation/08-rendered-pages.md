@@ -221,6 +221,43 @@ of the test. The checksum is the control: review it as you would a
 dependency. The browser of the test has no access to anything but the site
 under test; start it with a profile directory of its own under `target/`.
 
+## After the second review (2026-12-29)
+
+The second round was conditionally approved on `3bed063`. The unit is on
+`main`, its gate passes on the build server, and the seven steps of the
+section below are done; that section stays as the record. Nothing of the
+checks is asked to change.
+
+**One condition is left**, and it is the correction that the team itself
+proposed. A third review request, round 3, owes:
+
+1. **The end of a browser looks again until nothing is left.** Today the
+   processes are read once and ended once. A process that the browser
+   starts in between is on no list; it lives on for a moment outside the
+   family and writes into the browser's folder after the folder was
+   removed, so that a folder `target/tmp/browser-*` stays behind after a
+   long stop. After the kill, read `/proc` again and end what the same
+   rule chooses, and so on until a look finds nothing; only then remove
+   the folder. The rule of what may be ended does not change.
+   - The looking has a limit: of looks or of time, yours to choose and to
+     state. A browser that cannot be ended within it is said so in the
+     words of a failure, and fails its test when the test is not failing
+     already, as a change of the server that cannot be taken back does.
+   - The same holds for a folder that is still there at the end.
+2. **A driver that is started again says so**, on the standard error
+   stream, with the reason, as a test that is run again does. The commit
+   that starts it again when its port was taken (`406c397`) is accepted:
+   it is the start of a tool, not a check, it happens for those words
+   only, and it has a limit.
+3. **Evidence**: your reproduction of the left folders, three stops of 130
+   seconds or more, on the new commit: no folder and no process is left.
+   And the gates.
+
+Not asked: the cache of the build server does not hold axe-core, so each
+run there downloads it. It is checked by its checksum each time, and a run
+already depends on other registries being there. It is recorded as a
+limit.
+
 ## After the first review (2026-12-29)
 
 The unit was built in `1eddaf8` and taken out again in `a6a5545`, because
