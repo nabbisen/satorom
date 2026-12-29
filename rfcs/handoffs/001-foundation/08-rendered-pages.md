@@ -198,7 +198,7 @@ that the gate `test` reports them as ignored and never as passed.
 
 `satorom-e2e` depends on `satorom-web`, `satorom-domain` and
 `satorom-import` as the level-2 tests do, and nothing depends on it. It is
-not part of the program. It also depends on `satorom-testing`, the crate
+not part of the program. It also depends on `satorom-test-support`, the crate
 of what tests share (question 27; see "After the first review").
 
 ## Compatibility
@@ -216,40 +216,71 @@ under test; start it with a profile directory of its own under `target/`.
 
 The unit was built in `1eddaf8` and taken out again in `a6a5545`, because
 Chromium did not start on the build server. The code was reviewed as it
-is in `1eddaf8`: one small correction is asked, step 5. A second review
+is in `1eddaf8`: one small correction is asked, step 3. A second review
 request, round 2, owes the following, in this order, each as a commit of
 its own.
+
+*This section was changed once, on 2026-12-29, after the architect checked
+it again: the order (what makes a test safer comes before what makes the
+code tidier), steps 4 and 5 (new), the wording of step 3, and the name of
+the crate in step 6. If you began from the earlier text, read it again.*
 
 1. **Bring the unit back.** The workflow now has a step, "Let Chromium use
    its sandbox", which the architect added and tried: with it Chromium
    starts on the build server. Bring `1eddaf8` back on top of it. In
    `.github/workflows/ci.yml` both steps stay, the font first, the sandbox
-   second, the gates last. Nothing else of the workflow changes, and the
-   browser gets no switch that weakens its sandbox, on any machine.
+   second, the gates last. Nothing else of the workflow changes. The
+   browser gets no switch that takes its sandbox away or weakens it, on
+   any machine; the gate `rules` now refuses such a switch in code.
 2. **See the gate `e2e` pass on the build server**, and report what
    acceptance criterion 1 and the evidence ask: the last line of every
    gate, and the fonts that the browser drew with there. If a check comes
    out differently on the two machines, stop and ask: do not change a page,
    the stylesheet or a check to make them agree.
-3. **Move the part that sees a stop into a crate of its own**
-   (question 27): `crates/satorom-testing`, with `publish` as the workspace
-   has it and tests only as its purpose. It holds `stops.rs` and the tests
-   of it that need no database. `satorom-store`, `satorom` and
-   `satorom-e2e` have it as a development dependency and no longer take the
-   file by its path. It depends on the standard library and `tokio` only.
-   `cargo tree -p satorom --edges normal` does not name it. The database
-   for tests, `testing/server.rs`, stays in the store: the program depends
-   on the store, so nothing is crossed there.
-4. **The recommendation of unit 07's third review** (finding F6): a change
+3. **Narrow what the end of a browser may kill** (finding F1 of the first
+   review). Today a process is killed when its command line names the
+   folder of this browser, whatever program it is. A process that is not a
+   descendant of the driver is to be killed only when it names that folder
+   *and* runs a program file from the folder of the browser's own program.
+   Note that folder while the browser runs, when the session has started:
+   at the end the browser may be gone, and only what left its family is
+   still there. A process that merely names the folder is left alone.
+4. **The gate `e2e` says in plain words when the browser cannot start.**
+   Before any test, on every machine, the gate starts the browser once
+   without the driver (`--headless=new --dump-dom about:blank`, with a
+   folder of its own under `target/` as its home and profile, a limit of
+   60 seconds, not through the guard). When the browser does not start or
+   writes no page, the gate fails, shows the last lines of what the
+   browser said, and says what the usual cause is and where to read: the
+   sandbox, and the page for contributors. That page gets a short section:
+   on Ubuntu 23.10 and later a Chromium that does not come from a package
+   needs an AppArmor profile, which is the one of the workflow; and a
+   switch that takes the sandbox away is never the answer. Without this,
+   the same cause shows as 23 failed tests that each say "session not
+   created".
+5. **One test more: the browser of the tests is sandboxed, seen and not
+   believed.** While a session is open, every process of this browser of
+   the type `renderer` (its command line says `--type=renderer`; find them
+   among the descendants of the driver) runs under a filter of system
+   calls, which `/proc/<id>/status` shows as `Seccomp:` with the value 2,
+   and in a namespace of its own: its `/proc/<id>/ns/user` or its
+   `/proc/<id>/ns/pid` is not that of the test process. At least one such
+   process exists. The architect saw both on a developer's machine with
+   Chromium 159, from outside the browser; whether the build server shows
+   the same is for this step to find out. If it does not, stop and ask.
+6. **Move the part that sees a stop into a crate of its own**
+   (question 27): `crates/satorom-test-support`, with `publish` as the
+   workspace has it and support for tests as its only purpose. It holds
+   `stops.rs` and the tests of it that need no database. `satorom-store`,
+   `satorom` and `satorom-e2e` have it as a development dependency and no
+   longer take the file by its path. It depends on the standard library
+   and `tokio` only. `cargo tree -p satorom --edges normal` does not name
+   it. The database for tests, `testing/server.rs`, stays in the store:
+   the program depends on the store, so nothing is crossed there.
+7. **The recommendation of unit 07's third review** (finding F6): a change
    of the server that cannot be taken back fails the test that made it,
    when that test is not failing already. It is one condition in
-   `Changed::drop`; do it with step 3, which touches the same folder.
-
-5. **Narrow what the end of a browser may kill** (finding F1 of the first
-   review). A process that is not a descendant of the driver is killed
-   only when it names the folder of this browser and runs the same program
-   file as a descendant of the driver, or one from the same folder as such
-   a file. A process that merely names the folder is left alone.
+   `Changed::drop`.
 
 The two sentences in `README.md` and `CONTRIBUTING.md` were right to
 change and come back with the unit.

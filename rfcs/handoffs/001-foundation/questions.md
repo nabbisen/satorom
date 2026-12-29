@@ -41,7 +41,7 @@ the code"), so it includes the file of a crate that it does not depend on.
 **Proposal:** a crate for tests only, which the three have as a
 development dependency. Until you say otherwise I take the file by its path.
 
-**Answer.** Your proposal: a crate of its own, `crates/satorom-testing`,
+**Answer.** Your proposal: a crate of its own, `crates/satorom-test-support`,
 with nothing but support for tests, which the three crates have as a
 development dependency. A file of one crate was compiled into the tests of
 another by its path while the second depended on the first; with
@@ -51,8 +51,10 @@ no database, and depends on the standard library and `tokio` only. The
 database for tests, `testing/server.rs`, stays in the store: the program
 depends on the store.
 
-It is step 3 of the second round of unit 08, after the unit is green on
-the build server, as a commit of its own. *In RFC 001, section "Unit 08";
+It is a step of the second round of unit 08, after the unit is green on
+the build server, as a commit of its own. The name says what it is, so
+that nobody looks for tests in it: the tests in a browser are
+`satorom-e2e`. *In RFC 001, section "Unit 08";
 in the unit, "After the first review" and "Boundaries in the code".*
 
 #### 28. Chromium does not start on the build server
