@@ -187,7 +187,9 @@ that the gate `test` reports them as ignored and never as passed.
 - Excluding a page, an element or a rule of axe-core without the
   architect's written agreement, recorded beside the exclusion.
 - Waiting with a fixed pause for a page to be ready. Wait for a condition.
-- Running the same failing check again until it passes.
+- Running the same failing check again until it passes. One exception,
+  which the gate counts and names: a test that failed while the guard had
+  stopped the run starts again, through `again_if_stopped`.
 - Committing axe-core, or downloading it without checking the checksum.
 - An exception in `deny.toml`, for a client or for anything else.
 - A gate that reports success when the browser was not there.
@@ -196,7 +198,8 @@ that the gate `test` reports them as ignored and never as passed.
 
 `satorom-e2e` depends on `satorom-web`, `satorom-domain` and
 `satorom-import` as the level-2 tests do, and nothing depends on it. It is
-not part of the program.
+not part of the program. It also depends on `satorom-testing`, the crate
+of what tests share (question 27; see "After the first review").
 
 ## Compatibility
 
@@ -209,6 +212,52 @@ of the test. The checksum is the control: review it as you would a
 dependency. The browser of the test has no access to anything but the site
 under test; start it with a profile directory of its own under `target/`.
 
+## After the first review (2026-12-29)
+
+The unit was built in `1eddaf8` and taken out again in `a6a5545`, because
+Chromium did not start on the build server. The code was reviewed as it
+is in `1eddaf8`: one small correction is asked, step 5. A second review
+request, round 2, owes the following, in this order, each as a commit of
+its own.
+
+1. **Bring the unit back.** The workflow now has a step, "Let Chromium use
+   its sandbox", which the architect added and tried: with it Chromium
+   starts on the build server. Bring `1eddaf8` back on top of it. In
+   `.github/workflows/ci.yml` both steps stay, the font first, the sandbox
+   second, the gates last. Nothing else of the workflow changes, and the
+   browser gets no switch that weakens its sandbox, on any machine.
+2. **See the gate `e2e` pass on the build server**, and report what
+   acceptance criterion 1 and the evidence ask: the last line of every
+   gate, and the fonts that the browser drew with there. If a check comes
+   out differently on the two machines, stop and ask: do not change a page,
+   the stylesheet or a check to make them agree.
+3. **Move the part that sees a stop into a crate of its own**
+   (question 27): `crates/satorom-testing`, with `publish` as the workspace
+   has it and tests only as its purpose. It holds `stops.rs` and the tests
+   of it that need no database. `satorom-store`, `satorom` and
+   `satorom-e2e` have it as a development dependency and no longer take the
+   file by its path. It depends on the standard library and `tokio` only.
+   `cargo tree -p satorom --edges normal` does not name it. The database
+   for tests, `testing/server.rs`, stays in the store: the program depends
+   on the store, so nothing is crossed there.
+4. **The recommendation of unit 07's third review** (finding F6): a change
+   of the server that cannot be taken back fails the test that made it,
+   when that test is not failing already. It is one condition in
+   `Changed::drop`; do it with step 3, which touches the same folder.
+
+5. **Narrow what the end of a browser may kill** (finding F1 of the first
+   review). A process that is not a descendant of the driver is killed
+   only when it names the folder of this browser and runs the same program
+   file as a descendant of the driver, or one from the same folder as such
+   a file. A process that merely names the folder is left alone.
+
+The two sentences in `README.md` and `CONTRIBUTING.md` were right to
+change and come back with the unit.
+
+Not part of the round, and the architect's: the pages on accessibility and
+on the testing strategy, which the request drafted well, and the numbers.
+They are changed when the unit passes on the build server.
+
 ## Known risks, and what was not tried
 
 The architect designed this unit without building it. The development team
@@ -219,7 +268,7 @@ tried the five points on 2026-12-28, with Chromium 159 and its
 |---|---|
 | 1. A script injected through WebDriver runs on a page whose policy allows no script | It runs, and axe-core with it, in both themes. The inline script of a page stays refused. The policy is not loosened for a test |
 | 2. `--force-dark-mode` makes the page use its dark theme | It does |
-| 3. Chromium and a matching `chromedriver` are present on the build server | **Open.** Only the first run on the build server can answer |
+| 3. Chromium and a matching `chromedriver` are present on the build server | Both are there, of one major version: Chromium 158.0.8127.0 and the ChromeDriver of Google Chrome 158.0.8127.88. Chromium did not start: it has no AppArmor profile on that image. With the profile that the workflow now loads, it starts (shown on 2026-12-29) |
 | 4. A ready-made client passes `cargo deny` | `fantoccini` does not: it cannot be had without a dependency under a security advisory. Hence the client of the test crate's own |
 | 5. The outline of the focus can be read from the computed style | It can |
 

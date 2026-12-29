@@ -22,7 +22,15 @@ machine or an account, no path outside the repository, nothing secret.
 
 ## Open
 
-### 27. The part that sees a stop has a third crate that uses it
+None.
+
+## Answered
+
+### Fifth round, 2026-12-29
+
+Asked while building unit 08. Answered with its first review.
+
+#### 27. The part that sees a stop has a third crate that uses it
 
 *2026-12-29. Unit 08. Holds up nothing.* The review of the third round of
 unit 07 asks to say so here when a third crate needs
@@ -33,7 +41,21 @@ the code"), so it includes the file of a crate that it does not depend on.
 **Proposal:** a crate for tests only, which the three have as a
 development dependency. Until you say otherwise I take the file by its path.
 
-### 28. Chromium does not start on the build server
+**Answer.** Your proposal: a crate of its own, `crates/satorom-testing`,
+with nothing but support for tests, which the three crates have as a
+development dependency. A file of one crate was compiled into the tests of
+another by its path while the second depended on the first; with
+`satorom-e2e` that is no longer so, and the boundary of unit 08 says what
+it may depend on. The crate holds `stops.rs` and the tests of it that need
+no database, and depends on the standard library and `tokio` only. The
+database for tests, `testing/server.rs`, stays in the store: the program
+depends on the store.
+
+It is step 3 of the second round of unit 08, after the unit is green on
+the build server, as a commit of its own. *In RFC 001, section "Unit 08";
+in the unit, "After the first review" and "Boundaries in the code".*
+
+#### 28. Chromium does not start on the build server
 
 *2026-12-29. Unit 08. Holds up the whole unit.* The unit is built and passes
 all eight gates on a developer's machine, with no finding of any check on a
@@ -69,7 +91,40 @@ say so, or let the owner say so, and I take it: the step, then `1eddaf8`
 again. The sandbox's own message was not among the lines that were printed,
 so the cause stays reasoned until a run shows that the step cures it.
 
-## Answered
+**Answer.** Your first way, and it is decided and done: a step of a job in
+the workflow is a file of this repository, not a setting of the host, and
+it is the architect's to decide. You were right to ask before taking
+`sudo` on a machine. The machine of a job is thrown away when the job
+ends, and the workflow already uses `sudo` there for the font. The rule
+against `sudo` is for machines that we keep.
+
+Why the first way: the sandbox of the browser stays on, the restriction
+stays for every other program, and the gate stays the same on both
+machines. A browser that runs a downloaded script is the last program to
+run without its sandbox, so the second way is refused for good, on any
+machine. The third lifts for every program what one program needs. The
+fourth would test another browser on the build server than on a
+developer's machine.
+
+**Shown, not reasoned any more.** The architect added the step, "Let
+Chromium use its sandbox", first as a trial that could not fail the job
+(`e8134c1`, run 52423571043): with the profile loaded, Chromium started
+with its sandbox and wrote the page. Your reasoning about the cause was
+right. The step is strict now: it starts the browser once and fails with
+what the browser said, so that a change of the image shows there and not
+as 23 failed tests. It names the path of the program and fails when the
+image has moved it.
+
+What I read to decide: Chromium's page on AppArmor and user namespaces,
+which gives this profile as the way that keeps the restriction; the script
+that builds the image, which unpacks Chromium to
+`/usr/local/share/chromium/chrome-linux/chrome`, links `/usr/bin/chromium`
+to it and sets up no profile; and the same script for the driver, which
+follows Google Chrome and not Chromium, so the two differ in their last
+number and agree in the first three.
+
+What the second round owes is in the unit, "After the first review".
+*In RFC 001, section "Unit 08"; `.github/workflows/ci.yml`.*
 
 ### Fourth round, 2026-12-28
 
