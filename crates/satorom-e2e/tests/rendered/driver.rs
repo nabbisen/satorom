@@ -23,7 +23,10 @@ use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
 
-use crate::processes::{Isolation, ended_with, not_held, program_folder, renderers, running};
+use crate::processes::{
+    Isolation, MOST_LOOKS, end_until_gone, ended_with, not_ended, not_held, program_folder,
+    renderers, running,
+};
 
 /// What can go wrong while a test arranges or looks.
 pub(crate) type Done<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -353,24 +356,34 @@ fn announced_port(output: ChildStdout) -> Result<u16, Vec<String>> {
 
 impl Drop for Browser {
     /// Ends the driver and whatever of its browser is left, also when a test
-    /// fails half-way. Nothing here may fail a test.
+    /// fails half-way. A browser that cannot be ended fails a test that is
+    /// not failing already.
     fn drop(&mut self) {
-        let left = ended_with(
-            &running(),
-            self.driver.id(),
-            &self.home,
-            self.folder.as_deref(),
-        );
-        if !left.is_empty() {
-            Command::new("kill")
-                .arg("-KILL")
-                .args(left.iter().map(ToString::to_string))
-                .stderr(Stdio::null())
-                .status()
-                .ok();
-        }
+        let driver = self.driver.id();
+        let chosen = || ended_with(&running(), driver, &self.home, self.folder.as_deref());
+        // While the driver lives, what it started is told by its family.
+        kill(&chosen());
+        // Waited for only at the end: until then its number, by which the
+        // family is told, cannot become that of another process.
         self.driver.kill().ok();
+        let ended = end_until_gone(MOST_LOOKS, chosen, kill, || {
+            fs::remove_dir_all(&self.home).ok();
+            !self.home.exists()
+        });
         self.driver.wait().ok();
-        fs::remove_dir_all(&self.home).ok();
+        if let Err(why) = ended {
+            not_ended(&why);
+        }
+    }
+}
+
+fn kill(processes: &[u32]) {
+    if !processes.is_empty() {
+        Command::new("kill")
+            .arg("-KILL")
+            .args(processes.iter().map(ToString::to_string))
+            .stderr(Stdio::null())
+            .status()
+            .ok();
     }
 }

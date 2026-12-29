@@ -1,6 +1,10 @@
+use std::cell::RefCell;
+use std::panic;
 use std::path::{Path, PathBuf};
 
-use super::{Isolation, Process, ended_with, not_held, program_folder, renderers};
+use super::{
+    Isolation, Process, end_until_gone, ended_with, not_ended, not_held, program_folder, renderers,
+};
 
 /// A process as it would be read; an empty program is one that cannot be.
 fn process(id: u32, parent: u32, program: &str, command: &str) -> Process {
@@ -99,4 +103,81 @@ fn a_renderer_is_held_only_by_a_filter_and_in_a_namespace_of_its_own() {
         not_held(&[], &test),
         ["no process of the type renderer was found"]
     );
+}
+
+/// Ends a browser of which each look finds what the next of `looks` says, and
+/// after the last of them that again. Returns what came of it, what was ended,
+/// and how often the folder was to be removed.
+fn end_of(looks: &[&[u32]], folder_goes: bool) -> (Result<(), String>, Vec<Vec<u32>>, u32) {
+    let number = RefCell::new(0);
+    let ended = RefCell::new(Vec::new());
+    let mut removals = 0;
+    let result = end_until_gone(
+        4,
+        || {
+            let mut number = number.borrow_mut();
+            let found = looks[(*number).min(looks.len() - 1)];
+            *number += 1;
+            found.to_vec()
+        },
+        |found| ended.borrow_mut().push(found.to_vec()),
+        || {
+            removals += 1;
+            folder_goes
+        },
+    );
+    (result, ended.into_inner(), removals)
+}
+
+#[test]
+fn what_appears_at_a_later_look_is_ended_too_and_the_folder_goes_last() {
+    assert_eq!(end_of(&[&[]], true), (Ok(()), vec![], 1));
+    assert_eq!(
+        end_of(&[&[11, 12], &[20], &[]], true),
+        (Ok(()), vec![vec![11, 12], vec![20]], 1)
+    );
+}
+
+#[test]
+fn what_is_left_after_the_last_look_is_said() {
+    let (result, ended, removals) = end_of(&[&[20]], true);
+    assert_eq!(
+        result,
+        Err("after 4 looks processes [20] still run".to_owned())
+    );
+    assert_eq!(ended.len(), 4);
+    assert_eq!(removals, 0, "not while a process of it runs");
+
+    let (result, _, removals) = end_of(&[&[]], false);
+    assert_eq!(
+        result,
+        Err("after 4 looks its folder is still there".to_owned())
+    );
+    assert_eq!(removals, 4);
+}
+
+#[test]
+fn a_browser_that_is_not_ended_fails_a_test_that_is_not_failing_already() {
+    struct Left;
+    impl Drop for Left {
+        fn drop(&mut self) {
+            not_ended("made up by a test");
+        }
+    }
+    let words = |test: fn()| {
+        let failure = panic::catch_unwind(test).expect_err("the test fails");
+        failure
+            .downcast_ref::<String>()
+            .cloned()
+            .or_else(|| failure.downcast_ref::<&str>().map(ToString::to_string))
+    };
+    assert_eq!(
+        words(|| drop(Left)).as_deref(),
+        Some("a browser of the tests cannot be ended: made up by a test")
+    );
+    let failing_already = || {
+        let _left = Left;
+        panic!("the first failure");
+    };
+    assert_eq!(words(failing_already).as_deref(), Some("the first failure"));
 }

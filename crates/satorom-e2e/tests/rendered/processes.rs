@@ -1,11 +1,14 @@
 //! The processes of a browser, as `/proc` tells of them: which of them are
-//! ended with it, and whether its renderers are held by its sandbox.
+//! ended with it, how long that is looked at, and whether its renderers are
+//! held by its sandbox.
 //!
 //! What is chosen and judged depends only on what was read, so it is tried
 //! without a browser.
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::thread;
+use std::time::Duration;
 
 #[cfg(test)]
 mod tests;
@@ -103,6 +106,53 @@ pub(crate) fn ended_with(
         })
         .map(|one| one.id)
         .collect()
+}
+
+/// The most looks at the processes that the end of a browser takes, and the
+/// pause after each that was not the last: ten seconds and the reading. The
+/// looks are counted and not the time, because the guard of heavy runs may
+/// stop the tests in the middle of them.
+pub(crate) const MOST_LOOKS: u32 = 500;
+const BETWEEN_LOOKS: Duration = Duration::from_millis(20);
+
+/// Ends what a look chooses, and looks again, because a browser can start a
+/// process between a look and the end of what it found. After a look that
+/// finds nothing the folder is removed; `removed` says whether it is gone.
+///
+/// Fails, in words, when after `most` looks a process or the folder is left.
+pub(crate) fn end_until_gone(
+    most: u32,
+    mut look: impl FnMut() -> Vec<u32>,
+    mut end: impl FnMut(&[u32]),
+    mut removed: impl FnMut() -> bool,
+) -> Result<(), String> {
+    let mut left = String::new();
+    for number in 1..=most {
+        let found = look();
+        if !found.is_empty() {
+            end(&found);
+            left = format!("processes {found:?} still run");
+        } else if removed() {
+            return Ok(());
+        } else {
+            "its folder is still there".clone_into(&mut left);
+        }
+        if number < most {
+            thread::sleep(BETWEEN_LOOKS);
+        }
+    }
+    Err(format!("after {most} looks {left}"))
+}
+
+/// Says that a browser is not ended, and fails the test whose browser it is,
+/// unless that test is failing already: a second failure while one unwinds
+/// would end the whole run.
+pub(crate) fn not_ended(why: &str) {
+    crate::report(&format!("A BROWSER OF THE TESTS IS NOT ENDED: {why}"));
+    assert!(
+        thread::panicking(),
+        "a browser of the tests cannot be ended: {why}"
+    );
 }
 
 /// What `/proc` shows of how one process is held.
