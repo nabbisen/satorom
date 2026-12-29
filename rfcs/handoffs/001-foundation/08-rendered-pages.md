@@ -128,7 +128,16 @@ little stricter than the standard asks. That is intended.
   used, the next press of the tab key reaches the first link or control
   that lies in the main content or after it, and none before it;
 - then every link and control takes the focus exactly once, in the order of
-  the document, and the focus returns to the browser after the last;
+  the document;
+- one press more, after the last of them, takes the focus away from it:
+  then no element of the page has the focus, or the first link or control
+  of the document has it. Both are right. Where the focus goes when it
+  leaves the last element is the browser's business, and browsers differ:
+  some keep it outside the page, some go round to the top (question 29).
+  Reported are the two things that a page can do wrong here: the last
+  element still has the focus, which is a trap, or an element has it that
+  is neither none nor the first. On a page with one link or control only,
+  going round cannot be told from a trap, and only leaving passes;
 - each element that has the focus shows an outline at least 2 pixels wide,
   and lies inside the visible area. The color of the outline has a contrast
   of 3 to 1 or more against the background on which it is drawn: that of
@@ -232,6 +241,10 @@ the crate in step 6. If you began from the earlier text, read it again.*
    second, the gates last. Nothing else of the workflow changes. The
    browser gets no switch that takes its sandbox away or weakens it, on
    any machine; the gate `rules` now refuses such a switch in code.
+   *After question 29:* the keyboard check judges the last press as
+   "Check 3" now says, and has one broken page more, a last element that
+   keeps the focus. That change and the unit come to `main` in one push,
+   so that no commit of `main` is one that the build server fails.
 2. **See the gate `e2e` pass on the build server**, and report what
    acceptance criterion 1 and the evidence ask: the last line of every
    gate, and the fonts that the browser drew with there. If a check comes
@@ -288,6 +301,12 @@ change and come back with the unit.
 Not part of the round, and the architect's: the pages on accessibility and
 on the testing strategy, which the request drafted well, and the numbers.
 They are changed when the unit passes on the build server.
+
+*After question 29:* steps 3 to 7 are written already and wait. Push step
+1 with the corrected check alone, and see its run on the build server.
+When it is green, the commits of steps 3 to 7 follow in their order in one
+push, and the request reports both runs. If the first run is not green,
+stop and ask, as before.
 
 ## Known risks, and what was not tried
 

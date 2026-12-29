@@ -22,7 +22,15 @@ machine or an account, no path outside the repository, nothing secret.
 
 ## Open
 
-### 29. The keyboard check comes out differently on the build server
+None.
+
+## Answered
+
+### Sixth round, 2026-12-29
+
+Asked in the second round of unit 08.
+
+#### 29. The keyboard check comes out differently on the build server
 
 *2026-12-29. Unit 08, "After the first review", step 2. Holds up the unit.*
 
@@ -79,7 +87,46 @@ order after step 2. One commit more than the steps name is among them:
 `chromedriver` can end because the port that it chose is taken, and is then
 started again.
 
-## Answered
+**Answer.** Your first way. The fault is in the unit's sentence, which is
+mine: "the focus returns to the browser after the last" asks something of
+the browser and not of the page. Where the focus goes when it leaves the
+last element is the browser's business. Some keep it outside the page,
+some go round to the top, and a visitor's browser may do either. A check
+of our pages must hold in whatever Chromium a machine has; a check that
+depends on its version is a wrong check.
+
+So the last press is judged like this: the focus has left the last
+element, and either no element of the page has it or the first link or
+control of the document has it. Reported are the last element keeping the
+focus, and the focus on any other element. One broken page more, as you
+propose: a last element that keeps the focus. On a page with one link or
+control only, going round cannot be told from a trap, and only leaving
+passes; none of our pages is such a page. *In the unit, "Check 3:
+keyboard".*
+
+**Checked by me:** the log of run 52427016395. The findings are as you
+say: ten in each theme, each of them the skip link, which is the first
+link of every page, and no other finding. I did not look for why it is
+every seventh load.
+
+**Not chosen.** The second way spends runs of the build server on a
+question whose answer would not change the rule. The third, one pinned
+Chromium for both machines, is a design of its own (a download of a
+browser with a checksum, on every developer's machine too); it would have
+hidden this fault of the check instead of finding it.
+
+**The fonts.** Latin text is drawn with another font on the build server
+than on a developer's machine, and no check came out differently. That is
+evidence and not a fault: visitors have other fonts too. It goes onto the
+page on accessibility when the unit is approved. Nothing to change.
+
+**How to go on.** As the unit now says under "After the first review":
+step 1 with the corrected check in one push, its run on the build server
+seen, then your commits of steps 3 to 7 in their order in one push. You
+were right to stop at step 2, right to write the later steps without
+pushing them, and right to say so here. The commit that starts
+`chromedriver` again when its port is taken is judged in the review; name
+it in the request.
 
 ### Fifth round, 2026-12-29
 
