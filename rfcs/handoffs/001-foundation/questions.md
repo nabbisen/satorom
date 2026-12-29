@@ -22,7 +22,16 @@ machine or an account, no path outside the repository, nothing secret.
 
 ## Open
 
-None.
+### 27. The part that sees a stop has a third crate that uses it
+
+*2026-12-29. Unit 08. Holds up nothing.* The review of the third round of
+unit 07 asks to say so here when a third crate needs
+`satorom-store/src/testing/stops.rs`. Unit 08 does: `satorom-e2e` takes it by
+its path, as `satorom` already does. **Read:** `satorom-e2e` may depend on
+`satorom-web`, `satorom-domain` and `satorom-import` (unit 08, "Boundaries in
+the code"), so it includes the file of a crate that it does not depend on.
+**Proposal:** a crate for tests only, which the three have as a
+development dependency. Until you say otherwise I take the file by its path.
 
 ## Answered
 
