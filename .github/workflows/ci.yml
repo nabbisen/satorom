@@ -46,5 +46,15 @@ jobs:
         with:
           tool: cargo-deny@0.20.2,mdbook@0.5.4
 
+      # Temporary, to be removed: why Chromium ends at once for its driver on
+      # this image. It reads and prints, and changes nothing.
+      - name: Look at the browser
+        run: |
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          command -v chromium chromedriver
+          timeout 60 chromium --headless=new --disable-gpu --dump-dom about:blank > said.txt 2>&1 || echo "ended with $?"
+          tail -n 30 said.txt
+          rm said.txt
+
       - name: Run the gates
         run: python3 tools/gate.py
