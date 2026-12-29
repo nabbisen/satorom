@@ -125,6 +125,18 @@ by the architect: a check is not loosened for it.
 No check here says that the site works with a screen reader. Only people
 can say that.
 
+#### When the browser cannot start
+
+Before any test, the gate starts the browser once by itself. When no page
+comes out within 60 seconds, the gate fails and shows the last lines of what
+the browser said.
+
+The usual cause is the sandbox of the browser. On Ubuntu 23.10 and later a
+Chromium that does not come from a package needs an AppArmor profile: the one
+that the step "Let Chromium use its sandbox" of `.github/workflows/ci.yml`
+writes, with the path of your program in it. A switch that takes the sandbox
+away is never the answer: the browser of the tests runs a downloaded script.
+
 ### Heavy runs on your own machine
 
 Outside the build server, the gates that build run through `tools/heavy.py`.

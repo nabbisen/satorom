@@ -31,6 +31,7 @@ container tool keeps a lock that everybody else on the machine waits for.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import io
 import os
@@ -101,6 +102,9 @@ CREATE DATABASE satorom_template IS_TEMPLATE true ENCODING 'UTF8';
 \\connect satorom_template
 CREATE EXTENSION postgis;
 """
+
+# How long the browser of the gate `e2e` has to start and write an empty page.
+BROWSER_START_LIMIT = 60.0
 
 # The second set of rules of the gate `e2e`: axe-core (MPL-2.0), one named
 # version from the public registry of packages. It is checked by its checksum
@@ -287,9 +291,14 @@ def checked(data: bytes, expected: str, what: str) -> bool:
     return found == expected
 
 
+def e2e_folder() -> Path:
+    """What the gate `e2e` keeps and writes, under `target/`."""
+    return ROOT / os.environ.get("CARGO_TARGET_DIR", "target") / "e2e"
+
+
 def axe_script() -> Path | None:
     """The script of axe-core, downloaded once and kept under `target/`."""
-    folder = ROOT / os.environ.get("CARGO_TARGET_DIR", "target") / "e2e"
+    folder = e2e_folder()
     folder.mkdir(parents=True, exist_ok=True)
     archive = folder / f"axe-core-{AXE_VERSION}.tgz"
     if not archive.exists():
@@ -332,6 +341,77 @@ def chromium_and_driver() -> tuple[str, str] | None:
     return browser, driver
 
 
+def browser_starts(browser: str) -> bool:
+    """Starts the browser by itself and says whether it wrote a page.
+
+    A browser that cannot start would otherwise show as every test failing
+    with "session not created", which does not say why. This does not run
+    through the guard: it is one empty page, with a limit of its own.
+    """
+    home = e2e_folder() / "start"
+    shutil.rmtree(home, ignore_errors=True)
+    home.mkdir(parents=True)
+    page, said = home / "page.html", home / "said.txt"
+    command = [
+        browser,
+        "--headless=new",
+        f"--user-data-dir={home / 'profile'}",
+        # It reaches nothing: it is shown no name and no address.
+        "--host-resolver-rules=MAP * ~NOTFOUND",
+        "--no-first-run",
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-crash-reporter",
+        "--dump-dom",
+        "about:blank",
+    ]
+    # Nothing of the user's own: no settings, no flags, no profile.
+    environment = {
+        "PATH": os.environ.get("PATH", ""),
+        "HOME": str(home),
+        "XDG_CONFIG_HOME": str(home / "config"),
+        "XDG_CACHE_HOME": str(home / "cache"),
+    }
+    print(f"  $ {' '.join(command)}", flush=True)
+    # To files and not to pipes, which a process that the browser leaves behind
+    # would hold open. A group of its own, so that all of it can be ended.
+    with page.open("wb") as written, said.open("wb") as errors:
+        started = subprocess.Popen(
+            command,
+            env=environment,
+            stdin=subprocess.DEVNULL,
+            stdout=written,
+            stderr=errors,
+            process_group=0,
+        )
+        try:
+            code: int | None = started.wait(timeout=BROWSER_START_LIMIT)
+        except subprocess.TimeoutExpired:
+            code = None
+        finally:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(started.pid, signal.SIGKILL)
+            started.wait()
+    wrote_a_page = "<html" in page.read_text(encoding="utf-8", errors="replace")
+    if code == 0 and wrote_a_page:
+        shutil.rmtree(home, ignore_errors=True)
+        return True
+    if code is None:
+        print(f"  the browser did not end within {BROWSER_START_LIMIT:.0f} seconds")
+    elif code != 0:
+        print(f"  the browser does not start: it ended with {code}")
+    else:
+        print("  the browser started and wrote no page")
+    print("  the last lines of what it said:")
+    for line in said.read_text(encoding="utf-8", errors="replace").splitlines()[-20:]:
+        print(f"    {line}")
+    print(
+        "  The usual cause is the sandbox of the browser. Read docs/src/guide/development.md,\n"
+        '  "When the browser cannot start".'
+    )
+    return False
+
+
 def gate_e2e(beside: bool) -> bool:
     """The checks of the rendered pages, in a real browser."""
     found = chromium_and_driver()
@@ -340,6 +420,8 @@ def gate_e2e(beside: bool) -> bool:
     browser, driver = found
     for program in found:
         subprocess.run([program, "--version"], check=False)
+    if not browser_starts(browser):
+        return False
     script = axe_script()
     if script is None:
         return False
