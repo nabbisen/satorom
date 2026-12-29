@@ -123,6 +123,9 @@ Nothing has been released yet.
   other machines can reach: the program speaks plain HTTP and does not limit
   requests, and a site that others use needs a proxy with TLS in front of it.
   It serves as before.
+- A test holds the changes of the tables against the list of those that have
+  been released, and fails when a released one is missing, renamed or changed.
+  Nothing has been released, so the list is empty.
 
 ### Known limits
 

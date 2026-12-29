@@ -1,4 +1,6 @@
-use super::{AppliedMigration, Difference, MIGRATIONS, Migration};
+use super::{
+    AppliedMigration, Difference, MIGRATIONS, Migration, RELEASED, ReleasedMigration, not_kept,
+};
 use crate::error::StoreError;
 
 const SECOND: Migration = Migration {
@@ -50,4 +52,54 @@ fn the_migrations_are_numbered_from_one_without_a_gap() {
         assert_eq!(usize::try_from(migration.version), Ok(index + 1));
     }
     assert_eq!(MIGRATIONS[0].checksum().len(), 64);
+}
+
+/// `SECOND` as a release 0.2.0 would have shipped it.
+fn shipped() -> ReleasedMigration {
+    ReleasedMigration {
+        release: "0.2.0",
+        version: 2,
+        name: "second",
+        // The SHA-256 of `SELECT 2`, from `sha256sum`.
+        checksum: "ebbb5b332060a3ede7047bd7528883b0a560e729848f9feb8ff742145e909b01",
+    }
+}
+
+#[test]
+fn a_released_migration_that_is_as_it_was_released_is_kept() {
+    assert_eq!(not_kept(&[SECOND], &[shipped()]), Vec::<String>::new());
+}
+
+#[test]
+fn a_released_migration_that_is_missing_renamed_or_changed_is_named_with_its_release() {
+    let renamed = Migration {
+        name: "other",
+        ..SECOND
+    };
+    let changed = Migration {
+        sql: "SELECT 2 ",
+        ..SECOND
+    };
+
+    for (program, sentence) in [
+        (
+            MIGRATIONS[0],
+            "the migration 0002_second of release 0.2.0 is missing",
+        ),
+        (
+            renamed,
+            "the migration 0002_second of release 0.2.0 is now named 0002_other",
+        ),
+        (
+            changed,
+            "the text of the migration 0002_second of release 0.2.0 was changed",
+        ),
+    ] {
+        assert_eq!(not_kept(&[program], &[shipped()]), [sentence]);
+    }
+}
+
+#[test]
+fn no_released_migration_has_been_changed() {
+    assert_eq!(not_kept(MIGRATIONS, RELEASED), Vec::<String>::new());
 }

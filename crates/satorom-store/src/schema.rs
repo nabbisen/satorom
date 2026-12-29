@@ -43,6 +43,70 @@ pub(crate) const MIGRATIONS: &[Migration] = &[Migration {
     sql: include_str!("../migrations/0001_schema.sql"),
 }];
 
+/// A migration as a release shipped it. It is held against the program's own
+/// in the tests, and nothing of it is built into the program.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ReleasedMigration {
+    /// The release that shipped it first.
+    pub(crate) release: &'static str,
+    /// Its number.
+    pub(crate) version: i32,
+    /// Its name.
+    pub(crate) name: &'static str,
+    /// Its checksum, as [`Migration::checksum`] gives it.
+    pub(crate) checksum: &'static str,
+}
+
+/// Every migration that a release has shipped, in order. It is empty because
+/// nothing has been released.
+///
+/// The commit that makes a release adds here one entry for each migration of
+/// [`MIGRATIONS`] that no earlier release shipped:
+///
+/// ```text
+/// ReleasedMigration {
+///     release: "0.1.0",
+///     version: 1,
+///     name: "schema",
+///     checksum: "the 64 hexadecimal digits that `Migration::checksum` gives",
+/// },
+/// ```
+///
+/// An entry is never changed or removed afterwards. A database that a release
+/// has made holds the checksum, and the program refuses a database whose
+/// checksum differs from its own.
+#[cfg(test)]
+pub(crate) const RELEASED: &[ReleasedMigration] = &[];
+
+/// What a program's migrations have not kept of those that were released: one
+/// sentence for each released migration that is missing, or has another name,
+/// or another text. All is kept when there is no sentence.
+#[cfg(test)]
+pub(crate) fn not_kept(program: &[Migration], released: &[ReleasedMigration]) -> Vec<String> {
+    let mut wrong = Vec::new();
+    for shipped in released {
+        let ReleasedMigration {
+            release,
+            version,
+            name,
+            checksum,
+        } = *shipped;
+        let what = format!("migration {version:04}_{name} of release {release}");
+        let Some(held) = program.iter().find(|held| held.version == version) else {
+            wrong.push(format!("the {what} is missing"));
+            continue;
+        };
+        if held.name != name {
+            wrong.push(format!("the {what} is now named {}", held.file_name()));
+        }
+        if held.checksum() != checksum {
+            wrong.push(format!("the text of the {what} was changed"));
+        }
+    }
+    wrong
+}
+
 /// A migration as the database records it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct AppliedMigration {
