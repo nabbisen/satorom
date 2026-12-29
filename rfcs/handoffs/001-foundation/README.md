@@ -22,15 +22,17 @@ or into the RFC, not kept in a note beside the work.
 | 06 | The book, the RFC process, the decision records | Architect | On `main` | Not reviewed by a second person |
 | [07](./07-store.md) | `satorom-store`: PostgreSQL, the projection, database roles | Development team | **Complete.** On `main` at `6424ca1` (2026-12-29) | Round 1, 2026-12-28, on `6212488`: conditionally approved. Round 2, 2026-12-28, on `5618f0a`: **conditionally approved**. Both conditions of round 1 are met: the website can change nothing, and the list of a real municipality was imported and served. One condition was left, on the tests (findings F3 and F4). Round 3, 2026-12-29, on `6424ca1`: **approved**. No stop of the test run fails a test, and what a test changes on the server is taken back when it fails |
 | [08](./08-rendered-pages.md) | Checks of rendered pages in a browser | Development team | **Complete.** On `main` at `8f2754f` (2026-12-29) | Round 1, 2026-12-29, on `1eddaf8`: conditionally approved. Round 2, 2026-12-29, on `3bed063`: conditionally approved. Round 3, 2026-12-29, on `8f2754f`: **approved**. The end of a browser looks again until nothing of it is left, and nothing was left after stops of minutes |
+| [09](./09-before-the-first-release.md) | Before the first release: a second reading of units 01 to 06; a line at start when other machines can reach the program; released migrations kept | Development team | Handed over on 2026-12-30. Not started | — |
 
 Units 01 to 06 have no file of their own: they were built together as the
 foundation, and the book, the change log and the code describe them. The
 honest state of their review is in the table: **the architect built them and
 nobody else has reviewed them.** A reader who finds a defect in them finds
-it for the first time, and a question about them is welcome.
+it for the first time, and a question about them is welcome. Unit 09 gives
+them their second reader, before the first release.
 
-Order: 07, then 08, one at a time. Unit 08 does not depend on 07. A unit
-starts when the owner says so, from the newest commit of `main`.
+Order: 07, then 08, then 09, one at a time. Unit 08 does not depend on 07.
+A unit starts when the owner says so, from the newest commit of `main`.
 
 ## What holds for every unit
 
