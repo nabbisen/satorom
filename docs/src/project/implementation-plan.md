@@ -87,12 +87,15 @@ RFC 001 is accepted, and its handoff has eight units.
 | 06 | Documentation, RFC process, decision records | Built by the architect |
 | 07 | Store: PostgreSQL, the projection, database roles, `serve`, `import apply` | Complete: built by the development team, approved in its third review on 2026-12-29. The list of a real municipality was imported and served |
 | 08 | Checks of rendered pages in a browser | Complete: built by the development team, approved in its third review on 2026-12-29. The gate `e2e` passes on the build server and on a developer's machine, with another version of the browser and another font |
+| 09 | Before the first release: a second reading of units 01 to 06; a line at start when other machines can reach the program; released migrations kept | Handed over to the development team on 2026-12-30 |
 
-Sequence: 07, then 08. Unit 08 does not depend on 07.
+Sequence: 07, then 08, then 09. Unit 08 does not depend on 07. Unit 09
+was added on 2026-12-30, before the first release.
 
 **M1 is complete when**
 
-1. units 01 to 08 are approved and on `main`;
+1. units 07 to 09 are approved and on `main`, and units 01 to 06 have been
+   reviewed by somebody who did not build them (unit 09);
 2. every gate passes on the build server;
 3. the open data of at least one real municipality has been imported into
    the store and served from it, and the run is on record;

@@ -24,14 +24,18 @@ risks and the decisions, is in the book:
 
 ## Where the project stands (2026-12-29)
 
-- **Milestone M1 Foundation is built.** All eight of its units are
-  complete. With the seventh, the store, the list of public toilets of a
+- **Milestone M1 Foundation is built, and is being checked before its
+  release.** Eight units are complete. With the seventh, the store, the list of public toilets of a
   real municipality was imported into a database and served in three
   languages. With the eighth, every kind of page is checked in a real
   browser by every change. Of the six conditions below, the second to
   the fifth are met. The first is met for units 07 and 08 only: units 01
   to 06 were built by the architect and nobody else has reviewed them.
-  The sixth, the owner's approval of release 0.1.0, is open.
+  On 2026-12-30 the owner decided that a ninth unit comes before the
+  first release: it gives those six units a second reader, makes the
+  program say when other machines can reach it, and keeps a released
+  change of the tables as it was released. The sixth condition, the
+  owner's approval of release 0.1.0, follows that unit.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs
@@ -94,7 +98,8 @@ More than one layout of data. A review by people.
 
 **Done when.**
 
-1. units 01 to 08 are reviewed and on `main`;
+1. units 01 to 09 are reviewed and on `main`. Unit 09 is the review of
+   units 01 to 06 by somebody who did not build them;
 2. every gate, including those for the database and for the browser, passes
    on the build server;
 3. the open data of at least one real municipality has been imported into
@@ -118,6 +123,7 @@ Design: [RFC 001](./rfcs/accepted/001-foundation.md). Work:
 | 06 | Documentation, RFC process, decision records | Built |
 | 07 | Store: PostgreSQL, the published projection, database roles | Built |
 | 08 | Checks of rendered pages in a browser | Built |
+| 09 | Before the first release: a second reading of units 01 to 06, and two safeguards | Handed over |
 
 ### M2 Experience
 
