@@ -42,12 +42,12 @@ build server. A gate is never switched off to let a change pass.
 | `fmt` | Formatting that differs |
 | `clippy` | Lints, as errors: no `unsafe`, no `unwrap` outside tests, no undocumented public item, the pedantic set |
 | `db` | A store that answers otherwise than the catalog in memory; a role of the database that may do what it must not; a command that starts when it should refuse |
+| `e2e` | A page that scrolls sideways when narrow; a link or control that the keyboard does not reach in order, that does not show its focus, or that is too small; a finding of axe-core; a browser of the tests that is not sandboxed |
 | `test` | A rule of the design that no longer holds; a page that fails the audit of accessibility; a message that is missing in a language |
 | `deny` | A dependency with a known vulnerability, an unlisted license or an unknown origin |
 | `docs` | Documentation that does not build |
 | `rules` | A private path or a home directory in a file; a module or a test in the wrong place; an RFC whose status and folder disagree; a switch in code that starts a browser without its whole sandbox |
 
-Planned gate: `e2e`, the checks of rendered pages (unit 08).
 
 ### After code: review (in force)
 
@@ -133,7 +133,7 @@ Planned gate: `e2e`, the checks of rendered pages (unit 08).
 |---|---|---|
 | The audit of every page in every language | Every change | In force |
 | Tests of the stylesheet and of the catalogs of messages | Every change | In force |
-| Checks of rendered pages in a browser | Every change | Designed (unit 08) |
+| Checks of rendered pages in a browser | Every change | In force: the gate `e2e` |
 | The environments of use, the patterns of the interface and the plan of accessibility are defined | M2 | Proposed |
 | Users of assistive technology try the site | M2, and each later milestone that changes the interface | Proposed |
 | Review by an expert, by the method of the Web Accessibility Infrastructure Committee | Before the pilot, then yearly | Proposed |
@@ -190,7 +190,7 @@ problems, not for judging people.
 
 | Measure | Now (2026-12-28) |
 |---|---|
-| Tests, and at which level | 395 at levels 1 and 2, of which 35 need a database; none at level 3 |
+| Tests, and at which level | 430: 404 at levels 1 and 2, of which 36 need a database; 26 at level 3, in a browser |
 | Gates on the build server | All six pass, since the first push |
 | Open defects by severity | None recorded |
 | Known vulnerabilities in dependencies | None (`cargo deny`) |

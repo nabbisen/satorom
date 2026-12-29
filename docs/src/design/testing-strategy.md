@@ -42,7 +42,8 @@ the tests, is on the page [Development](../guide/development.md).
 | **Two implementations agree** | The catalog over the database answers every question as the catalog in memory does | `satorom-store`: `catalog/tests.rs`, in the gate `db` | Built |
 | **The database** | Migrations apply to an empty database and are checked; importing a file twice changes nothing; a later edition takes away what it no longer lists or states, and only when the operator allows it; the role of the website is refused when it reads a record | `satorom-store`; `satorom`: `tests/db.rs`; in the gate `db` | Built |
 | **Rights, tested by refusal** | The website's role is refused when it reads a record; the writing role is refused when it changes anything on record | `satorom-store`: `owner/tests.rs`, in the gate `db` | Built |
-| **Rendered pages** | Keyboard order and visible focus; no sideways scrolling at 320 pixels; text spacing and enlargement; forced colors; a second opinion from an established rule set | A browser driven by tests | Designed (unit 08) |
+| **Rendered pages** | Keyboard order and visible focus; no sideways scrolling at 320 pixels; the size of targets; a second opinion from an established rule set (axe-core); in Chromium, in both themes. Each check has a page that it has to report | `satorom-e2e`, in the gate `e2e` | Built |
+| **Rendered pages, further** | Text spacing and enlargement; forced colors; another browser | | Proposed |
 | **Real data** | An adapter reads what publishers really publish | By hand, recorded on the page of data sources. The files are not committed | Practiced |
 | **Upgrades** | A site of each released version can be upgraded with its data | | Proposed, from the second release |
 | **Random input** | An adapter, the parser of manifests and the parser of queries never fail in an uncontrolled way | | Proposed |
@@ -89,7 +90,7 @@ documentation.
 | A developer's machine | The gates, through a guard that keeps the machine usable | Linux |
 | The build server | The same gates, on every push to `main` and on every pull request | Ubuntu, x86-64. Running since the first push, on 2026-12-28 |
 | A database for tests | A throw-away PostgreSQL in a container, for the gate `db` | PostgreSQL 18 with PostGIS 3.7, on a developer's machine and on the build server |
-| A browser for tests | Chromium with its driver, for the gate `e2e` | Designed (unit 08) |
+| A browser for tests | Chromium with its driver, for the gate `e2e`. It keeps its sandbox, which a test sees from outside; it can reach the site under test and nothing else | Whatever Chromium the machine has: 159 on a developer's machine and 158 on the build server, on 2026-12-29 |
 
 Only Linux on x86-64 is tested. Nothing in the code is known to depend on
 it, and nothing proves that it does not.
@@ -97,7 +98,8 @@ it, and nothing proves that it does not.
 **A test never passes by being run again, with one exception that is
 counted.** On a developer's machine the guard stops the tests while the
 machine is hot, for minutes, and the clocks of the program and of the
-database go on. A test that needs a database or starts the program sees
+database go on. A test that needs a database, a browser or the built
+program sees
 that it was stopped, and when it failed during a stop it runs again from
 its beginning and says so. Nothing else is ever run twice. The gate names
 the number of such second runs in its last lines, and on the build server,
@@ -107,22 +109,25 @@ counts cannot come from a second run. See
 
 ## The numbers today
 
-As of 2026-12-29: 395 tests, all at levels 1 and 2. 360 of them need
-nothing but the repository; 35 need a database, which the gate `db` starts.
+As of 2026-12-29: 430 tests. 368 of them need nothing but the repository;
+36 need a database, which the gate `db` starts; 26 need a browser, which
+the gate `e2e` drives, and are the tests of level 3.
 
 | Crate | Tests |
 |---|---|
 | `satorom-domain` | 150 |
 | `satorom-import` | 50 |
 | `satorom-web` | 135 |
-| `satorom-store` | 35, of which 22 need a database |
+| `satorom-store` | 32, of which 23 need a database |
 | `satorom` | 25, of which 13 need a database |
+| `satorom-e2e` | 34, of which 26 need a browser |
+| `satorom-test-support` | 4 |
 
 ## Not tested
 
 Stated so that nobody assumes otherwise.
 
-- Any browser, any screen reader, any person. (Level 3.)
+- Any browser but Chromium, any screen reader, any person.
 - Speed, size of pages, and behavior under load.
 - The program behind a real proxy, and over days of running.
 - Any platform other than Linux on x86-64.

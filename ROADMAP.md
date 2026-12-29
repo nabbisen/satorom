@@ -28,7 +28,8 @@ risks and the decisions, is in the book:
   complete. With the seventh, the store, the list of public toilets of a
   real municipality was imported into a database and served in three
   languages. The eighth, the checks of rendered pages in a browser, is
-  handed over and not started.
+  built and passes on the build server; its review has one round left. Then
+  the milestone is checked against its own conditions, below.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs
@@ -113,8 +114,8 @@ Design: [RFC 001](./rfcs/accepted/001-foundation.md). Work:
 | 04 | Website: pages, three languages, audit of accessibility | Built |
 | 05 | Program: `demo`, `import check` | Built |
 | 06 | Documentation, RFC process, decision records | Built |
-| 07 | Store: PostgreSQL, the published projection, database roles | Handed over |
-| 08 | Checks of rendered pages in a browser | Handed over |
+| 07 | Store: PostgreSQL, the published projection, database roles | Built |
+| 08 | Checks of rendered pages in a browser | Built, in review |
 
 ### M2 Experience
 

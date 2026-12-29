@@ -101,6 +101,7 @@ Whatever arrives across a boundary is not trusted.
 | T-16 | B5 | Tampering | A build action is replaced under its tag | Actions are pinned to commits; the token of the gates can only read; the build holds no secret | Low |
 | T-17 | B5 | Elevation | A pull request changes the gates or the workflow to let itself pass | A pull request from outside runs without secrets and with a token that can only read; the architect reviews changes of the gates | Low |
 | T-18 | B5 | Disclosure | A private path, a name of a machine or a secret is committed to the public repository | A gate looks for private paths; no secret exists yet | Low |
+| T-19 | B5 | Tampering | The script that the gate `e2e` downloads for its second opinion (axe-core) is replaced, and runs on a developer's machine or on the build server | The archive and the one file read from it are pinned by their SHA-256, and a change of the pin is reviewed like a dependency. The script runs only inside the browser of the tests, which keeps its sandbox (a test sees it, and a gate refuses a switch that weakens it), resolves no name and is shown only the site under test. It is never committed and is no part of the program | Low |
 
 ## Threats to the store (Built: unit 07)
 

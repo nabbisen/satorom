@@ -28,7 +28,7 @@ has not been done, and the site says so on its own accessibility page.
 | One `h1`, headings in order, landmarks with names, a skip link | People who navigate by structure find their way |
 | Names and values as description lists | "Wheelchair toilet: yes" is read as a pair |
 | State in words, not in color | "May be out of date" and "Reports differ" are text; the border style differs as well |
-| A focus ring of two colors; the links of the navigation, the buttons, the fields of the filter and the links between the pages of the list are at least 44 pixels high at the default text size | Visible on any background; usable with limited dexterity. A link inside a sentence has the height of its line, and the size of every target is measured in a browser only by unit 08 |
+| A focus ring of two colors; the links of the navigation, the buttons, the fields of the filter and the links between the pages of the list are at least 44 pixels high at the default text size | Visible on any background; usable with limited dexterity. A link inside a sentence has the height of its line. The size of every target is measured in a browser by the gate `e2e` |
 | Light and dark colors from tested tokens | Contrast is checked in the gates for both |
 | No animation, no time limit, nothing that moves | Nothing to stop or to wait for |
 | Sizes in `rem`, one column on narrow screens | So that text can be enlarged and the page reflows on a narrow screen |
@@ -67,7 +67,7 @@ checks. Each check has a test that proves that it finds a broken page.
 | The parser had nothing to repair; no identifier is given twice | 4.1.1 (WCAG 2.0) |
 | The page says in which language it is written; text in another language is marked | 3.1.1, 3.1.2 |
 | The page has one title that says something | 2.4.2 |
-| The page tells the browser to use the width of the screen and does not stop a visitor from enlarging it. Whether it then fits a narrow screen is seen only in a browser (unit 08) | a precondition of 1.4.4 and 1.4.10 |
+| The page tells the browser to use the width of the screen and does not stop a visitor from enlarging it. Whether it then fits a narrow screen is seen in a browser, by the gate `e2e` | a precondition of 1.4.4 and 1.4.10 |
 | One first-level heading, at the start; no level is skipped | 1.3.1, 2.4.6 |
 | One header, one main content, one footer; every navigation has a name of its own | 1.3.1, 2.4.1 |
 | The first link leads past the header to the main content | 2.4.1 |
@@ -93,23 +93,49 @@ messages has a reading, and English text contains no Japanese script. Text
 from a dataset, such as a name or an address, has no reading: it is shown
 as its source wrote it.
 
-**Level 3: rendered pages and people.** Not automated yet. On 2026-12-27 the
-pages were opened once in headless Chromium at widths of 800 and 320 pixels
-and in the dark theme, and looked at as images: nothing overflowed, and the
-marks and the focus colors were as designed. That is an observation by the
-developer, not a test.
+**Level 3: rendered pages and people.** The rendered pages are tested; no
+person is part of it yet.
+
+The gate `e2e` shows every kind of page of the demonstration, in every
+language, in the light and the dark theme, to one browser, Chromium. It
+checks:
+
+- that a window 320 pixels wide does not scroll sideways (1.4.10);
+- that the skip link comes first and leads past the header, and that the
+  Tab key then reaches every link and control once, in the order of the
+  document (2.1.1, 2.4.1, 2.4.3), and that the last of them does not keep
+  the focus (2.1.2);
+- that each of them shows an outline at least 2 pixels wide, with a
+  contrast of 3 to 1 against its background, and lies inside the window
+  (2.4.7, 1.4.11);
+- that targets are at least 24 by 24 pixels, but for links in running
+  text (2.5.8). This is stricter than the criterion on purpose: a small
+  target is not excused for the space around it;
+- and it asks axe-core, an independent set of rules, limited to its rules
+  for WCAG 2.0, 2.1 and 2.2 at levels A and AA.
+
+Every check has a page that is broken in one way and that it has to
+report. As of 2026-12-29 no check finds anything on any page, and axe-core
+leaves nothing undecided. The checks come out the same on a developer's
+machine (Chromium 159, Latin text in Noto Sans) and on the build server
+(Chromium 158, Latin text in DejaVu Sans); Japanese text is drawn with
+Noto Sans CJK JP on both.
+
+What this is not: a test with a screen reader, or by a person. A page can
+pass every one of these checks and still be hard to use.
 
 ## Not checked
 
 - Any screen reader, any voice control, any switch device.
-- Keyboard operation in a browser, including the order and the visibility of
-  focus.
-- Forced colors (the high-contrast mode of Windows) and text enlarged to
-  200 % in a real browser.
+- Using a control with the keyboard beyond the skip link, and whether
+  something covers the element that has the focus.
+- Any browser but Chromium, and any telephone.
+- Forced colors (the high-contrast mode of Windows), text enlarged to
+  200 %, and wider spacing of text (1.4.12), in a real browser.
 - Whether Easy Japanese is easy for the people it is for.
 - How screen readers read furigana.
 
-Unit 08 of RFC 001 adds tests with one real browser. Which devices,
+Which devices,
 browsers and assistive technologies the platform supports, how the
 interface is built from patterns, and how accessibility is tested and by
 whom, is the work of milestone M2 *Experience*, which also brings users of

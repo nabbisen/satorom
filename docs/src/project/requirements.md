@@ -150,11 +150,11 @@ person with the stated role; "gate" means a check that every change passes.
 
 | | Requirement | State | Verified by |
 |---|---|---|---|
-| QR-A1 | Every public page is designed for JIS X 8341-3:2016 level AA and for the criteria that WCAG 2.2 adds at A and AA | Built for the pages of M1, at evidence levels 1 and 2 | Gate: the audit over every page in every language |
+| QR-A1 | Every public page is designed for JIS X 8341-3:2016 level AA and for the criteria that WCAG 2.2 adds at A and AA | Built for the pages of M1, at evidence levels 1 and 2, and at level 3 for what one browser can show | Gates: the audit over every page in every language; `e2e`, the rendered pages in Chromium with axe-core |
 | QR-A2 | No conformance is claimed before a test by the method that the claim needs | Built: the site says so | Review at each release |
-| QR-A3 | Every function works without a script, a mouse, a map or color vision | Built for M1 | Gate: the content security policy and the audit; rendered checks are Designed (unit 08) |
+| QR-A3 | Every function works without a script, a mouse, a map or color vision | Built for M1 | Gates: the content security policy and the audit; `e2e`, in which the keyboard alone reaches every link and control |
 | QR-A4 | Every message exists in all three languages, and in Easy Japanese every kanji has a reading | Built | Gate: tests of the catalogs |
-| QR-A5 | Text and controls meet the contrast ratios in the light and the dark theme, and the focus is visible | Built | Gate: tests of the stylesheet |
+| QR-A5 | Text and controls meet the contrast ratios in the light and the dark theme, and the focus is visible | Built | Gates: tests of the stylesheet; `e2e`, which measures the outline of the focus on the rendered page in both themes |
 | QR-A6 | The pages are used by people who use assistive technology in M2, are tested by the method of the standard before a public pilot, and are looked at again after every large change of the interface | Proposed (M2, M7) | Record of the sessions; report of the test |
 
 ### Privacy

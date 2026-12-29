@@ -25,6 +25,11 @@ The reasons are in the [decision records](../adr/README.md).
 | `satorom` | The command-line program: the demonstration, the check of a dataset, and the commands that need the database. | Hold logic that a test would have to reach. |
 | `satorom-store` | PostgreSQL: the records, which are only ever added to; the published projection; a `Catalog` over the projection; and one way in for each of three database roles. | Decide what is published. That is a rule of the domain: the store chooses the batch that speaks for a source, and holds no other rule. |
 
+Two crates more hold no part of the program. `satorom-e2e` is the checks
+of the rendered pages in a real browser, and `satorom-test-support` is
+what the tests of several crates share. Nothing depends on the first, and
+the others have the second for their tests only.
+
 Dependencies point one way: every crate may use `satorom-domain`, and
 `satorom-domain` uses none of the others. `satorom-web` and `satorom-import`
 do not know each other outside tests. `satorom-web` does not know
@@ -92,14 +97,12 @@ query or a browser name.
 | Accessibility | HTML-first pages, three languages, checks in the gates, a statement that claims only what was tested. [Accessibility](accessibility.md) |
 | Privacy | No account, cookie or script in this milestone; a log without personal data; publication as a separate step. [Privacy](privacy.md) |
 | Security | A small surface: one program, read-only pages, a strict content security policy, forbidden `unsafe`, checked dependencies. [Security](security.md) |
-| Maintainability | Five small crates with one direction of dependency; rules as plain functions with tests beside them; lints as errors |
+| Maintainability | Five small crates with one direction of dependency, and two more that hold tests only; rules as plain functions with tests beside them; lints as errors |
 | Openness | Apache-2.0 code; the vocabulary as a reviewed data file; the origin and the license of every record shown |
 | Sustainability | One binary and one database; no service of a third party at run time; modest hardware |
 
 ## Planned, not built
 
-- **Checks of rendered pages** (RFC 001 unit 08): a browser driven by tests,
-  for what the HTML alone cannot show.
 - **Contributions, moderation, referral, analysis**: later milestones. Their
   decisions that shape the foundation are recorded already:
   [location privacy](../adr/0005-location-privacy.md),
