@@ -77,9 +77,9 @@ explains the manifest, the report, and how to set up a database.
 - **The map is not the platform.** Every page is plain HTML from the server:
   no script, no cookie, no request to a third party. It is built from links
   and form controls only, so that a keyboard is enough, and it is designed
-  for JIS X 8341-3:2016 level AA. It has not been tested in a browser by
-  the gates or with assistive technology yet, and no conformance is claimed
-  until it has been.
+  for JIS X 8341-3:2016 level AA. The gates check its pages in one browser;
+  it has not been tested with assistive technology yet, and no conformance is
+  claimed until it has been.
 - **Easy Japanese is a language of the site**, not a translation that comes
   later. Every kanji of the site's own text has its reading; names and
   addresses from a dataset are shown as their source wrote them.
