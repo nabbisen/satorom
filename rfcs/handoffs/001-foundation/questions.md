@@ -61,10 +61,13 @@ The ways that I see, none of them tried:
 3. `sysctl` that lifts the restriction for every program of the job.
 4. The Google Chrome of the image in place of Chromium, which the unit names.
 
-**Proposal:** 1. I did not take it myself: it loosens a protection of the
-machine that runs the build, and the handoff keeps the settings of the build
-server's host from whoever builds a unit. If a step of a job is not such a
-setting, say so and I take it.
+**Proposal:** 1. The step needs `sudo` inside the job, on the build server
+and on no developer's machine. I did not take it myself: it loosens a
+protection of the machine that runs the build, and the settings of CI on the
+host are not the team's to change. If a step of a job is not such a setting,
+say so, or let the owner say so, and I take it: the step, then `1eddaf8`
+again. The sandbox's own message was not among the lines that were printed,
+so the cause stays reasoned until a run shows that the step cures it.
 
 ## Answered
 
