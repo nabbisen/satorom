@@ -10,6 +10,7 @@
 mod checks;
 mod driver;
 mod pages;
+mod processes;
 mod site;
 #[cfg(test)]
 #[path = "../../../satorom-store/src/testing/stops.rs"]

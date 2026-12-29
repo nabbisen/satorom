@@ -23,6 +23,8 @@ use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
 
+use crate::processes::{ended_with, program_folder, running};
+
 /// What can go wrong while a test arranges or looks.
 pub(crate) type Done<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
@@ -50,6 +52,8 @@ pub(crate) struct Browser {
     session: String,
     /// Everything that the browser writes goes here, under `target/`.
     home: PathBuf,
+    /// The folder of the browser's own program, noted while it runs.
+    folder: Option<PathBuf>,
     pub(crate) version: String,
 }
 
@@ -96,6 +100,7 @@ impl Browser {
             port: 0,
             session: String::new(),
             home,
+            folder: None,
             version: String::new(),
         };
         browser.port = announced_port(output.ok_or("chromedriver has no output")?)?;
@@ -126,6 +131,12 @@ impl Browser {
             .await?;
         browser.session = text(&session["sessionId"])?;
         browser.version = text(&session["capabilities"]["browserVersion"])?;
+        // Noted now: at the end the browser may be gone, and only what left
+        // its family is still there.
+        browser.folder = Some(
+            program_folder(&running(), browser.driver.id())
+                .ok_or("the folder of the browser's program cannot be read")?,
+        );
         Ok(browser)
     }
 
@@ -289,11 +300,16 @@ impl Drop for Browser {
     /// Ends the driver and whatever of its browser is left, also when a test
     /// fails half-way. Nothing here may fail a test.
     fn drop(&mut self) {
-        let left = processes_of(self.driver.id(), &self.home);
+        let left = ended_with(
+            &running(),
+            self.driver.id(),
+            &self.home,
+            self.folder.as_deref(),
+        );
         if !left.is_empty() {
             Command::new("kill")
                 .arg("-KILL")
-                .args(&left)
+                .args(left.iter().map(ToString::to_string))
                 .stderr(Stdio::null())
                 .status()
                 .ok();
@@ -302,48 +318,4 @@ impl Drop for Browser {
         self.driver.wait().ok();
         fs::remove_dir_all(&self.home).ok();
     }
-}
-
-/// The processes that the driver started, and those that were started with a
-/// folder of this browser and have left that family.
-fn processes_of(driver: u32, home: &Path) -> Vec<String> {
-    let Ok(entries) = fs::read_dir("/proc") else {
-        return Vec::new();
-    };
-    let inside = format!("{}/", home.display());
-    let mut parents = Vec::new();
-    let mut found = Vec::new();
-    for entry in entries.flatten() {
-        let Ok(id) = entry.file_name().to_string_lossy().parse::<u32>() else {
-            continue;
-        };
-        if let Ok(stat) = fs::read_to_string(entry.path().join("stat"))
-            && let Some((_, after)) = stat.rsplit_once(')')
-            && let Some(parent) = after.split_whitespace().nth(1)
-            && let Ok(parent) = parent.parse::<u32>()
-        {
-            parents.push((id, parent));
-        }
-        if fs::read(entry.path().join("cmdline"))
-            .is_ok_and(|line| String::from_utf8_lossy(&line).contains(&inside))
-        {
-            found.push(id);
-        }
-    }
-    let mut family = vec![driver];
-    let mut at = 0;
-    while at < family.len() {
-        let parent = family[at];
-        family.extend(
-            parents
-                .iter()
-                .filter(|(_, p)| *p == parent)
-                .map(|(c, _)| *c),
-        );
-        at += 1;
-    }
-    found.extend(&family[1..]);
-    found.sort_unstable();
-    found.dedup();
-    found.iter().map(ToString::to_string).collect()
 }
