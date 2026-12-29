@@ -23,7 +23,7 @@ use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
 
-use crate::processes::{ended_with, program_folder, running};
+use crate::processes::{Isolation, ended_with, not_held, program_folder, renderers, running};
 
 /// What can go wrong while a test arranges or looks.
 pub(crate) type Done<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -230,6 +230,25 @@ impl Browser {
             json!({"cmd": command, "params": parameters}),
         )
         .await
+    }
+
+    /// What is not as it should be with the sandbox of this browser, as
+    /// `/proc` shows it. A renderer that has only just started may not have
+    /// its filter yet, so it is looked at again, for a limited time.
+    pub(crate) async fn not_held_by_its_sandbox(&self) -> Vec<String> {
+        let test = Isolation::of(std::process::id());
+        let deadline = Instant::now() + WAIT_LIMIT;
+        loop {
+            let found: Vec<_> = renderers(&running(), self.driver.id())
+                .into_iter()
+                .map(|id| (id, Isolation::of(id)))
+                .collect();
+            let wrong = not_held(&found, &test);
+            if wrong.is_empty() || Instant::now() > deadline {
+                return wrong;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
     }
 
     /// Ends the session, which closes the browser.

@@ -583,6 +583,22 @@ fn the_browser_resolves_no_name_not_even_that_of_this_machine() -> io::Result<()
     })
 }
 
+/// The browser runs a script that was downloaded, so its sandbox is looked at
+/// while it runs, and not believed: see `processes::not_held`.
+#[test]
+#[ignore = "needs a browser: run the gate e2e"]
+fn every_renderer_of_the_browser_is_held_by_its_sandbox() -> io::Result<()> {
+    again_if_stopped(async || {
+        let site = one_page(SOUND).await.expect("a page to serve");
+        let browser = browser_of(Theme::Light, &site)
+            .await
+            .expect("a browser that can be asked");
+        let found = browser.not_held_by_its_sandbox().await;
+        none(&found);
+        browser.end().await.expect("an end");
+    })
+}
+
 // ---------------------------------------------------------------------
 // What the gate says about the machine
 // ---------------------------------------------------------------------

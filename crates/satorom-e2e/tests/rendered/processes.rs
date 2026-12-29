@@ -1,8 +1,8 @@
 //! The processes of a browser, as `/proc` tells of them: which of them are
-//! ended with it.
+//! ended with it, and whether its renderers are held by its sandbox.
 //!
-//! What is chosen depends only on what was read, so it is tried without a
-//! browser.
+//! What is chosen and judged depends only on what was read, so it is tried
+//! without a browser.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -102,5 +102,60 @@ pub(crate) fn ended_with(
                     && one.command.contains(&inside))
         })
         .map(|one| one.id)
+        .collect()
+}
+
+/// What `/proc` shows of how one process is held.
+#[derive(Debug)]
+pub(crate) struct Isolation {
+    /// The value of `Seccomp:`: 2 is a filter of system calls.
+    pub(crate) seccomp: Option<u32>,
+    /// Its namespace of users and its namespace of processes.
+    pub(crate) user: Option<PathBuf>,
+    pub(crate) pid: Option<PathBuf>,
+}
+
+impl Isolation {
+    pub(crate) fn of(id: u32) -> Self {
+        let at = PathBuf::from(format!("/proc/{id}"));
+        let status = fs::read_to_string(at.join("status")).unwrap_or_default();
+        Self {
+            seccomp: status
+                .lines()
+                .find_map(|line| line.strip_prefix("Seccomp:")?.trim().parse().ok()),
+            user: fs::read_link(at.join("ns/user")).ok(),
+            pid: fs::read_link(at.join("ns/pid")).ok(),
+        }
+    }
+}
+
+/// The processes of the type `renderer` among those that the driver started.
+pub(crate) fn renderers(processes: &[Process], driver: u32) -> Vec<u32> {
+    descendants(processes, driver)
+        .into_iter()
+        .filter(|one| one.has_word("--type=renderer"))
+        .map(|one| one.id)
+        .collect()
+}
+
+/// What is not as it should be with these renderers, seen from a process that
+/// is held as `test` is. Nothing when there is at least one, and each runs
+/// under a filter of system calls and in a namespace of its own. What cannot
+/// be read is not taken to be as it should be.
+pub(crate) fn not_held(renderers: &[(u32, Isolation)], test: &Isolation) -> Vec<String> {
+    if renderers.is_empty() {
+        return vec!["no process of the type renderer was found".to_owned()];
+    }
+    let apart = |one: &Option<PathBuf>, other: &Option<PathBuf>| {
+        one.is_some() && other.is_some() && one != other
+    };
+    renderers
+        .iter()
+        .filter(|(_, one)| {
+            one.seccomp != Some(2) || !(apart(&one.user, &test.user) || apart(&one.pid, &test.pid))
+        })
+        .map(|(id, one)| {
+            format!("renderer {id} is not held by the sandbox: {one:?}, the test: {test:?}")
+        })
         .collect()
 }
