@@ -7,6 +7,209 @@ and sections 8, 14 and 15.
 unit, for the six that never had one. Part 3 prepares FR-705.
 **Depends on.** Units 01 to 08, which are on `main`.
 
+## After the fourth review (2026-12-30)
+
+**Step 1 is approved**, on `main` at `decf23c`: the program is built
+without the client of HTTP and without the filter language of the log,
+and three packages have left the lock file.
+
+**Part 1 is done, and it did what it is for.** 92 breakages, the page on
+running followed and used wrongly, every gate broken on purpose, and the
+code read: 29 findings, F5 to F33, and three recommendations. The
+architect ran F5, F6, F7, F9, F12 to F17, F32, F33 and the first two
+recommendations against the program of `decf23c`, and read the code of
+the others. **All 29 are accepted.** None changes anything before this
+section: it is the answer that part 1 waited for.
+
+The design changed first: RFC 001, section 6, "What the rest of the
+second reading changed in the design". Read it before this list. Where
+this section and the RFC differ, stop and ask.
+
+### What the architect decided otherwise than you proposed
+
+| | You proposed | Decided, and why |
+|---|---|---|
+| F5 | Check the quotation marks before reading, and refuse the file | **A record lies on one line.** A record with a line break inside a cell is set aside, with the lines that it covers; a header row with one refuses the file. One rule and one reader: a check of our own beside the library's would be a second reading of the same file that could differ from the first. It also covers what you named as not covered, two stray marks that close each other |
+| F6 | Set aside a row with a cell that is not blank beyond the header; short rows stay | **As many cells as the header row, no more and no fewer.** A short row is the same fault: `1,駅前,999997,有,無` under your six headers gave the area "999997 有" and wheelchair "no" (ran). Blank cells at the end are no exception: `1,駅前,999997,架空町,,有,` has seven cells, the last one blank, and moves the answers all the same |
+| F7 | The body's name only with the body's code | That, as a rule of **pairs** of a code and a name, in the RFC. It covers the mirror of your case too: the code of the body with the name of where the place lies gave "999997 見本市" (ran) |
+| F9 | Narrow the requirement | Done, by the architect: QR-S3 and the networking page say it. You owe the test that these answers have no body |
+| F12 | Say that the date is written in quotation marks | As you proposed. The other way, taking a date without them, can still be allowed later; the reverse could not |
+| F14 | Require a character that shows | **At least one letter or digit**, in every line of text and not only in a name: a credit that nobody can see is no credit either (FR-101). The standard library knows letters and digits of every script; a list of characters that do not show would never be complete |
+| F17 | The design decides | **Refused in a manifest**, with the reason. A setting that is not taken must not pass in silence |
+| F24 | Yours | The words change, in the three languages: below |
+| F33 | `writeln!` in `check.rs` | **Every command that prints**, the commands of the database among them (`database.rs`, unit 07): one way of writing for all. After `import apply` or `db migrate` has changed the database, a report that cannot be written must not read as a change that was not made |
+| Recommendation 3 | The report names how many rows it read | Not taken. With the rules of F5 and F6 no line of a file can go unreported, and a number that the operator has nothing to compare with would not show a loss |
+
+Recommendations 1 and 2 are taken: step 3 and step 4.
+
+### The fifth round
+
+In this order, one commit for each step or more where a step is large.
+The code of units 01 to 06 is open to you **for these corrections and
+for nothing else**. Every change comes with a test that fails without
+it; show that it fails, as you did for the limits in the third round.
+
+**Step 1. A list is read strictly** (`satorom-import`): F5, F6, F7, F32.
+
+- A record with a line break inside a cell is set aside. The reason
+  names the first and the last line of the file that the record covers.
+- A header row with a line break inside a cell refuses the file.
+- A record with more or fewer cells than the header row is set aside.
+  The reason gives both numbers. A row of nothing but blank cells is
+  passed over as before, whatever its length.
+- The area by pairs, as the RFC says. Tests: your case of F7 is set
+  aside; the mirror case gives the body's code with the body's name; a
+  row whose two codes are equal and that names only one of them is read;
+  the manifest's name is taken where its code is the same; the stripping
+  of the prefecture's name from the body's name stays.
+- A header row that is one cell with a tab or a semicolon in it refuses
+  the file with the reason that the cells are not separated by commas.
+- **The demonstration data must still be read whole.** If a rule sets
+  aside a row of it, the row is wrong: correct the row, and say so in
+  the request.
+- Not decided, and not yours to change: a quotation mark inside a cell in
+  quotation marks that is not doubled, as in `"新"公園`. The library
+  reads it in its own way. No row is lost by it.
+
+**Step 2. Text, the manifest and the vocabulary** (`satorom-domain`,
+`satorom-import`): F14, F12, F13, F17, F31.
+
+- `clean_line` refuses a line without a letter or digit
+  (`char::is_alphanumeric`) with a reason of its own, which is not
+  "empty": the cell is not missing. A record with such a name is set
+  aside with that reason; a manifest with such a credit is refused.
+- `as_of` without quotation marks: the refusal says that the date is
+  written in quotation marks, with an example, and holds neither "map"
+  nor another word of the library.
+- `format` is read first and by itself, in the manifest and in the
+  vocabulary. A file of format 2 with a field that format 1 does not
+  know is refused for its format. Both tests of another format try `0`
+  as well (F31).
+- A manifest whose `area_code` names a whole prefecture is refused with
+  a reason that says what to do: leave the area out, and the rows say
+  where each place lies.
+
+**Step 3. The site** (`satorom-web`): F15, F26, F27, F29, F30, and the
+method in the log.
+
+- `Q=` is read as `q=`. A language with the weight 0 is not chosen, also
+  not through `*`. Where every language that the site has is refused,
+  the site's first language is served: a page has to come.
+- The audit requires on every page the link to the sources (F26), and
+  refuses an element that makes a browser connect elsewhere (F27) as you
+  proposed.
+- The test of the headers names each header and its value itself (F29).
+  One assertion holds the limit of a request at 15 seconds (F30).
+- The log names the method of a request as one of `GET`, `HEAD`, `POST`,
+  `PUT`, `DELETE`, `CONNECT`, `OPTIONS`, `TRACE`, `PATCH`, or as
+  `other`. A test sends a method of some thousand letters and reads a
+  line that does not hold it.
+
+**Step 4. The program** (`satorom`): F33, F16, F25, F28, F9, and the
+colors of the log.
+
+- One function writes what a command prints, for every command. A
+  failure of writing is returned as an error: the program says that it
+  could not write its output, with the system's reason, and ends with
+  code 1. After a command has changed the database, the message says
+  first that the change was made. Tests: `import check` into a pipe
+  whose reader has gone ends with code 1 and without the word "panicked"
+  (`tests/process.rs`).
+- `--listen`: the refusal names the form, an IP address and a port, with
+  `127.0.0.1:8080` as its example, and says that a name is not taken.
+- Two process tests of `import check` (F25): a dataset that can be read
+  prints the report and ends with success; one that cannot ends with
+  code 1 and says why.
+- A process test (F28): after a request at `--log debug`, the log holds
+  neither the port nor the address of the client.
+- A test in `serving/tests.rs` (F9): what is no request is answered with
+  400 and no body.
+- The log is written with color codes only when the standard error
+  stream is a terminal. A process test reads a log without the escape
+  character.
+
+**Step 5. The words** (`locales`): F19 to F24. The texts are below, and
+are to be taken as they stand. They were written by the architect and
+read by no native reader; that reading is owed before a public site, as
+for every other message.
+
+**Step 6. The tools** (`tools/`): F8, F10, F11, F18.
+
+- `heavy.py` passes `SIGHUP` on as it passes on the other two.
+- `gate.py` ends in order on `SIGTERM` and on `SIGHUP`, in every gate
+  and not only in `db`: what a gate started is stopped and removed.
+- `rules`: the four forms of F10 are refused, and every refusal names
+  the line (F18).
+- `docs`: the five forms of F11 are refused.
+- Evidence: your scripts of 1c, run again, with every row "caught".
+
+**Step 7. The book and the change log.** `data-sources.md` states the
+three rules of reading and the rule of pairs, in the place where it
+says how a file is read, and that a name without its code decides
+nothing. `data-model.md`, "Text": a line needs a letter or digit.
+`running.md`: what changed of what an operator sees. `CHANGELOG.md`.
+The numbers of tests are the architect's.
+
+**Evidence that the fifth request owes**, beside the tests: your probes
+of the fourth round run again (`wrong.py`, `probe.py`, `guard_probe.py`,
+the pipe, `rules.py`), with the output before and after; and the rows of
+your table of 1a that said "none" (103c, 103d, 109c, 109d, P2c, P3c, the
+six of S3, R1a, M4a, M4b), broken again, each now with the test that
+fails.
+
+**Not yours.** The three published lists that the adapter read on
+2026-12-27 are tried again by the architect, in the review. The threat
+model and the page of requirements are the architect's, and follow the
+fifth round.
+
+### The words of step 5
+
+Japanese (`ja`):
+
+```text
+home-lead = 車椅子で使えるトイレなど、出かける前に知りたい情報を、いつの情報か、どのように得られた情報かとあわせて表示します。
+home-what-dates = それぞれの情報の日付と、情報を得た方法。
+home-trust-text = このサイトは、場所に点数をつけません。だれが、いつ、どのように得た情報なのかをそのまま表示します。
+conditions-intro = それぞれの情報に、日付と、情報を得た方法を表示しています。
+condition-methods-label = 情報を得た方法
+status-stale-note = 「古い情報かもしれません」と表示している情報は、情報の日付から時間がたっています。出かける前に、施設にたしかめることをおすすめします。
+about-reading-event = 場所の状態は変わります。このサイトは「だれが、いつ、どのように知ったか」とあわせて報告を記録し、それをまとめて表示します。公的機関が公表したデータの日付は、そのデータの日付です。その日にだれかが現地で確認したという意味ではありません。
+```
+
+English (`en`):
+
+```text
+home-lead = Find what you need to know before going out, such as toilets that wheelchair users can use, together with the date of each piece of information and how it is known.
+home-what-dates = The date of each piece of information, and how it is known.
+home-trust-text = This site does not give places a score. It shows who stated what, when, and how they knew it, as it is.
+conditions-intro = Each piece of information is shown with its date and with how it is known.
+condition-methods-label = How it is known
+status-stale-note = Information marked “May be out of date” has a date that lies a long time back. We recommend checking with the facility before you go.
+about-reading-event = The state of a place changes. This site records reports, each with who stated it, on which day, and how they knew it, and shows what they say together. The date of data that a public body published is the date of that data. It does not mean that somebody looked at the place on that day.
+```
+
+Easy Japanese (`ja-simple`). The first seven are F24, then F19, F20,
+F21, F22 and F23:
+
+```text
+home-lead = 車《くるま》いすで 使《つか》える トイレなど、出《で》かける 前《まえ》に 知《し》りたい 情報《じょうほう》を 見《み》る ことが できます。いつの 情報《じょうほう》か、どうやって 知《し》った 情報《じょうほう》かも わかります。
+home-what-dates = それぞれの 情報《じょうほう》の 日《ひ》にちと、情報《じょうほう》を 知《し》った 方法《ほうほう》。
+home-trust-text = この サイトは、場所《ばしょ》に 点数《てんすう》を つけません。だれが、いつ、どうやって 知《し》った 情報《じょうほう》かを、そのまま 見《み》せます。
+conditions-intro = それぞれの 情報《じょうほう》に、日《ひ》にちと、情報《じょうほう》を 知《し》った 方法《ほうほう》を 書《か》いて います。
+condition-methods-label = 情報《じょうほう》を 知《し》った 方法《ほうほう》
+status-stale-note = 「古《ふる》い 情報《じょうほう》かも しれません」と 書《か》いて ある 情報《じょうほう》は、情報《じょうほう》の 日《ひ》にちから、長《なが》い 時間《じかん》が たって います。出《で》かける 前《まえ》に、その 場所《ばしょ》に 聞《き》いて ください。
+about-reading-event = 場所《ばしょ》の ようすは 変《か》わります。この サイトは「だれが、いつ、どうやって 知《し》ったか」と いっしょに 情報《じょうほう》を あつめて 見《み》せます。役所《やくしょ》が 出《だ》した データの 日《ひ》にちは、その データの 日《ひ》にちです。その 日《ひ》に だれかが その 場所《ばしょ》で 見《み》て たしかめた、と いう 意味《いみ》では ありません。
+about-privacy-text = この サイトは、Cookie（クッキー）を 使《つか》いません。あなたを 追跡《ついせき》しません（あなたが 見《み》た ページを あつめて、あなたの ことを 調《しら》べる ことは しません）。いまは、名前《なまえ》を 登録《とうろく》する ことや、情報《じょうほう》を 送《おく》る ことは できません。
+condition-sources-label = 同《おな》じ ことを 言《い》って いる 人《ひと》や ところの 数《かず》
+accessibility-known-ruby = やさしい 日本語《にほんご》の ページの ふりがなは、読《よ》み上《あ》げの ソフトに よっては、2回《かい》 読《よ》まれる ことが あります。
+source-credit-label = 出典《しゅってん》（この データを 使《つか》う ときに 書《か》く ことば）
+about-stage-text = いまは 最初《さいしょ》の 段階《だんかい》です。役所《やくしょ》が 出《だ》した データを、出《だ》した ところと 日《ひ》にちと いっしょに 見《み》せて います。使《つか》う 人《ひと》が 情報《じょうほう》を 送《おく》る しくみと、よく する ための 意見《いけん》を とどける しくみは、これから、障害《しょうがい》の ある 人《ひと》など、まちで こまる ことが ある 人《ひと》たちと いっしょに つくります。
+```
+
+If a test of the messages refuses one of these texts, a reading that is
+missing or a word that the gate of rules refuses, stop and ask: do not
+reword it.
+
 ## After the third review (2026-12-30)
 
 **The corrections of the third round are approved.** They are on `main`
