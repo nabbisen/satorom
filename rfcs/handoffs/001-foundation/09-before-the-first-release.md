@@ -7,6 +7,93 @@ and sections 8, 14 and 15.
 unit, for the six that never had one. Part 3 prepares FR-705.
 **Depends on.** Units 01 to 08, which are on `main`.
 
+## After the fifth review (2026-12-30)
+
+**The seven steps of the fifth round are approved**, on `main` at
+`fa33ccb`. The architect ran the cases of the fourth review again
+against that program: each fault is gone. The three published lists are
+read as before, 82, 35 and 191 places, none set aside.
+
+**The unit is not complete.** Two things are left, and they are the
+sixth round. The design changed first for both: RFC 001, section 6,
+"What the fifth round changed in the design", and the paragraph on text
+above it.
+
+### The sixth round
+
+**Step 1. The program does not wait for its log, and does not fail with
+it** (`satorom`). This answers what stands at the top of your fifth
+request. It stays named there and in the review only, until this step is
+on `main` and approved: the commit says what the program does now, as
+the RFC does, and not what it did.
+
+- A writer of the program's own takes every line that goes to the
+  standard error stream after the arguments are read: the lines of the
+  log, and the last message of a failure in `main`. It holds at most
+  1024 lines. A thread of its own writes them. A module of its own,
+  with its tests beside it.
+- Handing a line over never waits. A line that finds the writer full, or
+  that the stream does not take, is lost and counted. Nothing panics and
+  nothing fails for it.
+- When the stream takes a line again, the writer first writes one line
+  that says how many lines were lost. If that line is not taken either,
+  the count stays.
+- One line of the log is handed over whole, however the logging library
+  writes it.
+- At the end of the program, on every way out, the lines that are held
+  are waited for, 2 seconds at the most. The code of the end is the one
+  that the program would have ended with.
+- `log_internal_errors(false)` on the builder, as you proposed.
+- The writer is given what it writes to, so that a test gives it a
+  stream that fails or that takes nothing. Standard library only: no
+  package is added.
+
+Tests, each failing without the change:
+
+- of the writer: a line handed over is written; a stream that fails
+  loses the line and panics nowhere, and when it works again the next
+  line comes after one that gives the number lost; with a stream that
+  takes nothing, more lines than the writer holds are handed over
+  without waiting, the rest is counted, and the end returns within its
+  limit;
+- of the program (`tests/process.rs`): a server whose log's reader has
+  gone answers a request, and ends with success when told to stop; a
+  server whose log nobody reads answers 2,000 requests one after
+  another, and ends with success within the limits when told to stop.
+  The second case is the architect's, and is in the review.
+
+**Step 2. Text in a cell that may be empty** (`satorom-domain`,
+`satorom-import`). You were right to ask, and you had read the rule as
+it was written: the rule was wrong there.
+
+- A cell that may be empty and holds no letter and no digit is read as
+  an empty cell: the reading, the English name, `設置位置`, the address
+  and each of its parts, the name of an area in its pair.
+- The name, and every text that is required, is as now: the record is
+  set aside, the manifest refused, with the reason that the text holds
+  no letter and no digit.
+- A column of answers is as now: `－` where `有`, `無` or a number is
+  expected sets the record aside.
+- Tests: a record with `－` in each of the cells named above is read,
+  and has no value there; your tests of the name and of the credit stay
+  as they are.
+
+**Step 3. The book and the change log.** The sentence of
+`data-sources.md` on cells of signs alone; `running.md`, where it speaks
+of the log: that the program goes on when its log cannot be written or
+is not read, that lines are then lost, and that the log says how many
+when it is written again; `CHANGELOG.md`.
+
+**Evidence that the sixth request owes:** your two scripts of the top of
+the fifth request and the architect's case, run again, before and after;
+every gate.
+
+**Answered, of what you asked in the fifth request:** the commit that
+does not pass `clippy` by itself stays as it is, since history is not
+rewritten; what you did beyond the letter of the unit is accepted, each;
+`rules` names no line where it refuses a whole file, which is right; the
+count of the checks of the audit is corrected by the architect.
+
 ## After the fourth review (2026-12-30)
 
 **Step 1 is approved**, on `main` at `decf23c`: the program is built
