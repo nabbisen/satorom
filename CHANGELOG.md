@@ -140,12 +140,17 @@ Nothing has been released yet.
   with more or fewer cells than the header row, is set aside; a header row
   with a line break, or not separated by commas, refuses the file. A name of
   an area is taken only from where its code is.
-- A line of text needs at least one letter or digit. A manifest is refused
-  when its area is a whole prefecture; a date without quotation marks and a
+- A line of text needs at least one letter or digit; where a cell may be
+  empty, a sign alone, such as a dash, is read as an empty cell. A manifest is
+  refused when its area is a whole prefecture; a date without quotation marks and a
   file of another format are refused with a reason that says so.
 - What a command prints that cannot be written is a failure with its reason
   and code 1, no longer a panic. After a change of the database the message
   says that it was changed.
+- The program does not wait for its log. A line of the log that cannot be
+  written, or that finds 1024 lines still waiting, is lost and counted; the
+  site goes on, and the log says how many were lost when it is written again.
+  At its end the program waits 2 seconds at most for the log.
 - `--listen` says which form it needs. The log has color codes in a terminal
   only, and names a method that HTTP names, or `other`.
 - The site does not choose a language that the browser refuses with the

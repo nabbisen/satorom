@@ -47,6 +47,14 @@ find a fault. Any other word, an empty value among them, is refused at start.
 How long the program waits, and how it stops, is under
 [Connections and stopping](#connections-and-stopping).
 
+The program does not wait for its log. Where the standard error stream cannot
+be written, or is not read, the program goes on: a request is answered, and
+the program starts and stops, whether or not a line of the log could be
+written. Up to 1024 lines wait to be written. Further ones are lost, and so
+is a line that the stream does not take. When the stream takes a line again,
+the log first says how many were lost, as in
+`satorom: 386 lines of the log were lost`.
+
 What a command prints goes to the standard output stream. When it cannot be
 written, because the reader of a pipe has gone or a disk is full, the
 program says so with the reason and ends with code 1. A command that has
@@ -259,8 +267,9 @@ proxy in front of it.
 On `Ctrl-C` or `SIGTERM` the program takes no new connection, answers the
 requests that are under way, and ends after 20 seconds at the latest,
 whatever is still open. It then says in the log, as a warning, how many
-connections it closed unfinished, and ends with success. Whatever stops it,
-such as a service manager, has to give it those 20 seconds.
+connections it closed unfinished, and ends with success. It then waits at
+most 2 seconds for the lines of the log that are not yet written. Whatever
+stops it, such as a service manager, has to give it those 22 seconds.
 
 ## Making the public places again
 

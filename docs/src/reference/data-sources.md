@@ -36,9 +36,12 @@ In a manifest it is `layout = "public-toilets"`.
 - A count is a whole number in ASCII digits.
 - A position needs both a latitude and a longitude, in degrees, in Japan.
 - A line of text, such as a name, a reading or an address, holds at least one
-  letter or digit. A cell of signs alone, such as `－` for "none", or of
-  characters that nobody can see, sets the record aside, also in a column
-  that may be empty. Leave such a cell empty.
+  letter or digit. Where a cell may be empty, as the reading, the English
+  name, the place at the address, the address and each of its parts, and the
+  name of an area may, a cell of signs alone, such as `－` for "none", or of
+  characters that nobody can see, is read as an empty cell. In a name, or in
+  any other text that is required, it sets the record aside. So it does in a
+  column of answers, of codes or of degrees: a sign is none of those.
 - A record with a cell that cannot be read in this way is set aside whole,
   with its reason. So is a record without a name, and a record whose
   identifier an earlier record has used.
