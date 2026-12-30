@@ -35,15 +35,23 @@ to index it.
 
 | Setting | Meaning | Default |
 |---|---|---|
-| `--listen ADDRESS` or `SATOROM_LISTEN` | The address and port to listen on | `127.0.0.1:8080` |
+| `--listen ADDRESS` or `SATOROM_LISTEN` | The IP address and port to listen on. A name such as `localhost` is not taken | `127.0.0.1:8080` |
 | `--log LEVEL` or `SATOROM_LOG` | How much is logged, on every command: `error`, `warn`, `info` or `debug` | `info` |
 
 The log goes to the standard error stream, one line per request, without
-addresses of clients. `error` writes failures, `warn` warnings as well,
+addresses of clients. A line names the method of a request as HTTP names it,
+or as `other`. The log holds the color codes of a terminal only when it is
+written to one, and none where `NO_COLOR` is set. `error` writes failures, `warn` warnings as well,
 `info` also what is served and each request, and `debug` also what helps to
 find a fault. Any other word, an empty value among them, is refused at start.
 How long the program waits, and how it stops, is under
 [Connections and stopping](#connections-and-stopping).
+
+What a command prints goes to the standard output stream. When it cannot be
+written, because the reader of a pipe has gone or a disk is full, the
+program says so with the reason and ends with code 1. A command that has
+changed the database by then says first that it was changed, and repeats
+what was made of it.
 
 The demonstration is not meant to be put on the internet. It has no limit of
 the rate of requests and no TLS: both belong to a proxy in front of it.
@@ -103,6 +111,10 @@ Read the report like this:
 - **Set aside** lists the records that could not be read, with the number of
   the record and the reason. They are not repaired. Tell the publisher, or
   correct the file and say so in the credit line as the license requires.
+- A record is also set aside when it does not lie on one line of the file,
+  or does not have as many cells as the header row. [How a file is
+  read](../reference/data-sources.md#the-list-of-public-toilets) says what
+  is asked of a record.
 - The program ends with success when the dataset as a whole can be read,
   even if records were set aside. It fails when the manifest is wrong or the
   file cannot be read at all.
@@ -292,7 +304,14 @@ as_of = "2026-10-01"
 - `attribution` is the credit line as the publisher's terms ask for it. It
   is shown on the page of every place of the source and on the page of all
   sources. You are responsible for its wording.
-- `as_of` is the date as of which the publisher stated what the file says:
+- `format` is the form of the manifest itself. A manifest of another format
+  is refused for that.
+- A line of text in a manifest, the credit among them, holds at least one
+  letter or digit.
+- `area_code` is the code of a municipality. A code of a whole prefecture is
+  refused: leave the area out, and the rows say where each place lies.
+- `as_of` is written in quotation marks. It is the date as of which the
+  publisher stated what the file says:
   its date of publication or of last update. It is not the day on which you
   downloaded it. It decides when the information counts as out of date, and
   a date more than a day ahead is refused.

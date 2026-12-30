@@ -74,8 +74,10 @@ is known, there is no observation.
 Names, addresses and descriptions come from outside. Before the platform
 keeps such text it removes control characters, characters that reorder text
 on the screen, and stray spaces, and it refuses text that is empty or too
-long. It does not translate, transliterate or correct. Escaping for HTML is
-done by the pages, each time the text is shown.
+long. A line also needs at least one letter or digit, of any script:
+characters that nobody can see, or signs alone, say nothing. It does not
+translate, transliterate or correct. Escaping for HTML is done by the pages,
+each time the text is shown.
 
 ## Identifiers
 

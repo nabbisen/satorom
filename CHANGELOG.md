@@ -58,7 +58,7 @@ Nothing has been released yet.
 - Pages for the start, the list of places with filters, a place, the
   sources, about, and accessibility, in Japanese, Easy Japanese and English.
 - Plain HTML from the server: no script, no cookie, no request to a third
-  party. Security headers on every response, and a log that holds nothing
+  party. Security headers on every answer that the site makes, and a log that holds nothing
   about visitors.
 - Easy Japanese with a reading on every kanji of the site's own text. Names
   and addresses from a dataset are shown as their source wrote them.
@@ -136,6 +136,28 @@ Nothing has been released yet.
   log.
 - A data file of more than 64 MiB and a manifest of more than 1 MiB are
   refused, also when they come through a pipe.
+- A file is read more strictly. A record with a line break inside a cell, or
+  with more or fewer cells than the header row, is set aside; a header row
+  with a line break, or not separated by commas, refuses the file. A name of
+  an area is taken only from where its code is.
+- A line of text needs at least one letter or digit. A manifest is refused
+  when its area is a whole prefecture; a date without quotation marks and a
+  file of another format are refused with a reason that says so.
+- What a command prints that cannot be written is a failure with its reason
+  and code 1, no longer a panic. After a change of the database the message
+  says that it was changed.
+- `--listen` says which form it needs. The log has color codes in a terminal
+  only, and names a method that HTTP names, or `other`.
+- The site does not choose a language that the browser refuses with the
+  weight 0.
+- The interface says "confirmed" only where somebody looked: a date from a
+  published dataset is the date of the data. Easy Japanese says what the
+  other languages say about tracking, sources and credit.
+- The audit of pages requires the link to the sources on every page, and
+  refuses what would make a browser connect to another host.
+- The gates and the guard end in order when a terminal closes. The gates
+  `rules` and `docs` refuse forms that they passed, and `rules` names the
+  line.
 
 ### Known limits
 

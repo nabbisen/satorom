@@ -18,12 +18,27 @@ In a manifest it is `layout = "public-toilets"`.
 
 - The encoding is UTF-8, with or without a byte order mark, or Shift_JIS
   (CP932). Anything else is refused.
+- The cells are separated by commas. A header row that is one cell with a
+  tab or a semicolon in it refuses the file.
+- **A record lies on one line.** A record with a line break inside a cell is
+  set aside, and the reason names the first and the last line of the file
+  that it covers. A header row with a line break inside a cell refuses the
+  file. A quotation mark that is never closed makes one cell of all that
+  follows it: the reason then shows how far that reaches.
+- **A record has as many cells as the header row**, no more and no fewer,
+  also when the cells at its end are empty. Another one is set aside, and
+  the reason gives both numbers. A row that holds nothing but empty cells is
+  passed over, whatever its length.
 - Columns are found by their Japanese headers. Their order does not matter,
   and columns that the platform does not use are passed over.
 - `有` means yes and `無` means no. **An empty cell means that the publisher
   said nothing.** It is never read as "no".
 - A count is a whole number in ASCII digits.
 - A position needs both a latitude and a longitude, in degrees, in Japan.
+- A line of text, such as a name, a reading or an address, holds at least one
+  letter or digit. A cell of signs alone, such as `－` for "none", or of
+  characters that nobody can see, sets the record aside, also in a column
+  that may be empty. Leave such a cell empty.
 - A record with a cell that cannot be read in this way is set aside whole,
   with its reason. So is a record without a name, and a record whose
   identifier an earlier record has used.
@@ -34,8 +49,8 @@ In a manifest it is `layout = "public-toilets"`.
 |---|---|
 | `ID`, or `NO` in the older layout | The identifier of the record, from which the identifier of the place is derived |
 | `名称`, `名称_カナ`, `名称_英語` | The name, its reading, its English form |
-| `所在地_全国地方公共団体コード`, `所在地_市区町村` or `市区町村名` | The area in which the place lies |
-| `全国地方公共団体コード` or `都道府県コード又は市区町村コード`, `地方公共団体名` | The area, where the row does not say where the place lies: the code and the name of the body that manages it. Where a row gives neither, the area of the manifest is taken. A code of a whole prefecture gives no area |
+| `所在地_全国地方公共団体コード` with `所在地_市区町村` | The area in which the place lies: a code and its name |
+| `全国地方公共団体コード` with `地方公共団体名`; in the older layout `都道府県コード又は市区町村コード` with `市区町村名` | The area, where the row does not say where the place lies: the code and the name of the body that manages it |
 | `所在地_連結表記` or `住所`; else `所在地_都道府県`, `所在地_市区町村`, `所在地_町字`, `所在地_番地以下` | The address |
 | `建物名等(方書)` or `方書` | The building, which is added to the address |
 | `設置位置` | Where at the address the toilet is |
@@ -45,6 +60,16 @@ In a manifest it is `layout = "public-toilets"`.
 | `乳幼児用設備設置トイレ有無` | `toilet.baby_care_facility` |
 | `バリアフリートイレ数` or `多機能トイレ数` | `toilet.accessible_stall_count` |
 | `男女共用トイレ総数` | `toilet.all_gender_stall_count` |
+
+**Which area a record gets.** The columns of an area come in the three pairs
+of a code and a name that the two rows of the table above show. The first
+pair whose code the row states gives the code; where a row states none, the
+area of the manifest is taken. A code of a whole prefecture gives no area.
+The name is, in this order: the name in the manifest, where the manifest
+names the same code; the name of that pair; the name of another pair of the
+row that states the same code. A record with a code and no name in one of
+these ways is set aside. **A name whose pair states no code decides
+nothing**: it may belong to another municipality.
 
 Not read yet: opening hours, the numbers of other stalls, and the notes.
 Opening hours are written in many ways, and a wrong reading would send
