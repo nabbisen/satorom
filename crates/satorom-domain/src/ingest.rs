@@ -172,6 +172,24 @@ pub enum RejectionReason {
         /// What is wrong with the value.
         problem: String,
     },
+    /// A cell of the record holds a line break. A record lies on one line:
+    /// a quotation mark that is not closed would otherwise take the records
+    /// after it into one cell.
+    #[error("it covers lines {first} to {last} of the file, with a line break inside a cell")]
+    LineBreak {
+        /// The first line of the file that the record covers.
+        first: u64,
+        /// The last line of the file that the record covers.
+        last: u64,
+    },
+    /// The record has another number of cells than the header row.
+    #[error("it has {found} cells and the header row has {expected}")]
+    CellCount {
+        /// The number of cells of the record.
+        found: usize,
+        /// The number of cells of the header row.
+        expected: usize,
+    },
     /// An earlier record of the same file has the same identifier.
     #[error("the identifier `{0}` was already used by an earlier record")]
     DuplicateId(ExternalId),

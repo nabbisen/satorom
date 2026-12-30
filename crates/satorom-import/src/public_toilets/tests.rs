@@ -352,12 +352,19 @@ fn the_area_is_where_the_toilet_is() {
             name: "架空町".to_owned()
         })
     );
-    // Without a location code, the managing body is the area.
+    // Without a location code, the managing body is the area, under its own
+    // name: the name of where the toilet is states no code.
     let facts = one(Row {
         location_code: "",
         ..Row::default()
     });
-    assert_eq!(facts.area, Some(mihon_city()));
+    assert_eq!(
+        facts.area,
+        Some(Area {
+            code: mihon_city().code,
+            name: "見本県見本市".to_owned()
+        })
+    );
 }
 
 #[test]
@@ -415,7 +422,7 @@ fn the_default_area_of_the_manifest_serves_records_that_name_none() {
     assert_eq!(
         rejections[0].reason,
         RejectionReason::Missing {
-            field: "所在地_市区町村".to_owned()
+            field: "地方公共団体名".to_owned()
         }
     );
 }
@@ -489,11 +496,17 @@ fn a_file_without_the_essential_columns_is_not_this_layout() {
 }
 
 #[test]
-fn rows_of_separators_are_passed_over_and_short_rows_are_read() {
+fn rows_of_separators_are_passed_over_and_counted() {
+    let second = Row {
+        id: "0003",
+        name: "港町児童公園",
+        ..Row::default()
+    };
     let text = format!(
-        "{HEADER}\r\n{}\r\n{}\r\n999997,0003,見本市,港町児童公園\r\n",
+        "{HEADER}\r\n{}\r\n{}\r\n{}\r\n",
         Row::default().line(),
-        ",".repeat(38)
+        ",".repeat(38),
+        second.line()
     );
     let (records, rejections) = read(&text, None).unwrap();
     assert_eq!(rejections, vec![]);
@@ -501,17 +514,18 @@ fn rows_of_separators_are_passed_over_and_short_rows_are_read() {
     // The record number counts every row of the file, so that it can be found again.
     assert_eq!(records[1].record, 3);
     assert_eq!(records[1].name.ja(), "港町児童公園");
-    assert_eq!(records[1].values.len(), 0);
 }
 
 #[test]
-fn a_cell_may_hold_separators_and_line_breaks_when_quoted() {
-    let text = "ID,名称,設置位置\r\n1,\"見本中央公園, 北\",\"北口の\r\n管理事務所となり\"\r\n";
-    let (records, _) = read(text, None).unwrap();
+fn a_cell_may_hold_separators_when_quoted() {
+    let text =
+        "ID,名称,設置位置\r\n1,\"見本中央公園, 北\",\"北口の \"\"管理事務所\"\" となり\"\r\n";
+    let (records, rejections) = read(text, None).unwrap();
+    assert_eq!(rejections, vec![]);
     assert_eq!(records[0].name.ja(), "見本中央公園, 北");
     assert_eq!(
         records[0].whereabouts.as_ref().unwrap().as_str(),
-        "北口の 管理事務所となり"
+        "北口の \"管理事務所\" となり"
     );
 }
 
@@ -535,4 +549,269 @@ fn each_record_is_judged_on_its_own() {
     );
     assert_eq!(rejections.len(), 1);
     assert_eq!(rejections[0].record, 2);
+}
+
+// A list is read strictly (RFC 001, section 6, "What the rest of the second
+// reading changed in the design").
+
+/// Six columns, for the rules about rows.
+const SHORT_HEADER: &str = "ID,名称,全国地方公共団体コード,地方公共団体名,\
+車椅子使用者用トイレ有無,オストメイト設置トイレ有無";
+
+/// The records that are read, by their numbers, and each record that is set
+/// aside, with its reason as an operator reads it.
+fn outcome(text: &str) -> (Vec<u64>, Vec<(u64, String)>) {
+    let (records, rejections) = read(text, None).unwrap();
+    (
+        records.iter().map(|facts| facts.record).collect(),
+        rejections
+            .iter()
+            .map(|rejection| (rejection.record, rejection.reason.to_string()))
+            .collect(),
+    )
+}
+
+fn lines(rows: &[&str], end: &str) -> String {
+    let mut text = String::new();
+    for row in rows {
+        text.push_str(row);
+        text.push_str(end);
+    }
+    text
+}
+
+#[test]
+fn a_quotation_mark_that_is_never_closed_loses_no_line_without_a_word() {
+    let rows = ["ID,名称,備考", "1,駅前,", "2,公園,\"古い", "3,橋,", "4,港,"];
+    // Every way of ending a line that the reader of cells knows.
+    for end in ["\r\n", "\n", "\r"] {
+        let (records, rejections) = outcome(&lines(&rows, end));
+        assert_eq!(records, [1], "{end:?}");
+        assert_eq!(
+            rejections,
+            [(
+                2,
+                "it covers lines 3 to 5 of the file, with a line break inside a cell".to_owned()
+            )],
+            "{end:?}"
+        );
+    }
+}
+
+#[test]
+fn two_stray_quotation_marks_that_close_each_other_set_the_rows_aside() {
+    let text = lines(
+        &[
+            "ID,名称,備考",
+            "1,駅前,",
+            "2,公園,\"古い",
+            "3,橋,",
+            "4,港,新しい\"",
+            "5,森,",
+        ],
+        "\r\n",
+    );
+    let (records, rejections) = outcome(&text);
+    assert_eq!(records, [1, 3]);
+    assert_eq!(
+        rejections,
+        [(
+            2,
+            "it covers lines 3 to 5 of the file, with a line break inside a cell".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn a_record_that_lies_on_more_than_one_line_is_set_aside_wherever_it_stands() {
+    // A cell that is written over two lines on purpose, after empty lines,
+    // which count as lines of the file and as no record.
+    let text =
+        "ID,名称,設置位置\n\n\n1,公園,\"北口の\n管理事務所となり\"\n2,橋,\n3,港,\"南\r\n口\"\n";
+    let (records, rejections) = outcome(text);
+    assert_eq!(records, [2]);
+    assert_eq!(
+        rejections,
+        [
+            (
+                1,
+                "it covers lines 4 to 5 of the file, with a line break inside a cell".to_owned()
+            ),
+            (
+                3,
+                "it covers lines 7 to 8 of the file, with a line break inside a cell".to_owned()
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_header_row_with_a_line_break_refuses_the_file() {
+    // The mark that is never closed, in the last cell of the header row: the
+    // whole file would be one row of headers.
+    for text in [
+        "ID,名称,\"備考\r\n1,駅前,\r\n2,公園,\r\n",
+        "ID,\"名称\n（施設）\",備考\n1,駅前,\n",
+    ] {
+        assert_eq!(
+            read(text, None).map_err(|error| error.to_string()),
+            Err("the header row holds a line break inside a cell: \
+                 look for a quotation mark that is not closed"
+                .to_owned()),
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
+fn a_record_has_as_many_cells_as_the_header_row() {
+    let text = lines(
+        &[
+            SHORT_HEADER,
+            "1,駅前,999997,架空町,有,無",
+            // A doubled comma: the answers would move to other columns.
+            "2,公園,999997,架空町,,有,無",
+            // A cell too few: the answer would become the name of the area.
+            "3,橋,999997,有,無",
+            // A blank cell at the end is a cell, and the answers have moved.
+            "4,港,999997,架空町,,有,",
+            "5,森,999997,架空町,有,無,",
+        ],
+        "\r\n",
+    );
+    let (records, rejections) = outcome(&text);
+    assert_eq!(records, [1]);
+    let cells = |found: u8| format!("it has {found} cells and the header row has 6");
+    assert_eq!(
+        rejections,
+        [(2, cells(7)), (3, cells(5)), (4, cells(7)), (5, cells(7))]
+    );
+}
+
+#[test]
+fn a_row_of_blank_cells_is_passed_over_whatever_its_length() {
+    let text = lines(
+        &[
+            SHORT_HEADER,
+            ",,",
+            ",,,,,,,,,,",
+            "　",
+            "1,駅前,999997,架空町,有,無",
+        ],
+        "\r\n",
+    );
+    assert_eq!(outcome(&text), (vec![4], vec![]));
+}
+
+#[test]
+fn a_header_row_whose_cells_are_not_separated_by_commas_says_so() {
+    for text in [
+        "ID\t名称\t緯度\t経度\r\n1\t公園\t34\t141\r\n",
+        "ID;名称\r\n1;公園\r\n",
+    ] {
+        assert_eq!(
+            read(text, None).map_err(|error| error.to_string()),
+            Err("the cells of the header row are not separated by commas".to_owned()),
+            "{text:?}"
+        );
+    }
+    // A file of one column has nothing to separate.
+    assert_eq!(
+        read("ID\r\n1\r\n", None),
+        Err(LayoutError::MissingColumn("名称"))
+    );
+}
+
+/// The three pairs of a code and a name that a list may hold.
+const AREA_HEADER: &str = "ID,名称,所在地_全国地方公共団体コード,所在地_市区町村,\
+全国地方公共団体コード,地方公共団体名,都道府県コード又は市区町村コード,市区町村名";
+
+/// The area of the one record that has these six cells, or why it is set
+/// aside.
+fn area_of(cells: &str, default: Option<&Area>) -> Result<Option<(String, String)>, String> {
+    let text = format!("{AREA_HEADER}\r\n1,公園,{cells}\r\n");
+    let (records, rejections) = read(&text, default).unwrap();
+    match (records.first(), rejections.first()) {
+        (Some(facts), None) => Ok(facts
+            .area
+            .as_ref()
+            .map(|area| (area.code.as_str().to_owned(), area.name.clone()))),
+        (None, Some(rejection)) => Err(rejection.reason.to_string()),
+        other => panic!("one record or one rejection: {other:?}"),
+    }
+}
+
+fn area_is(code: &str, name: &str) -> (String, String) {
+    (code.to_owned(), name.to_owned())
+}
+
+fn no_name(column: &str) -> Result<Option<(String, String)>, String> {
+    Err(format!("the field `{column}` is missing"))
+}
+
+#[test]
+fn a_name_of_an_area_is_taken_only_from_where_its_code_is() {
+    // The code of where the place lies, without its name: the name of the
+    // body that manages it is another municipality's.
+    assert_eq!(
+        area_of("999989,,999997,架空町,,", None),
+        no_name("所在地_市区町村")
+    );
+    // The mirror: the name of where the place lies states no code.
+    assert_eq!(
+        area_of(",架空町,999997,見本市,,", None),
+        Ok(Some(area_is("99999", "見本市")))
+    );
+    assert_eq!(
+        area_of(",架空町,999997,,,", None),
+        no_name("地方公共団体名")
+    );
+    // The older layout has a pair of its own.
+    assert_eq!(
+        area_of(",,,,999997,見本市", None),
+        Ok(Some(area_is("99999", "見本市")))
+    );
+    assert_eq!(area_of(",架空町,,,999997,", None), no_name("市区町村名"));
+    // A name without any code decides nothing: an area is known by its code.
+    assert_eq!(area_of(",架空町,,,,見本市", None), Ok(None));
+}
+
+#[test]
+fn a_name_is_taken_from_another_pair_that_states_the_same_code() {
+    // The two codes are equal, and one of them alone is named.
+    assert_eq!(
+        area_of("999997,,999997,見本市,,", None),
+        Ok(Some(area_is("99999", "見本市")))
+    );
+    assert_eq!(
+        area_of("999997,,,,99999,見本市", None),
+        Ok(Some(area_is("99999", "見本市")))
+    );
+    // The name of the pair that gives the code counts first.
+    assert_eq!(
+        area_of("999997,架空町,999997,見本市,,", None),
+        Ok(Some(area_is("99999", "架空町")))
+    );
+}
+
+#[test]
+fn the_name_in_the_manifest_is_taken_where_it_names_the_same_code() {
+    let manifest = mihon_city();
+    for cells in [
+        "999997,,,,,",
+        "999997,架空町,,,,",
+        ",,999997,架空町,,",
+        ",,,,999997,",
+    ] {
+        assert_eq!(
+            area_of(cells, Some(&manifest)),
+            Ok(Some(area_is("99999", "見本市"))),
+            "{cells}"
+        );
+    }
+    // Another code takes nothing from the manifest.
+    assert_eq!(
+        area_of("999989,,,,,", Some(&manifest)),
+        no_name("所在地_市区町村")
+    );
 }

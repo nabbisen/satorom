@@ -11,6 +11,13 @@
 //! What is read strictly, because guessing would put words into the mouth of
 //! the publisher:
 //!
+//! * A record lies on one line. A cell may be written in quotation marks, but
+//!   a mark that is never closed would make one cell of every row after it,
+//!   so a record with a line break inside a cell is set aside, and a header
+//!   row with one refuses the file.
+//! * A record has as many cells as the header row. With a cell more or less,
+//!   every answer after it would be read from another column.
+//! * A name of an area is taken only from where its code is.
 //! * "有" means yes and "無" means no. An empty cell means that the publisher
 //!   said nothing, which is not "no".
 //! * A count is a whole number in ASCII digits.
@@ -61,9 +68,20 @@ const NAME: &str = "名称";
 const NAME_KANA: &str = "名称_カナ";
 const NAME_ENGLISH: &str = "名称_英語";
 const LOCATION_CODE: &str = "所在地_全国地方公共団体コード";
-const BODY_CODE: [&str; 2] = ["全国地方公共団体コード", "都道府県コード又は市区町村コード"];
+const MUNICIPALITY: &str = "所在地_市区町村";
+const BODY_CODE: &str = "全国地方公共団体コード";
 const BODY_NAME: &str = "地方公共団体名";
-const MUNICIPALITY: [&str; 2] = ["所在地_市区町村", "市区町村名"];
+const OLDER_CODE: &str = "都道府県コード又は市区町村コード";
+const OLDER_NAME: &str = "市区町村名";
+
+/// The pairs of a code and a name by which a list names an area, in the order
+/// in which their codes count: where the place lies; the body that manages
+/// it; and, in the older layout, the municipality.
+const AREA_PAIRS: [(&str, &str); 3] = [
+    (LOCATION_CODE, MUNICIPALITY),
+    (BODY_CODE, BODY_NAME),
+    (OLDER_CODE, OLDER_NAME),
+];
 const ADDRESS: [&str; 2] = ["所在地_連結表記", "住所"];
 const ADDRESS_PARTS: [&str; 4] = [
     "所在地_都道府県",
@@ -82,6 +100,17 @@ pub enum LayoutError {
     /// The file has no header row.
     #[error("the file has no header row")]
     NoHeader,
+    /// A cell of the header row holds a line break, so where the header ends
+    /// and the records begin cannot be known.
+    #[error(
+        "the header row holds a line break inside a cell: \
+         look for a quotation mark that is not closed"
+    )]
+    LineBreakInHeader,
+    /// The header row is one cell that holds what other tables use between
+    /// cells.
+    #[error("the cells of the header row are not separated by commas")]
+    NotSeparatedByCommas,
     /// A column that the layout cannot do without is absent.
     #[error("the column `{0}` is missing: this is not a list of public toilets")]
     MissingColumn(&'static str),
@@ -96,10 +125,8 @@ struct Columns {
     name: usize,
     name_kana: Option<usize>,
     name_english: Option<usize>,
-    location_code: Option<usize>,
-    body_code: Option<(usize, &'static str)>,
-    body_name: Option<usize>,
-    municipality: Option<usize>,
+    /// Where each of [`AREA_PAIRS`] is: its code and its name.
+    areas: [(Option<usize>, Option<usize>); 3],
     address: Option<usize>,
     address_parts: Vec<usize>,
     building: Option<usize>,
@@ -142,10 +169,7 @@ impl Columns {
             name: one(NAME).ok_or(LayoutError::MissingColumn(NAME))?,
             name_kana: one(NAME_KANA),
             name_english: one(NAME_ENGLISH),
-            location_code: one(LOCATION_CODE),
-            body_code: first(&BODY_CODE),
-            body_name: one(BODY_NAME),
-            municipality: first(&MUNICIPALITY).map(|(index, _)| index),
+            areas: AREA_PAIRS.map(|(code, name)| (one(code), one(name))),
             address: first(&ADDRESS).map(|(index, _)| index),
             address_parts: ADDRESS_PARTS
                 .iter()
@@ -195,34 +219,100 @@ pub fn read(
     if headers.iter().all(|header| header.trim().is_empty()) {
         return Err(LayoutError::NoHeader);
     }
+    if headers.iter().any(holds_line_break) {
+        return Err(LayoutError::LineBreakInHeader);
+    }
+    if headers.len() == 1 && headers.iter().any(|header| header.contains(['\t', ';'])) {
+        return Err(LayoutError::NotSeparatedByCommas);
+    }
     let columns = Columns::find(&headers)?;
     let kind = PlaceKindKey::new(PLACE_KIND)?;
 
     let mut records = Vec::new();
     let mut rejections = Vec::new();
-    for (index, row) in reader.records().enumerate() {
-        let record = index as u64 + 1;
-        let row = match row {
-            Ok(row) => row,
-            Err(error) => {
-                let reason = RejectionReason::Invalid {
-                    field: "record".to_owned(),
-                    problem: error.to_string(),
-                };
-                rejections.push(Rejection { record, reason });
-                continue;
+    let mut lines = Lines::new(text);
+    let mut row = StringRecord::new();
+    for record in 1.. {
+        let start = byte_of(reader.position());
+        let reason = match reader.read_record(&mut row) {
+            Ok(false) => break,
+            // Spreadsheet programs write rows of nothing but separators after
+            // the data.
+            Ok(true) if row.iter().all(blank) => continue,
+            Ok(true) if row.iter().any(holds_line_break) => {
+                let (first, last) = lines.of(start, byte_of(reader.position()));
+                RejectionReason::LineBreak { first, last }
             }
+            Ok(true) if row.len() != headers.len() => RejectionReason::CellCount {
+                found: row.len(),
+                expected: headers.len(),
+            },
+            Ok(true) => match facts(&columns, &kind, record, &row, default_area) {
+                Ok(facts) => {
+                    records.push(facts);
+                    continue;
+                }
+                Err(reason) => reason,
+            },
+            Err(error) => RejectionReason::Invalid {
+                field: "record".to_owned(),
+                problem: error.to_string(),
+            },
         };
-        // Spreadsheet programs write rows of nothing but separators after the data.
-        if row.iter().all(blank) {
-            continue;
-        }
-        match facts(&columns, &kind, record, &row, default_area) {
-            Ok(facts) => records.push(facts),
-            Err(reason) => rejections.push(Rejection { record, reason }),
-        }
+        rejections.push(Rejection { record, reason });
     }
     Ok((records, rejections))
+}
+
+/// How far into the text a position of the reader is.
+fn byte_of(position: &csv::Position) -> usize {
+    usize::try_from(position.byte()).unwrap_or(usize::MAX)
+}
+
+fn holds_line_break(cell: &str) -> bool {
+    cell.contains(['\r', '\n'])
+}
+
+/// Says on which lines of the file a record lies. The lines are counted here,
+/// because the reader of cells counts only one of the three ways in which a
+/// line can end.
+struct Lines<'a> {
+    text: &'a str,
+    /// How far the lines have been counted, and the number of the line there.
+    counted: usize,
+    line: u64,
+}
+
+impl<'a> Lines<'a> {
+    fn new(text: &'a str) -> Self {
+        Self {
+            text,
+            counted: 0,
+            line: 1,
+        }
+    }
+
+    /// The first and the last line of a record that was read from between
+    /// these two places of the text. Records are asked for in their order, so
+    /// that the whole text is counted once, however many records it holds.
+    fn of(&mut self, start: usize, end: usize) -> (u64, u64) {
+        let ends_a_line = ['\r', '\n'];
+        // Before the record there can be empty lines, and the second half of
+        // the end of the line before it.
+        let rest = self.text.get(start..end).unwrap_or("");
+        let record = rest.trim_start_matches(ends_a_line);
+        let begins = start + (rest.len() - record.len());
+        self.line += line_breaks(self.text.get(self.counted..begins).unwrap_or(""));
+        self.counted = begins;
+        let last = self.line + line_breaks(record.trim_end_matches(ends_a_line));
+        (self.line, last)
+    }
+}
+
+/// The number of lines that end in a text: "\r\n", "\n" and "\r" each end one.
+fn line_breaks(text: &str) -> u64 {
+    let ends = text.matches(['\r', '\n']).count() - text.matches("\r\n").count();
+    u64::try_from(ends).unwrap_or(u64::MAX)
 }
 
 fn blank(cell: &str) -> bool {
@@ -339,27 +429,27 @@ fn address(columns: &Columns, row: &StringRecord) -> Result<Option<Address>, Tex
 
 /// The local government area of a record.
 ///
-/// The code of where the toilet is counts before the code of the body that
-/// manages it, and both count before the default of the file. A code that
-/// names a whole prefecture says too little and gives no area.
+/// The first of [`AREA_PAIRS`] whose code the row states gives the code, and
+/// every code counts before the default of the file. A code that names a
+/// whole prefecture says too little and gives no area.
+///
+/// The name is taken only from where the code is: from the manifest where it
+/// names the same code, else from the pair itself, else from another pair of
+/// the row that states the same code.
 fn area(
     columns: &Columns,
     row: &StringRecord,
     default_area: Option<&Area>,
 ) -> Result<Option<Area>, RejectionReason> {
-    let cell = |index: usize| row.get(index).unwrap_or("");
-    let stated = [
-        columns.location_code.map(|index| (index, LOCATION_CODE)),
-        columns.body_code,
-    ]
-    .into_iter()
-    .flatten()
-    .find(|(index, _)| !blank(cell(*index)));
-    let code = match stated {
-        Some((index, header)) => LocalGovernmentCode::parse(cell(index).trim())
-            .map_err(|error| invalid(header, error.to_string()))?,
-        None => return Ok(default_area.cloned()),
+    let cell = |index: Option<usize>| index.and_then(|index| row.get(index)).unwrap_or("");
+    let stated: Vec<usize> = (0..AREA_PAIRS.len())
+        .filter(|pair| !blank(cell(columns.areas[*pair].0)))
+        .collect();
+    let Some(&chosen) = stated.first() else {
+        return Ok(default_area.cloned());
     };
+    let code_of = |pair: usize| LocalGovernmentCode::parse(cell(columns.areas[pair].0).trim());
+    let code = code_of(chosen).map_err(|error| invalid(AREA_PAIRS[chosen].0, error.to_string()))?;
     if code.is_prefecture() {
         return Ok(None);
     }
@@ -369,21 +459,25 @@ fn area(
         return Ok(Some(default.clone()));
     }
 
-    let municipality = columns.municipality.map_or_default(cell);
-    let name = if blank(municipality) {
+    for pair in stated {
+        if code_of(pair).as_ref() != Ok(&code) {
+            continue;
+        }
+        let mut name = cell(columns.areas[pair].1).trim();
         // 「北海道札幌市」 names the prefecture too: the code says that already.
-        let body = columns.body_name.map_or_default(cell).trim();
-        code.prefecture()
-            .and_then(|prefecture| body.strip_prefix(prefecture.name_ja))
-            .unwrap_or(body)
-    } else {
-        municipality
-    };
-    match clean_optional_line(name, AREA_NAME_MAX_CHARS) {
-        Ok(Some(name)) => Ok(Some(Area { code, name })),
-        Ok(None) => Err(missing(MUNICIPALITY[0])),
-        Err(error) => Err(invalid(MUNICIPALITY[0], error.to_string())),
+        if AREA_PAIRS[pair].1 == BODY_NAME {
+            name = code
+                .prefecture()
+                .and_then(|prefecture| name.strip_prefix(prefecture.name_ja))
+                .unwrap_or(name);
+        }
+        match clean_optional_line(name, AREA_NAME_MAX_CHARS) {
+            Ok(Some(name)) => return Ok(Some(Area { code, name })),
+            Ok(None) => {}
+            Err(error) => return Err(invalid(AREA_PAIRS[pair].1, error.to_string())),
+        }
     }
+    Err(missing(AREA_PAIRS[chosen].1))
 }
 
 fn location(columns: &Columns, row: &StringRecord) -> Result<Option<LonLat>, RejectionReason> {
