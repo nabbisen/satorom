@@ -74,16 +74,16 @@ pub fn clean_line(input: &str, max_chars: usize) -> Result<String, TextError> {
     Ok(cleaned)
 }
 
-/// Cleans an optional single line of text: a blank input is no value at all.
+/// Cleans a single line of text that may be left out. A blank input is no value
+/// at all, and so is text without a letter or digit, such as a dash for "none".
 ///
 /// # Errors
 ///
-/// Returns [`TextError::NoLetterOrDigit`] and [`TextError::TooLong`] as
-/// [`clean_line`] does.
+/// Returns [`TextError::TooLong`] as [`clean_line`] does.
 pub fn clean_optional_line(input: &str, max_chars: usize) -> Result<Option<String>, TextError> {
     match clean_line(input, max_chars) {
         Ok(cleaned) => Ok(Some(cleaned)),
-        Err(TextError::Empty) => Ok(None),
+        Err(TextError::Empty | TextError::NoLetterOrDigit) => Ok(None),
         Err(error) => Err(error),
     }
 }

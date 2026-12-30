@@ -332,6 +332,17 @@ fn invalid(field: &str, problem: impl Into<String>) -> RejectionReason {
     }
 }
 
+/// What a cell that may be empty says. Text of signs alone, such as a dash for
+/// "none", says nothing: the cell is read as an empty one.
+fn said(cell: &str) -> &str {
+    // Of any length: a text that is too long says something.
+    if matches!(clean_optional_line(cell, usize::MAX), Ok(None)) {
+        ""
+    } else {
+        cell
+    }
+}
+
 fn text_problem(field: &str, error: &TextError) -> RejectionReason {
     match error {
         TextError::Empty => missing(field),
@@ -363,7 +374,7 @@ fn facts(
     .map_err(|error| text_problem(NAME, &error))?;
 
     let address = address(columns, row).map_err(|error| text_problem(ADDRESS[0], &error))?;
-    let whereabouts = match optional(columns.whereabouts) {
+    let whereabouts = match said(optional(columns.whereabouts)) {
         text if blank(text) => None,
         text => Some(Whereabouts::new(text).map_err(|error| text_problem(WHEREABOUTS, &error))?),
     };
@@ -406,15 +417,15 @@ fn facts(
 /// together, and then the name of the building.
 fn address(columns: &Columns, row: &StringRecord) -> Result<Option<Address>, TextError> {
     let cell = |index: usize| row.get(index).unwrap_or("");
-    let mut text = columns.address.map_or_default(cell).trim().to_owned();
+    let mut text = said(columns.address.map_or_default(cell)).trim().to_owned();
     if text.is_empty() {
         text = columns
             .address_parts
             .iter()
-            .map(|index| cell(*index).trim())
+            .map(|index| said(cell(*index)).trim())
             .collect();
     }
-    if let Some(building) = columns.building.map(cell)
+    if let Some(building) = columns.building.map(cell).map(said)
         && !blank(building)
     {
         text.push(' ');

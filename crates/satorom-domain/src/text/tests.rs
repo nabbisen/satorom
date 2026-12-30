@@ -62,14 +62,8 @@ fn a_line_holds_at_least_one_letter_or_digit() {
             Some("the text holds no letter and no digit"),
             "{text:?}"
         );
-        // Such a line is not a blank one: a cell of it is not missing.
-        assert_eq!(
-            clean_optional_line(text, 50)
-                .err()
-                .map(|error| error.to_string()),
-            refusal(text),
-            "{text:?}"
-        );
+        // Where the text may be left out, it is left out: nothing is shown.
+        assert_eq!(clean_optional_line(text, 50), Ok(None), "{text:?}");
     }
     // Letters and digits of every script count, with whatever stands beside them.
     for text in ["公", "ア", "ー", "a", "７", "1", "- 北 -", "Ω", "한"] {

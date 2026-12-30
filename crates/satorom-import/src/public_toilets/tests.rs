@@ -828,3 +828,84 @@ fn a_name_that_nobody_can_see_sets_the_record_aside() {
         )
     );
 }
+
+const OPTIONAL_HEADER: &str = "ID,名称,名称_カナ,名称_英語,設置位置,所在地_連結表記,所在地_都道府県,\
+所在地_市区町村,所在地_町字,所在地_番地以下,建物名等(方書),所在地_全国地方公共団体コード,\
+全国地方公共団体コード,地方公共団体名,車椅子使用者用トイレ有無,バリアフリートイレ数";
+
+/// The one record that has these cells after its number and its name.
+fn with_cells(cells: &str) -> (Vec<RecordFacts>, Vec<String>) {
+    let text = format!("{OPTIONAL_HEADER}\r\n1,公園,{cells}\r\n");
+    let (records, rejections) = read(&text, None).unwrap();
+    let reasons = rejections
+        .iter()
+        .map(|rejection| rejection.reason.to_string())
+        .collect();
+    (records, reasons)
+}
+
+/// Lists write a dash for "none". Where a cell may be empty, that is an empty
+/// cell, and the place is not lost for it.
+#[test]
+fn text_of_signs_alone_in_a_cell_that_may_be_empty_is_read_as_an_empty_cell() {
+    for sign in ["－", "-", "…", "（）", "\u{200B}"] {
+        // The reading, the English name, the place at the address, the
+        // address, each of its four parts, the building, and the name of an
+        // area in its pair, which another pair then gives.
+        let cells = format!(
+            "{sign},{sign},{sign},{sign},{sign},{sign},{sign},{sign},{sign},\
+             999997,999997,架空町,,"
+        );
+        let (records, reasons) = with_cells(&cells);
+        assert_eq!(reasons, Vec::<String>::new(), "{sign:?}");
+        let facts = records.first().unwrap();
+        assert_eq!(facts.name.kana(), None, "{sign:?}");
+        assert_eq!(facts.name.en(), None, "{sign:?}");
+        assert_eq!(facts.whereabouts, None, "{sign:?}");
+        assert_eq!(facts.address, None, "{sign:?}");
+        assert_eq!(
+            facts.area.as_ref().map(|area| area.name.as_str()),
+            Some("架空町"),
+            "{sign:?}"
+        );
+    }
+
+    let address = |cells: &str| {
+        let (records, reasons) = with_cells(&format!(",,,{cells},,,,,"));
+        assert_eq!(reasons, Vec::<String>::new(), "{cells}");
+        records
+            .first()
+            .and_then(|facts| facts.address.as_ref())
+            .map(|address| address.as_str().to_owned())
+    };
+    // A sign in the joined form leaves the parts to say the address.
+    assert_eq!(
+        address("－,架空県,架空町,北,1-2,－").as_deref(),
+        Some("架空県架空町北1-2")
+    );
+    // A sign in a part, or in the name of the building, adds nothing.
+    assert_eq!(address(",架空県,－,北,-,－").as_deref(), Some("架空県北"));
+    assert_eq!(address(",－,,,,駅ビル").as_deref(), Some("駅ビル"));
+}
+
+#[test]
+fn a_sign_is_no_name_of_an_area_and_no_answer() {
+    // No pair names the area: it is missing, as with empty cells.
+    let (records, reasons) = with_cells(",,,,,－,,,,999997,,,,");
+    assert_eq!(records, vec![]);
+    assert_eq!(reasons, ["the field `所在地_市区町村` is missing"]);
+
+    for (cells, column) in [
+        (",,,,,,,,,,,,－,", "車椅子使用者用トイレ有無"),
+        (",,,,,,,,,,,,,－", "バリアフリートイレ数"),
+    ] {
+        let (records, reasons) = with_cells(cells);
+        assert_eq!(records, vec![], "{column}");
+        assert!(
+            reasons
+                .first()
+                .is_some_and(|reason| reason.contains(column) && reason.contains("expected")),
+            "{reasons:?}"
+        );
+    }
+}
