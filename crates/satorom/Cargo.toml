@@ -18,13 +18,16 @@ satorom-web.workspace = true
 anyhow.workspace = true
 axum.workspace = true
 clap.workspace = true
+hyper = { workspace = true, features = ["server"] }
+hyper-util = { workspace = true, features = ["service"] }
 time.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["sync", "time"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 
 [dev-dependencies]
 satorom-test-support.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
 tokio-postgres.workspace = true
 
 [lints]

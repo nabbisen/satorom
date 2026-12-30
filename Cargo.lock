@@ -1335,6 +1335,8 @@ dependencies = [
  "anyhow",
  "axum",
  "clap",
+ "hyper",
+ "hyper-util",
  "satorom-domain",
  "satorom-import",
  "satorom-store",

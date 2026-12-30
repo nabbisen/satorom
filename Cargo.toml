@@ -38,7 +38,8 @@ fluent-bundle = "0.16.0"
 fluent-syntax = "0.12.0"
 form_urlencoded = "1.2.3"
 http-body-util = "0.1.3"
-# Only the tests in a browser use the client of HTTP: the program serves.
+# The features named here are those of the tests in a browser, which are a
+# client. The program serves, and adds the features of a server.
 hyper = { version = "1.13.1", default-features = false, features = ["client", "http1"] }
 hyper-util = { version = "0.1.22", default-features = false, features = ["tokio"] }
 maud = { version = "0.28.0", features = ["axum"] }
