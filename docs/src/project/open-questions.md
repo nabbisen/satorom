@@ -1,7 +1,7 @@
 # Open questions and decisions
 
 This page keeps apart what was decided, what was assumed, and what is open.
-It is as of 2026-12-28.
+It is as of 2026-12-30.
 
 ## Decided, and by whom
 
@@ -116,7 +116,6 @@ the people concerned.
 
 ## Known limits of the program today
 
-- Nothing is stored: the demonstration keeps its data in memory.
 - One dataset layout is read, and from it not the opening hours.
 - There is no search by name. Japanese text needs folding of character
   forms before a search is dependable.
@@ -126,5 +125,17 @@ the people concerned.
 - The list of places has no credit line of its own. The credits are on the
   page of each place and on the page of sources.
 - The checks of accessibility that run in the gates read the HTML and the
-  stylesheet. They do not see a rendered page and cannot replace a test with
-  people.
+  stylesheet, and show every kind of page to one browser. They cannot
+  replace a test with people.
+- Nothing has been tried behind a proxy.
+- The program serves at an address that other machines can reach, after a
+  warning. Whether it should refuse without an explicit setting is decided
+  with the proxy, in the design of M3.
+- The program holds at most 256 connections. Where it may open fewer files
+  than that, the bound does not protect it: connections that say nothing
+  can use the files up for 15 seconds at a time, and the log says that it
+  cannot accept. The check of an installation, in M3, should look at how
+  many files the program may open.
+- A wrong value of a setting is refused with a message that names the
+  argument, `--log` or `--listen`, also when the value came from the
+  environment. How settings are given and reported is designed in M3.

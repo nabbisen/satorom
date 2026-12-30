@@ -89,7 +89,7 @@ and the browser is told to send no referring address
 | Other security headers | Set by the program on every response, and they replace any that were there | Built |
 | The client's address | The program does not read it, does not log it, and does not trust `Forwarded` or `X-Forwarded-For` | Built |
 | The name of the host | The program builds no absolute address from the `Host` header. Its links are relative to the site | Built |
-| Limits of time | 15 seconds for a request in the program. The proxy should close slow connections sooner | Built in the program |
+| Limits of time | In the program, for every wait on a connection: 15 seconds for the head of a request, 15 for the answer, 30 until the client has taken the answer; and 20 seconds for the program's own end. At most 256 connections at a time. The proxy may be stricter | Built in the program |
 | Limits of size | The program reads no body. The proxy should refuse large headers and bodies | The operator's |
 | Limits of rate | At the proxy, by address | The operator's. The program has none |
 | Methods | Reading only. Every other method is refused | Built |

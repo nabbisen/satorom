@@ -227,7 +227,7 @@ problems, not for judging people.
 
 | Measure | Now (2026-12-28) |
 |---|---|
-| Tests, and at which level | 433: 407 at levels 1 and 2, of which 36 need a database; 26 at level 3, in a browser |
+| Tests, and at which level | 457: 431 at levels 1 and 2, of which 36 need a database; 26 at level 3, in a browser |
 | Gates on the build server | All six pass, since the first push |
 | Open defects by severity | None recorded |
 | Known vulnerabilities in dependencies | None (`cargo deny`) |
