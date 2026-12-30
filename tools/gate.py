@@ -26,6 +26,9 @@ build server one of them fails the gate. A build server sets
 `CI`, and the commands run directly. A command of a container tool never runs
 through `tools/heavy.py`: the guard pauses what it runs, and a paused
 container tool keeps a lock that everybody else on the machine waits for.
+
+A gate that is told to end (`SIGTERM`), or whose terminal closes (`SIGHUP`),
+stops and removes what it started before it ends.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ import sys
 import tarfile
 import time
 import urllib.request
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,7 +63,11 @@ RUNS_SOMETHING = {".rs", ".py", ".js", ".sh", ".yml", ".yaml", ".toml", ".json"}
 # The name of the private working folder, which no committed file may name.
 # It is put together here so that this file does not name it either.
 PRIVATE_FOLDER = ".git" + "-exclude"
-HOME_PATH = re.compile(r"/(?:home|Users)/[A-Za-z0-9_.-]+/")
+HOME_PATH = re.compile(r"/(?:home|Users)/[A-Za-z0-9_.-]+")
+WINDOWS_HOME_PATH = re.compile(r"\b[A-Za-z]:\\{1,2}Users\\{1,2}[A-Za-z0-9_.-]+")
+# Tests in the file of the code that they test, and a test wherever it stands.
+INLINE_TESTS = re.compile(r"^[ \t]*(?:pub(?:\s*\([^)]*\))?\s+)?mod\s+tests\s*\{", re.MULTILINE)
+A_TEST = re.compile(r"^[ \t]*#\[(?:tokio::)?test\b", re.MULTILINE)
 # English is written in American spelling. These are the British forms that
 # were found in this repository or are likely to come back. Each is put
 # together from two halves, so that this file does not hold one itself.
@@ -103,6 +111,12 @@ CREATE DATABASE satorom_template IS_TEMPLATE true ENCODING 'UTF8';
 CREATE EXTENSION postgis;
 """
 
+# The signals that end a gate in order: the one of whoever stops it, and the
+# one of a terminal that closes.
+ENDING_SIGNALS = (signal.SIGTERM, signal.SIGHUP)
+# How long what a gate started has to end when the gate ends before it.
+STOP_LIMIT = 30.0
+
 # How long the browser of the gate `e2e` has to start and write an empty page.
 BROWSER_START_LIMIT = 60.0
 
@@ -130,6 +144,56 @@ SECOND_RUN = ": RUN AGAIN, as run "
 second_runs = 0
 
 
+def say(line: str) -> None:
+    """Writes a line of the gate. A terminal that has closed takes nothing, and
+    that must not stop what the gate still has to end."""
+    with contextlib.suppress(OSError):
+        print(line, flush=True)
+
+
+def end_in_order() -> None:
+    """Lets a signal that ends the gate act as an exception does, so that what
+    was started is ended and removed on the way out."""
+
+    def ends(signum: int, _frame: object) -> None:
+        # A second signal must not cut the cleaning up short.
+        for each in ENDING_SIGNALS:
+            signal.signal(each, signal.SIG_IGN)
+        sys.exit(128 + signum)
+
+    for each in ENDING_SIGNALS:
+        # Left alone where it is ignored, as under `nohup`.
+        if signal.getsignal(each) != signal.SIG_IGN:
+            signal.signal(each, ends)
+
+
+@contextlib.contextmanager
+def started(command: list[str], **options: object) -> Iterator[subprocess.Popen]:
+    """Starts a command and, where the gate ends before the command does, ends
+    it: told to end, waited for, and only then killed. The guard passes the
+    signal on to what it runs, which a kill of the guard would leave behind."""
+    with subprocess.Popen(command, **options) as process:
+        try:
+            yield process
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    # What it still writes is read, so that it can end.
+                    process.communicate(timeout=STOP_LIMIT)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+
+
+def completed(command: list[str], *, input: str | None = None, **options: object) -> subprocess.CompletedProcess:
+    """`subprocess.run` for what a gate starts, which is ended in order."""
+    if input is not None:
+        options["stdin"] = subprocess.PIPE
+    with started(command, **options) as process:
+        written, errors = process.communicate(input)
+    return subprocess.CompletedProcess(command, process.returncode, written, errors)
+
+
 def run(
     command: list[str],
     *,
@@ -150,13 +214,13 @@ def run(
         if beside:
             guard += ["--beside", "--give-up-after", "600"]
         command = [*guard, "--", *command]
-    print(f"  $ {' '.join(command)}", flush=True)
+    say(f"  $ {' '.join(command)}")
     environment = {**os.environ, **(env or {})}
     if not tests:
-        return subprocess.run(command, cwd=ROOT, env=environment, check=False).returncode == 0
+        return completed(command, cwd=ROOT, env=environment).returncode == 0
 
     seen = 0
-    with subprocess.Popen(
+    with started(
         command,
         cwd=ROOT,
         env=environment,
@@ -168,8 +232,9 @@ def run(
     ) as running:
         assert running.stdout is not None
         for line in running.stdout:
-            sys.stdout.write(line)
-            sys.stdout.flush()
+            with contextlib.suppress(OSError):
+                sys.stdout.write(line)
+                sys.stdout.flush()
             seen += SECOND_RUN in line
     second_runs += seen
     if seen and ON_BUILD_SERVER:
@@ -203,7 +268,7 @@ def database_is_ready(tool: str, container: str, give_up_after: float = 120.0) -
     command = [tool, "exec", container, "pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
     deadline = time.monotonic() + give_up_after
     while time.monotonic() < deadline:
-        if subprocess.run(command, capture_output=True, check=False).returncode == 0:
+        if completed(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE).returncode == 0:
             return True
         time.sleep(1)
     return False
@@ -213,21 +278,23 @@ def set_up_database(tool: str, container: str, password: str) -> str | None:
     """Creates the roles and the template, and returns the port of the server."""
     if not database_is_ready(tool, container):
         print("  the database did not start; its log follows")
-        subprocess.run([tool, "logs", "--tail", "40", container], check=False)
+        completed([tool, "logs", "--tail", "40", container])
         return None
     # The statements hold a password, so they are written to the standard
     # input and are never part of a command.
     psql = [tool, "exec", "--interactive", container, "psql", "--username", "postgres"]
-    made = subprocess.run(
+    made = completed(
         [*psql, "--quiet", "--set", "ON_ERROR_STOP=1"],
         input=DATABASE_SETUP.format(password=password),
         text=True,
-        check=False,
     )
     if made.returncode != 0:
         return None
-    mapped = subprocess.run(
-        [tool, "port", container, "5432/tcp"], capture_output=True, text=True, check=False
+    mapped = completed(
+        [tool, "port", container, "5432/tcp"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
     )
     if mapped.returncode != 0:
         return None
@@ -261,10 +328,6 @@ def gate_db(beside: bool) -> bool:
         "-c", "authentication_timeout=600s",
     ]
 
-    def terminated(signum: int, _frame: object) -> None:
-        sys.exit(128 + signum)
-
-    before = signal.signal(signal.SIGTERM, terminated)
     try:
         if not run(start, heavy=False, beside=beside, env={"POSTGRES_PASSWORD": password}):
             return False
@@ -280,7 +343,6 @@ def gate_db(beside: bool) -> bool:
         )
     finally:
         run([tool, "rm", "--force", "--volumes", container], heavy=False, beside=beside)
-        signal.signal(signal.SIGTERM, before)
 
 
 def checked(data: bytes, expected: str, what: str) -> bool:
@@ -419,7 +481,7 @@ def gate_e2e(beside: bool) -> bool:
         return False
     browser, driver = found
     for program in found:
-        subprocess.run([program, "--version"], check=False)
+        completed([program, "--version"])
     if not browser_starts(browser):
         return False
     script = axe_script()
@@ -448,7 +510,14 @@ def gate_deny(beside: bool) -> bool:
     return run(["cargo", "deny", "--locked", "check"], heavy=False, beside=beside)
 
 
-MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+# The target of a link: in angle brackets it may hold spaces, and a title may
+# follow it.
+LINK_TARGET = r"""(<[^<>]*>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?"""
+MARKDOWN_LINK = re.compile(r"\[[^\]]*\]\(\s*" + LINK_TARGET + r"\s*\)")
+# The definition of a reference, a line of its own. A footnote is none.
+REFERENCE_LINK = re.compile(r"^\s{0,3}\[(?!\^)[^\]]+\]:\s*" + LINK_TARGET + r"\s*$")
+# The marks that open and close a block of code, with what stands after them.
+CODE_FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)$")
 
 
 def link_problems() -> list[str]:
@@ -462,17 +531,28 @@ def link_problems() -> list[str]:
         if path.suffix != ".md":
             continue
         name = path.relative_to(ROOT).as_posix()
-        fenced = False
+        # The marks that opened the block of code, while the lines are in one.
+        fence = ""
         for number, line in enumerate((read_text(path) or "").splitlines(), 1):
-            if line.lstrip().startswith("```"):
-                fenced = not fenced
+            marks = CODE_FENCE.match(line)
+            if fence:
+                # Closed by the same mark, as many times or more, and no word.
+                if marks and marks[1].startswith(fence) and not marks[2].strip():
+                    fence = ""
                 continue
-            if fenced:
+            if marks and not (marks[1].startswith("`") and "`" in marks[2]):
+                fence = marks[1]
                 continue
-            for target in MARKDOWN_LINK.findall(re.sub(r"`[^`]*`", "", line)):
+            line = re.sub(r"`[^`]*`", "", line)
+            definition = REFERENCE_LINK.match(line)
+            targets = MARKDOWN_LINK.findall(line) + ([definition[1]] if definition else [])
+            for target in targets:
+                target = target.removeprefix("<").removesuffix(">")
                 if target.startswith("#") or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", target):
                     continue
-                if not (path.parent / target.split("#", 1)[0]).exists():
+                place = target.split("#", 1)[0]
+                # A path from the root of a file system is no path of the repository.
+                if place.startswith("/") or not (path.parent / place).exists():
                     problems.append(f"{name}:{number}: the link `{target}` leads nowhere")
     return problems
 
@@ -512,46 +592,59 @@ def read_text(path: Path) -> str | None:
         return None
 
 
+def lines_of(pattern: re.Pattern[str], text: str) -> list[tuple[int, str]]:
+    """The lines on which a pattern is found, each once, with what was found
+    there first."""
+    found: dict[int, str] = {}
+    for match in pattern.finditer(text):
+        found.setdefault(text.count("\n", 0, match.start()) + 1, match[0])
+    return list(found.items())
+
+
+def text_problems(path: Path, name: str, text: str) -> list[str]:
+    """What the rules refuse in the text of one file, each with its line."""
+    problems: list[str] = []
+
+    def refuse(pattern: re.Pattern[str], what: str) -> None:
+        for line, found in lines_of(pattern, text):
+            problems.append(f"{name}:{line}: {what.replace('{}', found.strip())}")
+
+    # The repository is public. Nothing in it says where it is worked on.
+    refuse(re.compile(re.escape(PRIVATE_FOLDER)), "names the private working folder")
+    refuse(HOME_PATH, "names a home directory ({})")
+    refuse(WINDOWS_HOME_PATH, "names a home directory ({})")
+    # A script says what runs it in its first line, whatever its name is.
+    if path.suffix in RUNS_SOMETHING or text.startswith("#!"):
+        refuse(WEAKER_SANDBOX, "a browser without its whole sandbox ({})")
+    if name not in NOT_OURS_TO_RESPELL:
+        refuse(BRITISH_FORMS, "British spelling ({})")
+    if path.suffix == ".rs":
+        # One layout for modules and one place for tests.
+        if path.name == "mod.rs":
+            problems.append(f"{name}: a module is `name.rs` beside `name/`, not `mod.rs`")
+        refuse(INLINE_TESTS, "tests live in `tests.rs` beside the module, not inline")
+        # A test of a built program is in the folder `tests` of its crate.
+        of_a_program = re.fullmatch(r"crates/[^/]+/tests/.+\.rs", name) is not None
+        if path.name != "tests.rs" and not of_a_program:
+            refuse(A_TEST, "a test outside a `tests.rs` file")
+    return problems
+
+
 def gate_rules(beside: bool) -> bool:
     """The rules of the repository that a machine can check."""
     del beside
     problems: list[str] = []
-    files = tracked_files()
 
-    for path in files:
+    for path in tracked_files():
         name = path.relative_to(ROOT).as_posix()
-        text = read_text(path)
-        if text is None:
-            problems.append(f"{name}: is not text in UTF-8")
+        data = path.read_bytes()
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError as error:
+            line = data.count(b"\n", 0, error.start) + 1
+            problems.append(f"{name}:{line}: is not text in UTF-8")
             continue
-        # The repository is public. Nothing in it says where it is worked on.
-        if PRIVATE_FOLDER in text:
-            problems.append(f"{name}: names the private working folder")
-        found = HOME_PATH.search(text)
-        if found:
-            problems.append(f"{name}: names a home directory ({found.group(0)})")
-        if path.suffix in RUNS_SOMETHING:
-            weaker = WEAKER_SANDBOX.search(text)
-            if weaker:
-                problems.append(f"{name}: a browser without its whole sandbox ({weaker.group(0)})")
-        if name not in NOT_OURS_TO_RESPELL:
-            british = sorted({found.group(0) for found in BRITISH_FORMS.finditer(text)})
-            if british:
-                problems.append(f"{name}: British spelling ({', '.join(british[:5])})")
-        if path.suffix == ".rs":
-            # One layout for modules and one place for tests.
-            if path.name == "mod.rs":
-                problems.append(f"{name}: a module is `name.rs` beside `name/`, not `mod.rs`")
-            if re.search(r"^\s*mod\s+tests\s*\{", text, re.MULTILINE):
-                problems.append(f"{name}: tests live in `tests.rs` beside the module, not inline")
-            # A test of a built program is in the folder `tests` of its crate.
-            of_a_program = re.fullmatch(r"crates/[^/]+/tests/.+\.rs", name) is not None
-            if (
-                re.search(r"^\s*#\[(?:tokio::)?test\b", text, re.MULTILINE)
-                and path.name != "tests.rs"
-                and not of_a_program
-            ):
-                problems.append(f"{name}: a test outside a `tests.rs` file")
+        problems += text_problems(path, name, text)
 
     problems += rfc_problems()
 
@@ -576,10 +669,13 @@ def rfc_problems() -> list[str]:
             if match.group(1) in numbers:
                 problems.append(f"{name}: the number is also used by {numbers[match.group(1)]}")
             numbers[match.group(1)] = name
-            status = re.search(r"^\*\*Status\.\*\*\s*(.+)$", read_text(path) or "", re.MULTILINE)
+            text = read_text(path) or ""
+            status = re.search(r"^\*\*Status\.\*\*\s*(.+)$", text, re.MULTILINE)
             allowed = (states,) if isinstance(states, str) else states
             if not status or not status.group(1).startswith(allowed):
-                problems.append(f"{name}: the Status does not say {' or '.join(allowed)}")
+                # Where there is no line of the status, there is none to name.
+                line = f":{text.count(chr(10), 0, status.start()) + 1}" if status else ""
+                problems.append(f"{name}{line}: the Status does not say {' or '.join(allowed)}")
             if f"./{folder}/{path.name}" not in index:
                 problems.append(f"{name}: is not listed in rfcs/README.md")
     for handoff in sorted((rfcs / "handoffs").glob("*")):
@@ -609,6 +705,7 @@ def main() -> int:
         help="run beside other heavy work: few cores, no waiting for a quiet machine",
     )
     arguments = parser.parse_args()
+    end_in_order()
     unknown = [name for name in arguments.gates if name not in GATES]
     if unknown:
         parser.error(f"no such gate: {', '.join(unknown)} (there are: {', '.join(GATES)})")

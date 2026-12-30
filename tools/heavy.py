@@ -21,6 +21,7 @@ only on a developer's machine.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import glob
 import os
 import shutil
@@ -68,7 +69,10 @@ def half_the_cores() -> int:
 
 
 def say(message: str) -> None:
-    print(f"heavy: {message}", file=sys.stderr, flush=True)
+    # A terminal that has closed takes nothing, and that must not end the
+    # guard: what it runs would be left stopped, or unwatched.
+    with contextlib.suppress(OSError):
+        print(f"heavy: {message}", file=sys.stderr, flush=True)
 
 
 def wait_until_quiet(busy_load: float | None, give_up_after: float) -> bool:
@@ -169,8 +173,10 @@ def main() -> int:
         except ProcessLookupError:
             pass
 
-    signal.signal(signal.SIGINT, forward)
-    signal.signal(signal.SIGTERM, forward)
+    # The command has a session of its own, so a signal of the terminal, a
+    # closing one among them, reaches this script alone.
+    for each in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(each, forward)
 
     paused_since = None
     while True:
