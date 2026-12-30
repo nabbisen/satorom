@@ -11,7 +11,7 @@ use axum::extract::{MatchedPath, Request, State};
 use axum::http::header::{
     CONTENT_SECURITY_POLICY, HeaderName, REFERRER_POLICY, X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS,
 };
-use axum::http::{HeaderMap, HeaderValue};
+use axum::http::{HeaderMap, HeaderValue, Method};
 use axum::middleware::Next;
 use axum::response::Response;
 use satorom_domain::catalog::Catalog;
@@ -63,6 +63,19 @@ const HEADERS: [(HeaderName, &str); 8] = [
     ),
 ];
 
+/// The method of a request as a line of the log names it: one of the methods
+/// that HTTP names, or `other`. A visitor chooses the method, and a line of
+/// the log has a bounded length.
+fn method_name(method: &Method) -> &'static str {
+    const NAMED: [&str; 9] = [
+        "GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH",
+    ];
+    NAMED
+        .into_iter()
+        .find(|name| *name == method.as_str())
+        .unwrap_or("other")
+}
+
 /// Runs a request within its limit, protects the answer and logs one line.
 pub(crate) async fn protect<C: Catalog>(
     State(app): State<std::sync::Arc<Shared<C>>>,
@@ -70,7 +83,7 @@ pub(crate) async fn protect<C: Catalog>(
     next: Next,
 ) -> Response {
     let started = Instant::now();
-    let method = request.method().clone();
+    let method = method_name(request.method());
     let route = request.extensions().get::<MatchedPath>().cloned();
     let locale = locale_of(request.uri()).unwrap_or_else(|| negotiated(request.headers()));
 

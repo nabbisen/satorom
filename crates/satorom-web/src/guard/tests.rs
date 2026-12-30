@@ -18,7 +18,7 @@ use satorom_domain::vocabulary::Vocabulary;
 use time::macros::date;
 use tower::ServiceExt;
 
-use super::{CONTENT_SECURITY_POLICY_VALUE, HEADERS, LIMIT, shield};
+use super::{CONTENT_SECURITY_POLICY_VALUE, LIMIT, shield};
 use crate::app::{Mode, Site, router};
 use crate::clock::Clock;
 
@@ -48,6 +48,27 @@ async fn send(site: &Router, method: Method, path: &str) -> (StatusCode, HeaderM
     )
 }
 
+/// What every answer carries, named here and not taken from the list that
+/// the program sends: a header that is taken from that list is still looked
+/// for.
+const PROTECTING: [(&str, &str); 8] = [
+    (
+        "content-security-policy",
+        "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; \
+         base-uri 'none'; frame-ancestors 'none'",
+    ),
+    ("x-content-type-options", "nosniff"),
+    ("x-frame-options", "DENY"),
+    ("referrer-policy", "no-referrer"),
+    (
+        "permissions-policy",
+        "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+    ),
+    ("cross-origin-opener-policy", "same-origin"),
+    ("cross-origin-resource-policy", "same-origin"),
+    ("x-permitted-cross-domain-policies", "none"),
+];
+
 #[tokio::test]
 async fn every_answer_carries_every_protecting_header() {
     let site = site(MemoryCatalog::default());
@@ -66,8 +87,8 @@ async fn every_answer_carries_every_protecting_header() {
     for (method, path, expected) in answers {
         let (status, headers, _) = send(&site, method.clone(), path).await;
         assert_eq!(status, expected, "{method} {path}");
-        for (name, value) in HEADERS {
-            let found = headers.get(&name).and_then(|value| value.to_str().ok());
+        for (name, value) in PROTECTING {
+            let found = headers.get(name).and_then(|value| value.to_str().ok());
             assert_eq!(found, Some(value), "{method} {path}: {name}");
         }
     }
@@ -114,7 +135,7 @@ fn the_protecting_headers_replace_whatever_was_set_before() {
         HeaderValue::from_static("script-src *"),
     );
     shield(&mut headers);
-    assert_eq!(headers.len(), HEADERS.len());
+    assert_eq!(headers.len(), PROTECTING.len());
     assert_eq!(
         headers.get(X_FRAME_OPTIONS).map(HeaderValue::as_bytes),
         Some(&b"DENY"[..])
@@ -160,6 +181,8 @@ impl Catalog for Slow {
 /// at once, in their order.
 #[tokio::test(start_paused = true)]
 async fn a_request_that_takes_too_long_is_answered_with_a_page_that_says_so() {
+    // The limit that was decided, and not only the one that the program has.
+    assert_eq!(LIMIT, Duration::from_secs(15));
     let site = site(Slow);
     let started = tokio::time::Instant::now();
     let (status, headers, body) = send(&site, Method::GET, "/en/").await;
@@ -262,6 +285,33 @@ async fn the_log_names_the_route_and_nothing_that_the_visitor_sent() {
         "ja-JP",
     ] {
         assert!(!log.contains(telling), "`{telling}` is in the log: {log}");
+    }
+}
+
+/// A line of the log has a bounded length: it names a method that HTTP
+/// names, and says `other` of every other.
+#[tokio::test]
+async fn the_log_names_a_method_that_http_names_or_says_other() {
+    let site = site(MemoryCatalog::default());
+    let named = [
+        "GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH",
+    ];
+    let long = "M".repeat(5000);
+    for (method, logged_as) in named.into_iter().map(|name| (name, name)).chain([
+        ("PURGE", "other"),
+        ("get", "other"),
+        (long.as_str(), "other"),
+    ]) {
+        listen();
+        let method = Method::from_bytes(method.as_bytes()).expect("a method");
+        send(&site, method, "/ja/").await;
+
+        let log = logged();
+        assert!(
+            log.contains(&format!("method={logged_as} ")),
+            "{logged_as}: {log}"
+        );
+        assert!(log.len() < 300, "{log}");
     }
 }
 

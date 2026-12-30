@@ -91,9 +91,14 @@ impl Locale {
     /// The ranges of the header are tried in the order of their weights. A
     /// range matches a language of the same primary language; Easy Japanese
     /// is chosen only when it is asked for by its full tag.
+    ///
+    /// A language with the weight 0 is not chosen, also not through `*`;
+    /// `ja;q=0` refuses Easy Japanese with Japanese, unless that is asked
+    /// for by its own tag. Where every language is refused, the first is
+    /// chosen, because a page has to come.
     #[must_use]
     pub fn negotiate(accept_language: Option<&str>) -> Self {
-        let mut ranges: Vec<(u16, usize, &str)> = accept_language
+        let ranges: Vec<(u16, usize, &str)> = accept_language
             .unwrap_or_default()
             .split(',')
             .enumerate()
@@ -101,30 +106,55 @@ impl Locale {
                 let mut pieces = part.split(';');
                 let range = pieces.next()?.trim();
                 let weight = pieces
-                    .find_map(|piece| piece.trim().strip_prefix("q="))
+                    .find_map(|piece| {
+                        let (name, value) = piece.trim().split_once('=')?;
+                        name.eq_ignore_ascii_case("q").then_some(value)
+                    })
                     .map_or(Some(1000), weight)?;
-                (!range.is_empty() && weight > 0).then_some((weight, position, range))
+                (!range.is_empty()).then_some((weight, position, range))
             })
             .collect();
+        let (mut wanted, refused): (Vec<_>, Vec<_>) =
+            ranges.into_iter().partition(|(weight, _, _)| *weight > 0);
+        let refused: Vec<&str> = refused.into_iter().map(|(_, _, range)| range).collect();
         // The heaviest first; among equals, the order of the header.
-        ranges.sort_by(|left, right| right.0.cmp(&left.0).then(left.1.cmp(&right.1)));
-        ranges
-            .into_iter()
-            .find_map(|(_, _, range)| Self::for_range(range))
+        wanted.sort_by(|left, right| right.0.cmp(&left.0).then(left.1.cmp(&right.1)));
+        wanted
+            .iter()
+            .find_map(|(_, _, range)| Self::for_range(range, &refused))
+            .or_else(|| Self::first_accepted(&refused))
             .unwrap_or(Self::DEFAULT)
     }
 
-    fn for_range(range: &str) -> Option<Self> {
+    /// The language that a range with a weight above 0 asks for, when it is
+    /// not one that the header refuses.
+    fn for_range(range: &str, refused: &[&str]) -> Option<Self> {
         let range = range.to_ascii_lowercase();
+        // Asked for by its own tag, Easy Japanese is not refused by `ja`.
         if range == Self::JaSimple.tag() {
-            return Some(Self::JaSimple);
+            return (!Self::JaSimple.is_named_in(refused)).then_some(Self::JaSimple);
         }
-        match range.split('-').next() {
-            Some("ja") => Some(Self::Ja),
-            Some("en") => Some(Self::En),
-            Some("*") => Some(Self::DEFAULT),
-            _ => None,
-        }
+        let locale = match range.split('-').next() {
+            Some("ja") => Self::Ja,
+            Some("en") => Self::En,
+            Some("*") => return Self::first_accepted(refused),
+            _ => return None,
+        };
+        (!locale.is_named_in(refused)).then_some(locale)
+    }
+
+    /// The first language that the header does not refuse, leaving Easy
+    /// Japanese to those who ask for it.
+    fn first_accepted(refused: &[&str]) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|locale| *locale != Self::JaSimple && !locale.is_named_in(refused))
+    }
+
+    fn is_named_in(self, ranges: &[&str]) -> bool {
+        ranges
+            .iter()
+            .any(|range| range.eq_ignore_ascii_case(self.tag()))
     }
 }
 

@@ -98,3 +98,32 @@ fn a_name_in_kanji_has_a_reading() {
         );
     }
 }
+
+#[test]
+fn the_name_of_the_weight_is_read_in_either_case() {
+    assert_eq!(Locale::negotiate(Some("ja;Q=0.1, en;q=0.9")), Locale::En);
+    assert_eq!(Locale::negotiate(Some("en;Q=0, ja;q=0.1")), Locale::Ja);
+}
+
+#[test]
+fn a_language_with_the_weight_nothing_is_not_chosen() {
+    for (header, chosen) in [
+        // Not through `*`, and not because it is the first of the site.
+        ("ja;q=0, *", Locale::En),
+        ("ja;q=0", Locale::En),
+        ("fr, ja;q=0", Locale::En),
+        // Refusing Japanese refuses Easy Japanese with it,
+        ("ja;q=0, en;q=0.1", Locale::En),
+        // unless that is asked for by its own tag.
+        ("ja;q=0, ja-simple, *;q=0.5", Locale::JaSimple),
+        ("ja;q=0, ja-simple;q=0, *", Locale::En),
+        // A range that the site serves as Japanese does not bring it back.
+        ("ja;q=0, ja-JP, en;q=0.1", Locale::En),
+        // Where every language of the site is refused, a page still has to
+        // come: the first.
+        ("ja;q=0, en;q=0", Locale::Ja),
+        ("ja;q=0, en;q=0, *", Locale::Ja),
+    ] {
+        assert_eq!(Locale::negotiate(Some(header)), chosen, "{header}");
+    }
+}

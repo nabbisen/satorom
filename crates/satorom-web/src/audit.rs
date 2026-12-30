@@ -16,6 +16,7 @@ use scraper::{ElementRef, Html, Node, Selector};
 
 use crate::locale::Locale;
 use crate::messages::{MISSING_CLOSE, MISSING_OPEN};
+use crate::route::Route;
 use crate::ruby::is_kanji;
 
 #[cfg(test)]
@@ -80,6 +81,8 @@ impl Page<'_> {
         self.labels_its_controls();
         self.names_its_links();
         self.runs_no_code();
+        self.loads_nothing_from_elsewhere();
+        self.links_to_the_sources();
         self.describes_its_images();
         self.nests_lists_properly();
         self.marks_other_languages();
@@ -461,6 +464,63 @@ impl Page<'_> {
         }
     }
 
+    /// Nothing makes a browser connect to another host unasked: a visitor's
+    /// address is told to nobody else (QR-P2). A link that a person follows
+    /// is another matter.
+    fn loads_nothing_from_elsewhere(&mut self) {
+        let mut problems = Vec::new();
+        for link in self.select("link") {
+            // The page needs its stylesheet and may name its icon. Every
+            // other kind of link is refused until it has been thought about.
+            let known = matches!(link.attr("rel"), Some("stylesheet" | "icon"));
+            if !known || link.attr("href").is_none_or(is_elsewhere) {
+                problems.push(format!(
+                    "a link with rel {:?} to {:?}",
+                    link.attr("rel"),
+                    link.attr("href")
+                ));
+            }
+        }
+        for element in self.select("*") {
+            for (name, value) in element.value().attrs() {
+                let elsewhere = match name {
+                    "src" | "action" | "formaction" | "poster" => is_elsewhere(value),
+                    "srcset" => value
+                        .split(',')
+                        .filter_map(|candidate| candidate.split_ascii_whitespace().next())
+                        .any(is_elsewhere),
+                    "ping" => true,
+                    _ => false,
+                };
+                if elsewhere {
+                    problems.push(format!("{} has {name}={value:?}", describe(&element)));
+                }
+            }
+        }
+        for detail in problems {
+            self.fail("nothing-from-elsewhere-QR-P2", detail);
+        }
+    }
+
+    /// Every page links to the page of the sources in its own language
+    /// (FR-109).
+    fn links_to_the_sources(&mut self) {
+        let easy = self.select("html.easy").first().is_some();
+        let locale = match self.lang {
+            "en" => Locale::En,
+            _ if easy => Locale::JaSimple,
+            _ => Locale::Ja,
+        };
+        let address = Route::Sources.path(locale);
+        let linked = self
+            .select("a")
+            .iter()
+            .any(|link| link.attr("href") == Some(address.as_str()));
+        if !linked {
+            self.fail("sources-linked-FR-109", format!("no link to {address:?}"));
+        }
+    }
+
     /// Every image says in words what it shows (1.1.1).
     fn describes_its_images(&mut self) {
         let silent = self.select("img:not([alt]), svg:not([aria-label]):not([aria-hidden]), input[type=image]:not([alt])").len();
@@ -772,6 +832,25 @@ fn accessible_name(
     let selector = Selector::parse(&format!("[id='{id}']")).ok()?;
     let name = text_of(&document.select(&selector).next()?);
     Some(name).filter(|name| !name.is_empty())
+}
+
+/// Whether an address in a page leads to another host, or says which host:
+/// it names a scheme, or it starts where a host is named. A browser drops
+/// tabs and line breaks in an address and reads `\\` as `/`.
+fn is_elsewhere(address: &str) -> bool {
+    let address: String = address
+        .chars()
+        .filter(|character| !matches!(character, '\t' | '\n' | '\r'))
+        .map(|character| if character == '\\' { '/' } else { character })
+        .collect();
+    let address = address.trim_matches(|character| character <= ' ');
+    let has_scheme = address.split_once(':').is_some_and(|(scheme, _)| {
+        scheme.starts_with(|first: char| first.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    });
+    has_scheme || address.starts_with("//")
 }
 
 /// Whether a character belongs to the Japanese script: kana, kanji or the

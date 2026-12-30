@@ -17,7 +17,7 @@ const GOOD: &str = r##"<!DOCTYPE html>
 <a class="skip" href="#main">Skip to main content</a>
 <header>
 <p><a href="/en/">satorom</a></p>
-<nav aria-label="Site"><ul><li><a href="/en/" aria-current="page">Home</a></li></ul></nav>
+<nav aria-label="Site"><ul><li><a href="/en/" aria-current="page">Home</a></li><li><a href="/en/sources">Data sources</a></li></ul></nav>
 <nav aria-label="Language"><ul><li><a href="/ja/" lang="ja" hreflang="ja">日本語</a></li></ul></nav>
 </header>
 <main id="main">
@@ -71,7 +71,10 @@ fn a_well_built_page_passes_every_check() {
 
 #[test]
 fn the_same_page_in_japanese_passes_as_well() {
-    let page = broken(&[(r#"<html lang="en">"#, r#"<html lang="ja">"#)]);
+    let page = broken(&[
+        (r#"<html lang="en">"#, r#"<html lang="ja">"#),
+        (r#"href="/en/sources""#, r#"href="/ja/sources""#),
+    ]);
     assert_eq!(audit(&page, "ja"), []);
 }
 
@@ -453,4 +456,73 @@ fn japanese_is_told_by_its_script() {
     for character in ['a', '1', ' ', '\u{3000}', '“', '—', 'é', '⟦'] {
         assert!(!is_japanese(character), "{character:?}");
     }
+}
+
+#[test]
+fn a_page_that_does_not_link_to_the_sources_in_its_language_is_found() {
+    let check = "sources-linked-FR-109";
+    let link = r#"<li><a href="/en/sources">Data sources</a></li>"#;
+    assert_found(check, &[(link, "")]);
+    // The page in another language is not the page of this one.
+    assert_found(check, &[(r#"href="/en/sources""#, r#"href="/ja/sources""#)]);
+    // Easy Japanese has sources of its own, also though it is announced as
+    // Japanese.
+    let easy = [
+        (r#"<html lang="en">"#, r#"<html lang="ja" class="easy">"#),
+        (r#"href="/en/sources""#, r#"href="/ja-simple/sources""#),
+    ];
+    assert_eq!(audit(&broken(&easy), "ja"), []);
+    let japanese = [
+        (r#"<html lang="en">"#, r#"<html lang="ja" class="easy">"#),
+        (r#"href="/en/sources""#, r#"href="/ja/sources""#),
+    ];
+    assert!(checks(&audit(&broken(&japanese), "ja")).contains(&check));
+}
+
+#[test]
+fn an_element_that_makes_a_browser_connect_elsewhere_is_found() {
+    let check = "nothing-from-elsewhere-QR-P2";
+    let stylesheet = r#"<link rel="stylesheet" href="/assets/site.css">"#;
+    for element in [
+        r#"<link rel="preconnect" href="https://third.example">"#,
+        r#"<link rel="dns-prefetch" href="//third.example">"#,
+        r#"<link rel="preload" href="/assets/site.css" as="style">"#,
+        r#"<link rel="stylesheet" href="https://third.example/a.css">"#,
+        r#"<link rel="stylesheet preconnect" href="/assets/site.css">"#,
+        r#"<link rel="icon" href="//third.example/i.png">"#,
+        r#"<link href="/assets/site.css">"#,
+    ] {
+        assert_found(check, &[(stylesheet, &format!("{stylesheet}{element}"))]);
+    }
+    for element in [
+        r#"<img src="https://third.example/p.png" alt="A">"#,
+        r#"<img src=" HTTP://third.example/p.png" alt="A">"#,
+        r#"<img src="//third.example/p.png" alt="A">"#,
+        r#"<img src="\\third.example\p.png" alt="A">"#,
+        r#"<img src="/a.png" srcset="/a.png 1x, https://third.example/p.png 2x" alt="A">"#,
+        r#"<video poster="https://third.example/p.png"></video>"#,
+        r#"<a href="/en/" ping="https://third.example/">satorom</a>"#,
+    ] {
+        let footer = format!("<footer><p>satorom</p>{element}");
+        assert_found(check, &[("<footer><p>satorom</p>", &footer)]);
+    }
+    assert_found(
+        check,
+        &[(
+            r#"action="/en/places""#,
+            r#"action="https://third.example/""#,
+        )],
+    );
+    assert_found(
+        check,
+        &[(
+            r#"<button type="submit">"#,
+            r#"<button type="submit" formaction="https://third.example/">"#,
+        )],
+    );
+    // The site's own stylesheet, its icon and its own images are in order.
+    let own = format!("{stylesheet}<link rel=\"icon\" href=\"/assets/icon.png\">");
+    let image = r#"<footer><p>satorom</p><img src="/a.png" srcset="/a.png 1x, /b.png 2x" alt="A">"#;
+    let page = broken(&[(stylesheet, &own), ("<footer><p>satorom</p>", image)]);
+    assert_eq!(audit(&page, "en"), []);
 }
