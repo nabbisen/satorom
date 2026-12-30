@@ -371,12 +371,18 @@ use the adapter: in all three every row has as many cells as the header
 row, no cell holds a line break, and every row states both codes, equal,
 with both names. The rules set aside nothing of them.
 
-*Text.* **A line of text holds at least one letter or digit.** A name, a
-credit or an address of characters that nobody can see, or of signs
-alone, says nothing and is treated as text that says nothing: a record
-is set aside, a manifest is refused. The reason says that the text holds
-no letter and no digit, and does not call it missing. Letters and digits
-are those of Unicode, so every script counts.
+*Text.* **A line of text holds at least one letter or digit.** A name
+or a credit of characters that nobody can see, or of signs alone, says
+nothing. Where the text is required, a record with it is set aside and a
+manifest with it is refused; the reason says that the text holds no
+letter and no digit, and does not call it missing. **Where a cell may be
+empty, such text is read as an empty cell** (changed on 2026-12-30,
+after the fifth round: the rule first set the record aside there too).
+Lists write `－` for "none" in a reading or an address, and a place must
+not be lost for a dash. Nothing is stated by reading it so: no text is
+shown. In a column of answers, `有` or `無` or a number, a sign is still
+no answer, and the record is set aside as before. Letters and digits are
+those of Unicode, so every script counts.
 
 *The manifest and the vocabulary.*
 
@@ -433,6 +439,31 @@ reach a batch that is on record: the same file under the same manifest
 is not read in again (section 7). Until the first release no site has a
 record. After it, how a site reads its files again is a question for the
 design of M3.
+
+**What the fifth round changed in the design (2026-12-30).**
+
+**The program does not wait for its log, and does not fail with it.**
+The log is one more party that the program writes to, and the rule of
+this unit holds for it: no wait without a limit.
+
+- Everything that the program writes to the standard error stream after
+  its arguments are read, the lines of the log and the last message of a
+  failure, is handed to a writer of the program's own. The writer holds
+  a bounded number of lines, 1024, and a thread of its own writes them
+  to the stream. Handing a line over never waits.
+- A line that finds the writer full, or that the stream does not take,
+  is lost and counted. The site goes on: a request is answered, and the
+  program starts and ends, whether or not a line of the log could be
+  written. When the stream takes a line again, the writer first writes
+  one line that says how many were lost.
+- At its end the program waits at most 2 seconds for the lines that the
+  writer holds, and then ends with the code that it would have ended
+  with.
+- The logging library's own report of a line that it could not write is
+  switched off: it writes to the same stream.
+
+A constant and no setting, as the other limits are. The writer is built
+from the standard library; no package is added.
 
 ## 7. Data, state and lifecycle
 
