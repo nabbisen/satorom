@@ -278,6 +278,53 @@ does for a visitor.
   program's migration of that number is missing, renamed or changed. The
   list is empty until the commit of the first release enters `0001`.
 
+**What the second reading changed in the design (2026-12-30).** Three
+places where the design said less than it has to. Each is corrected in
+unit 09.
+
+- **Every wait on a connection has a limit.** The design named one limit:
+  15 seconds for making an answer. A program that waits for anybody must
+  bound each of its waits itself. On every connection the program waits
+  at most
+  - 15 seconds for the whole head of a request, counted from the moment
+    it begins to wait for one: when the connection is accepted, and again
+    after each answer. A connection on which none has arrived by then is
+    closed, whether it sent a part of one or nothing;
+  - 15 seconds for its own answer, as before, after which the visitor
+    gets the page that says so;
+  - 30 seconds from the beginning of a request until the client has taken
+    the answer, after which the connection is closed.
+
+  It holds at most 256 connections at a time. Further ones wait until one
+  is closed, and the log says so, once each time it begins. A request with
+  a body gets its answer; the body is neither read nor waited for. An
+  error of accepting a connection is written to the log, once until
+  accepting works again, and the program goes on.
+
+  When the program is told to stop, it takes no new connection, answers
+  the requests that are under way, and ends after 20 seconds at the most,
+  whatever is still open. It then says in the log how many connections it
+  closed unfinished, and ends with success.
+
+  These are constants and no settings: settings are designed in M3. They
+  are the program's own bounds. The rate of requests stays the proxy's
+  (T-04). The program accepts connections itself, with the libraries that
+  `axum` is built on, `hyper` and `hyper-util`, which the workspace has
+  already: the ready-made server of `axum` offers none of these limits.
+  The limits are values that the serving function is given, so that a
+  test uses short ones and none waits 15 seconds.
+- **The setting of the log is one of four words.** `--log LEVEL` or
+  `SATOROM_LOG`, read as every other setting is: `error`, `warn`, `info`
+  or `debug`, and `info` when it is not set. Anything else, an empty
+  value among it, is refused at start as a wrong argument is, with the
+  four words. The setting is no longer handed to the filter language of
+  the logging library, in which a word that is no level means something
+  else.
+- **A file is read up to its limit, whatever the file system says of its
+  size.** 64 MiB for a data file, as before, and 1 MiB for a manifest.
+  Reading stops at the limit and the file is refused. The size that the
+  file system reports is not what decides: a pipe reports none.
+
 ## 7. Data, state and lifecycle
 
 The lifecycles are those of
@@ -378,7 +425,11 @@ this RFC.
 ## 10. Operational considerations
 
 - Settings come from the environment: `SATOROM_LISTEN`, `SATOROM_LOG`,
-  `SATOROM_DATABASE_URL`.
+  `SATOROM_DATABASE_URL`. The first two can be given as arguments as
+  well, `--listen` and `--log`. A value that a setting does not know is
+  refused at start.
+- The program bounds every wait on a connection, and its own end: section
+  6, unit 09.
 - `/healthz` answers while the program runs; `/readyz` answers when the
   projection can be read. When the database is away, pages say that the site
   cannot answer, the program keeps running, and it recovers by itself.
