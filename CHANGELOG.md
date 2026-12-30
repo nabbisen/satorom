@@ -126,6 +126,16 @@ Nothing has been released yet.
 - A test holds the changes of the tables against the list of those that have
   been released, and fails when a released one is missing, renamed or changed.
   Nothing has been released, so the list is empty.
+- Every wait on a connection has a limit: 15 seconds for the head of a
+  request, 30 seconds from its beginning until the client has taken the
+  answer. At most 256 connections are held at a time, and further ones wait.
+  Told to stop, the program ends after 20 seconds at the latest and says how
+  many connections it closed unfinished.
+- `--log` or `SATOROM_LOG` takes `error`, `warn`, `info` or `debug`, and
+  refuses anything else at start, so that a mistyped word cannot silence the
+  log.
+- A data file of more than 64 MiB and a manifest of more than 1 MiB are
+  refused, also when they come through a pipe.
 
 ### Known limits
 

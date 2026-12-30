@@ -36,11 +36,14 @@ to index it.
 | Setting | Meaning | Default |
 |---|---|---|
 | `--listen ADDRESS` or `SATOROM_LISTEN` | The address and port to listen on | `127.0.0.1:8080` |
-| `SATOROM_LOG` | How much is logged: `error`, `warn`, `info`, `debug` | `info` |
+| `--log LEVEL` or `SATOROM_LOG` | How much is logged, on every command: `error`, `warn`, `info` or `debug` | `info` |
 
 The log goes to the standard error stream, one line per request, without
-addresses of clients. The program stops on `Ctrl-C` or `SIGTERM` after it has
-answered the requests that are under way.
+addresses of clients. `error` writes failures, `warn` warnings as well,
+`info` also what is served and each request, and `debug` also what helps to
+find a fault. Any other word, an empty value among them, is refused at start.
+How long the program waits, and how it stops, is under
+[Connections and stopping](#connections-and-stopping).
 
 The demonstration is not meant to be put on the internet. It has no limit of
 the rate of requests and no TLS: both belong to a proxy in front of it.
@@ -103,6 +106,9 @@ Read the report like this:
 - The program ends with success when the dataset as a whole can be read,
   even if records were set aside. It fails when the manifest is wrong or the
   file cannot be read at all.
+- A data file of more than 64 MiB and a manifest of more than 1 MiB are
+  refused, by this command and by `import apply`, also when they come through
+  a pipe.
 
 ## Setting up the database
 
@@ -216,9 +222,33 @@ satorom serve
 ```
 
 It listens and logs like the demonstration, with the same settings
-`--listen` and `SATOROM_LOG`. When the database cannot be reached, the
-pages say that the site cannot answer, `/readyz` says not ready, and the
-program carries on: it serves again when the database is back.
+`--listen` and `--log`. When the database cannot be reached, the pages say
+that the site cannot answer, `/readyz` says not ready, and the program
+carries on: it serves again when the database is back.
+
+## Connections and stopping
+
+This holds for `satorom demo` and `satorom serve`. Every wait on a connection
+has a limit. The limits are fixed: there is no setting for them.
+
+| The program waits at most | for |
+|---|---|
+| 15 seconds | the whole head of a request, counted from the moment it begins to wait for one: when the connection is opened, and again after each answer. A connection on which none has arrived by then is closed |
+| 15 seconds | its own answer, after which the visitor gets the page that says so |
+| 30 seconds | the client to take the answer, counted from the beginning of the request, after which the connection is closed |
+| 20 seconds | at the end, the requests that are under way |
+
+The program holds 256 connections at a time. Further ones wait until one is
+closed, and the log says so with a warning, once each time it begins. A
+request with a body gets its answer; the body is not read. These are the
+program's own bounds: limiting the rate of requests stays the work of the
+proxy in front of it.
+
+On `Ctrl-C` or `SIGTERM` the program takes no new connection, answers the
+requests that are under way, and ends after 20 seconds at the latest,
+whatever is still open. It then says in the log, as a warning, how many
+connections it closed unfinished, and ends with success. Whatever stops it,
+such as a service manager, has to give it those 20 seconds.
 
 ## Making the public places again
 
