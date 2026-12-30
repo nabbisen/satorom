@@ -13,6 +13,9 @@
 //!
 //! A command that needs the database takes its address from
 //! `SATOROM_DATABASE_URL`, and accepts one database role.
+//!
+//! The log goes to the standard error stream. `--log` or `SATOROM_LOG` says
+//! how much is logged, on every command.
 
 mod check;
 mod database;
@@ -23,15 +26,51 @@ use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Args, Parser, Subcommand};
-use tracing_subscriber::EnvFilter;
+use clap::{Args, Parser, Subcommand, ValueEnum};
+use tracing::Level;
 
 /// What the program is asked to do.
 #[derive(Debug, Parser)]
 #[command(name = "satorom", version, about, propagate_version = true)]
 struct Cli {
+    /// How much is logged, on the standard error stream.
+    #[arg(
+        long,
+        global = true,
+        env = "SATOROM_LOG",
+        value_name = "LEVEL",
+        value_enum,
+        default_value_t = LogLevel::Info
+    )]
+    log: LogLevel,
+
     #[command(subcommand)]
     command: Command,
+}
+
+/// How much is logged. Any other word is refused: a setting that is not
+/// understood must not decide what is left unsaid.
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum LogLevel {
+    /// Failures.
+    Error,
+    /// Failures and warnings.
+    Warn,
+    /// Those, what is served and where, and each request.
+    Info,
+    /// Those, and what helps to find a fault.
+    Debug,
+}
+
+impl From<LogLevel> for Level {
+    fn from(level: LogLevel) -> Self {
+        match level {
+            LogLevel::Error => Self::ERROR,
+            LogLevel::Warn => Self::WARN,
+            LogLevel::Info => Self::INFO,
+            LogLevel::Debug => Self::DEBUG,
+        }
+    }
 }
 
 #[derive(Debug, Subcommand)]
@@ -105,10 +144,9 @@ enum PublicationCommand {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     // The log goes to standard error, so that standard output carries only
-    // what was asked for. `SATOROM_LOG` sets how much is logged.
-    let filter = EnvFilter::try_from_env("SATOROM_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+    // what was asked for.
     tracing_subscriber::fmt()
-        .with_env_filter(filter)
+        .with_max_level(Level::from(cli.log))
         .with_writer(std::io::stderr)
         .init();
 
