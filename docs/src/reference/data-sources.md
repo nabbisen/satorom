@@ -85,6 +85,11 @@ were not kept in the repository.
 | 調布市 | UTF-8 | 35 | 0 |
 | 江東区 | UTF-8 | 191 | 0 |
 
+On 2026-12-30, after the rules of reading had become stricter (a record on
+one line, as many cells as the header row, a name only with its code), the
+three lists were fetched again and read again: the same places, and none
+set aside.
+
 Three files are not the country. Files of other municipalities are known to
 leave cells empty where they mean "no", to repeat identifiers and to lack
 positions. The adapter sets such records aside or shows "no information";

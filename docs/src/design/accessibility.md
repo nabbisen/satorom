@@ -59,8 +59,11 @@ which level supports it.
 is stale, which language is chosen, how a reading is rendered.
 
 **Level 2: pages without a browser.** Every page of the demonstration, in
-every language, is rendered in the tests and read by an audit of twenty
-checks. Each check has a test that proves that it finds a broken page.
+every language, is rendered in the tests and read by an audit of 22
+checks: the twenty of the table below, and two of other rules of the
+site, that a page loads nothing from another host and that it links to
+the sources. Each check has a test that proves that it finds a broken
+page.
 
 | Checked | Criterion |
 |---|---|

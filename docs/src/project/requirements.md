@@ -62,8 +62,8 @@ milestones come first.
 | | Requirement | From | State | Verified by |
 |---|---|---|---|---|
 | FR-101 | An operator states the source, license, credit and date of a data file in a manifest. A file without a valid manifest, or under a license that the platform does not know, is not read | BR-09, BR-10 | Built | `satorom-import`: `manifest/tests.rs`; `satorom-domain`: `provenance/tests.rs` |
-| FR-102 | The standard list of public toilets is read strictly, in UTF-8 or Shift_JIS. A record that cannot be read is set aside with its reason, and an empty cell is never read as "no" | BR-01, BR-02 | Built | `satorom-import`: `decode/tests.rs`, `public_toilets/tests.rs` |
-| FR-103 | An import can be tried without storing anything, and reports what it would bring in | BR-11 | Built | `satorom`: `check/tests.rs` |
+| FR-102 | The standard list of public toilets is read strictly, in UTF-8 or Shift_JIS. A record that cannot be read is set aside with its reason, and an empty cell is never read as "no". A record lies on one line and has as many cells as the header row, and the name of an area is taken only from where its code is: no line of a file goes unreported, and no answer is read from another column | BR-01, BR-02 | Built | `satorom-import`: `decode/tests.rs`, `public_toilets/tests.rs` |
+| FR-103 | An import can be tried without storing anything, and reports what it would bring in | BR-11 | Built | `satorom`: `check/tests.rs`, and `tests/process.rs`, which runs the command |
 | FR-104 | The same file under the same manifest always gives the same places, observations and identifiers | BR-10 | Built | `satorom-domain`: `ingest/tests.rs`, `id/tests.rs` |
 | FR-105 | What is known about an attribute of a place is derived from its observations by the published rules: one voice per source, sightings lead, differences are current or earlier, disputed or agreed, current or stale | BR-01, BR-04 | Built | `satorom-domain`: `condition/tests.rs` |
 | FR-106 | The public reads only what the publication step returns | BR-09, BR-12 | Built | `satorom-domain`: `publication/tests.rs`, `catalog/tests.rs`; gate `db`: `satorom-store`: `catalog/tests.rs` |
@@ -163,7 +163,7 @@ person with the stated role; "gate" means a check that every change passes.
 |---|---|---|---|
 | QR-P1 | The platform holds no profile of disability, and has no field for one | Built: no account exists. Designed for M4 ([ADR 0006](../adr/0006-context-not-profile.md)) | Review of every schema change |
 | QR-P2 | Reading needs no account, no cookie and no script, and causes no request to a third party | Built | Gate: tests of the headers and of the audit |
-| QR-P3 | The log of the program holds no address of a client, no path, no query and no browser name | Built | Gate: `guard/tests.rs` |
+| QR-P3 | The log of the program holds no address of a client, no path, no query and no browser name. A line has a bounded length: a method is named as HTTP names it, or as `other` | Built | Gate: `guard/tests.rs`; `satorom`: `tests/process.rs`, which reads the log of a served request |
 | QR-P4 | Published positions are those of public places or of grid cells; no random offset is used | Designed ([ADR 0005](../adr/0005-location-privacy.md)) | |
 | QR-P5 | Published identifiers and dates do not reveal when a person acted or how much | Built for identifiers; Designed for contributions | `id/tests.rs` |
 | QR-P6 | Counts that could point to a person are not published | Proposed (M6) | |

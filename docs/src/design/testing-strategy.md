@@ -11,7 +11,7 @@ the tests, is on the page [Development](../guide/development.md).
    `a_source_has_one_voice_and_it_is_its_latest`.
 2. **A failing test has two possible meanings**: the code is wrong, or the
    design has to change first. A test is never adjusted to make it pass.
-3. **A check that cannot fail proves nothing.** Each of the twenty checks
+3. **A check that cannot fail proves nothing.** Each of the 22 checks
    of the audit has a test that shows it failing on a page that is broken
    in that way. The checks of the gate script have no tests of their own
    yet: each was tried once by hand on something broken.
@@ -34,7 +34,7 @@ the tests, is on the page [Development](../guide/development.md).
 | **Reports as text** | The report of a check reads exactly as documented | `satorom` | Built |
 | **Requests in process** | Every route answers as designed: statuses, redirects, headers, errors, languages. The router is called directly; no socket is opened | `satorom-web`: `app/tests.rs`, `guard/tests.rs` | Built |
 | **The program as a process** | The built program, started alone in an empty directory with an empty environment, serves the demonstration over a socket from what is compiled into it, writes no file, logs to standard error only, and stops with success when it is told to. A failure is reported on standard error and by the exit status | `satorom`: `tests/process.rs` | Built, for `demo` and for one failure of `import check` |
-| **The audit of pages** | Every page of the demonstration and of a place in every state, in every language, passes twenty checks of accessibility | `satorom-web`: `audit` | Built |
+| **The audit of pages** | Every page of the demonstration and of a place in every state, in every language, passes 22 checks: twenty of accessibility, that it loads nothing from another host, and that it links to the sources | `satorom-web`: `audit` | Built |
 | **Checks of the checks** | Each check of the audit fails on a page that is broken in that way | `satorom-web`: `audit/tests.rs` | Built |
 | **The stylesheet** | Colors meet their contrast in both themes; the focus is visible; nothing moves; colors are tokens | `satorom-web`: `assets/tests.rs` | Built |
 | **The catalogs** | Three languages have the same messages and variables; every kanji of Easy Japanese has a reading; every message is used, and every message used exists | `satorom-web`: `messages/tests.rs`, `view/tests.rs`, `terms/tests.rs` | Built |
@@ -109,17 +109,17 @@ counts cannot come from a second run. See
 
 ## The numbers today
 
-As of 2026-12-30: 457 tests. 395 of them need nothing but the repository;
-36 need a database, which the gate `db` starts; 26 need a browser, which
+As of 2026-12-30: 491 tests. 428 of them need nothing but the repository;
+37 need a database, which the gate `db` starts; 26 need a browser, which
 the gate `e2e` drives, and are the tests of level 3.
 
 | Crate | Tests |
 |---|---|
-| `satorom-domain` | 150 |
-| `satorom-import` | 50 |
-| `satorom-web` | 135 |
+| `satorom-domain` | 152 |
+| `satorom-import` | 65 |
+| `satorom-web` | 142 |
 | `satorom-store` | 35, of which 23 need a database |
-| `satorom` | 46, of which 13 need a database |
+| `satorom` | 56, of which 14 need a database |
 | `satorom-e2e` | 37, of which 26 need a browser |
 | `satorom-test-support` | 4 |
 
