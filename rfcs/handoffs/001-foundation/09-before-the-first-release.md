@@ -7,6 +7,47 @@ and sections 8, 14 and 15.
 unit, for the six that never had one. Part 3 prepares FR-705.
 **Depends on.** Units 01 to 08, which are on `main`.
 
+## After the third review (2026-12-30)
+
+**The corrections of the third round are approved.** They are on `main`
+at `39e098c`. The unit is not complete: part 1 goes on.
+
+**What the four findings were**, now that they are corrected. All four
+were in units that the architect built and nobody else had read:
+
+| | Class | What was so | Corrected by |
+|---|---|---|---|
+| F1 | Fault | A connection that sent half a request, or nothing, was waited on without a limit. One such connection kept the program from ending when it was told to, and a few dozen silent ones could use up what the program may hold open | Every wait on a connection has a limit, and so has the end (`4395cc0`) |
+| F2 | Fault | A setting of the log that was no level switched the log off, failures included, without a word | One of four words, or refused at start (`7fa1103`) |
+| F3 | Fault | A data file or a manifest that is no ordinary file was read without a limit | Read up to its limit (`6d1f822`, `39e098c`) |
+| F4 | Unclear | The page on running gave one of two reasons for a column that appears as "not stated" | Both reasons (`38455b2`) |
+
+**Two limits are accepted and recorded**, on the page of open questions,
+for the design of M3: a wrong setting is refused with a message that
+names the argument also when the value came from the environment; and
+where the program may open fewer files than it holds connections, its
+bound on connections does not protect it.
+
+**Next, in this order.**
+
+1. **One commit: the program is built from nothing that it does not
+   use.** Your two open points, both accepted:
+   - The workspace names for `hyper` what every user of it needs. The
+     client of HTTP is asked for by the crate that is a client,
+     `satorom-e2e`, and no longer by the workspace.
+   - The feature `env-filter` of `tracing-subscriber` goes: nothing uses
+     it.
+
+   `Cargo.toml`, the manifests of the crates that this touches and
+   `Cargo.lock` are yours for this commit. Evidence: `cargo tree -p
+   satorom --edges features,normal` before and after, for `hyper` and for
+   `tracing-subscriber`; the packages that leave `Cargo.lock`, by name,
+   or that none does; every gate.
+2. **Part 1 goes on** where your table of the first request ends: 1a, the
+   rest of 1b, 1c, the rest of 1d. The code that the third round wrote
+   is part of what you read. Its findings come in a fourth request. The
+   rule for a fault that could be used against a site holds as before.
+
 ## After the first review (2026-12-30)
 
 Two requests came in: part 1, stopped at its first findings as the unit
