@@ -7,6 +7,78 @@ and sections 8, 14 and 15.
 unit, for the six that never had one. Part 3 prepares FR-705.
 **Depends on.** Units 01 to 08, which are on `main`.
 
+## After the first review (2026-12-30)
+
+Two requests came in: part 1, stopped at its first findings as the unit
+asks, and parts 2 and 3.
+
+**Parts 2 and 3 are approved.** They are on `main` at `4f7784f`, and
+nothing is asked of them.
+
+**Part 1 stays open, and stopping was right.** Four findings are
+answered: all four are accepted. The architect's answers, with what each
+finding is, are in the review, and stay there until the corrections are
+on `main`. The design was changed first: RFC 001, section 6, "What the
+second reading changed in the design".
+
+**The third round owes the corrections, before part 1 goes on.** In this
+order, each a commit of its own, each with tests that fail without it:
+
+1. **Every wait on a connection has a limit** (finding F1). As the RFC
+   says it, limit by limit. In `serving.rs`: the program accepts
+   connections itself.
+   - `hyper` and `hyper-util` become direct dependencies of the program,
+     with the features that a server needs. **`Cargo.lock` gains no
+     package.** If it would, stop and ask.
+   - HTTP/1.1 only, as today.
+   - The limits are one value that `serve` is given; `demo` and `serve`
+     give the constants of the RFC.
+   - Tests, with short limits, and none that waits for a constant of the
+     RFC. Each of these is closed or ended within its limit: a connection
+     that sends nothing; one that sends half a head; one that is kept
+     open after an answer; one whose client does not take a large answer.
+     A request with a body is answered and not waited for. With the most
+     connections open, a further client is answered once one of them is
+     closed, and the log has said so once. Told to stop with half a head
+     on a connection, the program ends within the limit of its end, with
+     success, and says how many connections it closed unfinished; with
+     only silent connections it ends at once, as it does today.
+   - A test that depends on time is run again when the process was
+     stopped during it: `satorom-test-support` is there for that.
+2. **The setting of the log is one of four words** (finding F2). `--log`
+   or `SATOROM_LOG`, on every command, refused like a wrong argument.
+   Tests with the built program: each of the four words is accepted and
+   shows what it should; `warning`, `verbose`, an empty value and the
+   name of a part of the program are each refused, and the message names
+   the four words.
+3. **A file is read up to its limit** (finding F3, which you saw and the
+   architect ran: both files can be read without an end). In `check.rs`,
+   for `import check` and `import apply` alike. Tests: a data file of one
+   byte more than the limit and a manifest of one byte more than its
+   limit are refused; so is each when it comes through a pipe, where the
+   file system reports no size; a file of exactly the limit is read.
+   The limit of the test is not 64 MiB of real data: the reading function
+   is given its limit.
+4. **The sentence of the page on running** about a column that appears as
+   "not stated" for every place (finding F4): it says both reasons, not
+   recognized, or recognized and empty in every row.
+5. **Documentation:** the page on running says the limits of a
+   connection, what happens at the end and after how long, and `--log`
+   with its four words; the change log says each of the three for an
+   operator.
+
+**Evidence that the third request owes, besides the usual:** the probes
+that showed finding F1, run again against the new program, with what they
+show now; and the same for F2 and F3.
+
+**Then part 1 goes on** where your table ends: 1a, the rest of 1b, 1c,
+the rest of 1d. Its findings come in a fourth request. The rule for a
+fault that could be used against a site holds as before.
+
+**Not yours:** the requirement QR-R1 and the threats T-04, T-09 and T-10
+of the threat model. They are the architect's and follow the third
+round.
+
 ## Purpose
 
 A tag cannot be taken back, and a release is never replaced. When this
@@ -50,6 +122,11 @@ Read:
 
 - **Part 2:** `crates/satorom/src/serving.rs` and its tests;
   `docs/src/guide/running.md`.
+- **After the first review, besides:** `crates/satorom/src/main.rs` and
+  `check.rs` with their tests, the tests of the built program, the two
+  manifests `Cargo.toml` and `crates/satorom/Cargo.toml` for the direct
+  dependencies that step 1 names, and `Cargo.lock` if it changes without
+  gaining a package.
 - **Part 3:** `crates/satorom-store/src/schema.rs` and its tests.
 - `CHANGELOG.md`, for parts 2 and 3.
 - **Part 1, in the first round: nothing.** It is a report. In the second
