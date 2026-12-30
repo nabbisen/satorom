@@ -17,7 +17,7 @@ satorom-web.workspace = true
 
 axum.workspace = true
 http-body-util.workspace = true
-hyper.workspace = true
+hyper = { workspace = true, features = ["client"] }
 hyper-util.workspace = true
 serde.workspace = true
 serde_json.workspace = true
