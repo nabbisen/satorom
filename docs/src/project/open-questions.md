@@ -117,6 +117,10 @@ the people concerned.
 ## Known limits of the program today
 
 - One dataset layout is read, and from it not the opening hours.
+- A change of how a file is read does not reach a batch that is on
+  record: the same file under the same manifest is not read in again.
+  How a site reads its files again after such a change is a question for
+  the design of M3.
 - There is no search by name. Japanese text needs folding of character
   forms before a search is dependable.
 - The descriptions of sources are assumed to be in Japanese.

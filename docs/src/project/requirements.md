@@ -175,7 +175,7 @@ person with the stated role; "gate" means a check that every change passes.
 |---|---|---|---|
 | QR-S1 | No `unsafe` code in the workspace | Built | Gate: lint |
 | QR-S2 | Text from outside is never interpreted as markup, script or address | Built | Gate: `app/tests.rs`, the audit |
-| QR-S3 | Every response carries the security headers, and the content security policy allows no script and no inline style | Built | Gate: `guard/tests.rs` |
+| QR-S3 | Every response that the site makes carries the security headers, and the content security policy allows no script and no inline style. What is no request is answered by the HTTP library itself (400, 414, 431): without a body, and without these headers | Built | Gate: `guard/tests.rs` |
 | QR-S4 | Dependencies have no known vulnerability, come from the public registry, and carry a listed license | Built | Gate: `deny` |
 | QR-S5 | The web server cannot read the records, by the rights of its database role | Built | Gate `db`: `satorom-store`: `owner/tests.rs`; `satorom`: `tests/db.rs`, which gives the website rights that it must not have and asserts that `serve` does not start |
 | QR-S6 | The threat model is reviewed at every release, and a review by somebody outside the project precedes a public pilot | Built for the review at a release: the first is recorded in the threat model, for 0.1.0. The review from outside is Proposed (M7) | [Threat model](../design/security.md), "Record of reviews" |
