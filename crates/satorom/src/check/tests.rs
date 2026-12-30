@@ -1,7 +1,11 @@
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use satorom_import::MAX_BYTES;
 use time::OffsetDateTime;
 use time::macros::datetime;
 
-use super::report;
+use super::{MAX_MANIFEST_BYTES, read, read_within, report};
 
 const NOW: OffsetDateTime = datetime!(2026-12-27 03:00 UTC);
 
@@ -112,5 +116,136 @@ fn a_dataset_from_the_future_is_refused() {
     assert_eq!(
         format!("{error:#}"),
         "the dataset cannot be read: the manifest dates the dataset in the future"
+    );
+}
+
+/// The limits that these tests give: small ones, so that no test makes a
+/// large file for them.
+const MANIFEST_LIMIT: usize = 32;
+const DATA_LIMIT: usize = 16;
+
+/// A new directory for the files of one test, removed when the test ends.
+struct Files(PathBuf);
+
+impl Files {
+    fn new(name: &str) -> Self {
+        let path =
+            std::env::temp_dir().join(format!("satorom-check-{name}-{}", std::process::id()));
+        if path.exists() {
+            fs::remove_dir_all(&path).unwrap();
+        }
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+
+    fn file(&self, name: &str, size: usize) -> PathBuf {
+        let path = self.0.join(name);
+        fs::write(&path, vec![b'x'; size]).unwrap();
+        path
+    }
+
+    /// A pipe that gives so many bytes to whoever opens it. The file system
+    /// reports no size for it.
+    #[cfg(unix)]
+    fn pipe(&self, name: &str, size: usize) -> PathBuf {
+        let path = self.0.join(name);
+        let made = std::process::Command::new("mkfifo")
+            .arg(&path)
+            .status()
+            .unwrap();
+        assert!(made.success(), "`mkfifo` ended with {made}");
+        let writer = path.clone();
+        std::thread::spawn(move || {
+            // The reader may close the pipe before everything is written.
+            fs::write(writer, vec![b'x'; size]).ok();
+        });
+        assert_eq!(fs::metadata(&path).unwrap().len(), 0);
+        path
+    }
+}
+
+impl Drop for Files {
+    fn drop(&mut self) {
+        fs::remove_dir_all(&self.0).ok();
+    }
+}
+
+fn read_small(manifest: &Path, data: &Path) -> Result<(String, Vec<u8>), String> {
+    read_within(manifest, MANIFEST_LIMIT, data, DATA_LIMIT).map_err(|error| format!("{error:#}"))
+}
+
+fn too_large(what: &str, path: &Path, limit: usize) -> String {
+    format!(
+        "the {what} {} has more than the {limit} bytes that are read",
+        path.display()
+    )
+}
+
+#[test]
+fn a_file_of_exactly_its_limit_is_read() {
+    let files = Files::new("exact");
+    let manifest = files.file("manifest", MANIFEST_LIMIT);
+    let data = files.file("data", DATA_LIMIT);
+
+    let (text, bytes) = read_small(&manifest, &data).unwrap();
+
+    assert_eq!(text.len(), MANIFEST_LIMIT);
+    assert_eq!(bytes.len(), DATA_LIMIT);
+}
+
+#[test]
+fn a_file_of_one_byte_more_than_its_limit_is_refused() {
+    let files = Files::new("more");
+    let manifest = files.file("manifest", MANIFEST_LIMIT);
+    let data = files.file("data", DATA_LIMIT);
+    let large_manifest = files.file("large-manifest", MANIFEST_LIMIT + 1);
+    let large_data = files.file("large-data", DATA_LIMIT + 1);
+
+    assert_eq!(
+        read_small(&manifest, &large_data).unwrap_err(),
+        too_large("dataset", &large_data, DATA_LIMIT)
+    );
+    assert_eq!(
+        read_small(&large_manifest, &data).unwrap_err(),
+        too_large("manifest", &large_manifest, MANIFEST_LIMIT)
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_file_that_comes_through_a_pipe_is_held_to_its_limit() {
+    let files = Files::new("pipe");
+    let manifest = files.file("manifest", MANIFEST_LIMIT);
+    let data = files.file("data", DATA_LIMIT);
+
+    // More than a pipe holds at a time, so that the end is not reached.
+    let endless = files.pipe("large-data", 1024 * 1024);
+    assert_eq!(
+        read_small(&manifest, &endless).unwrap_err(),
+        too_large("dataset", &endless, DATA_LIMIT)
+    );
+    let endless = files.pipe("large-manifest", 1024 * 1024);
+    assert_eq!(
+        read_small(&endless, &data).unwrap_err(),
+        too_large("manifest", &endless, MANIFEST_LIMIT)
+    );
+    let exact = files.pipe("data-through-a-pipe", DATA_LIMIT);
+    assert_eq!(read_small(&manifest, &exact).unwrap().1.len(), DATA_LIMIT);
+}
+
+#[test]
+fn the_limits_that_are_read_to_are_those_that_were_decided() {
+    assert_eq!(MAX_BYTES, 64 * 1024 * 1024);
+    assert_eq!(MAX_MANIFEST_BYTES, 1024 * 1024);
+
+    let files = Files::new("decided");
+    let manifest = files.file("manifest", MAX_MANIFEST_BYTES + 1);
+    let data = files.file("data", 1);
+
+    let error = read(&manifest, &data).unwrap_err();
+
+    assert_eq!(
+        format!("{error:#}"),
+        too_large("manifest", &manifest, MAX_MANIFEST_BYTES)
     );
 }

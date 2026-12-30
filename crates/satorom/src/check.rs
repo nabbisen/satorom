@@ -1,7 +1,8 @@
 //! A look at a dataset before it is imported.
 
 use std::fmt::Write as _;
-use std::fs;
+use std::fs::File;
+use std::io::Read as _;
 use std::path::Path;
 
 use anyhow::{Context, bail};
@@ -14,6 +15,9 @@ use time::OffsetDateTime;
 
 #[cfg(test)]
 mod tests;
+
+/// The most that is read of a manifest (RFC 001, section 6).
+const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
 
 /// Reads a dataset as an import would, and prints what it would bring in.
 ///
@@ -34,20 +38,52 @@ pub(crate) fn run(manifest: &Path, data: &Path) -> anyhow::Result<()> {
 ///
 /// # Errors
 ///
-/// Fails when a file cannot be read or the data file is too large.
+/// Fails when a file cannot be read or is larger than is read of it.
 pub(crate) fn read(manifest: &Path, data: &Path) -> anyhow::Result<(String, Vec<u8>)> {
-    let manifest_text = fs::read_to_string(manifest)
+    read_within(manifest, MAX_MANIFEST_BYTES, data, MAX_BYTES)
+}
+
+/// Reads the two files of a dataset, each within its limit.
+///
+/// # Errors
+///
+/// Fails when a file cannot be read or is larger than its limit.
+fn read_within(
+    manifest: &Path,
+    manifest_limit: usize,
+    data: &Path,
+    data_limit: usize,
+) -> anyhow::Result<(String, Vec<u8>)> {
+    let manifest_text = String::from_utf8(read_up_to(manifest, "manifest", manifest_limit)?)
         .with_context(|| format!("cannot read the manifest {}", manifest.display()))?;
-    // A file that is too large is refused before it is read into memory.
-    let size = fs::metadata(data)
-        .with_context(|| format!("cannot read the dataset {}", data.display()))?
-        .len();
-    if usize::try_from(size).map_or(true, |size| size > MAX_BYTES) {
-        bail!("the dataset has {size} bytes, more than the {MAX_BYTES} that are read");
-    }
-    let bytes =
-        fs::read(data).with_context(|| format!("cannot read the dataset {}", data.display()))?;
+    let bytes = read_up_to(data, "dataset", data_limit)?;
     Ok((manifest_text, bytes))
+}
+
+/// The bytes of a file that holds no more than the limit.
+///
+/// No more than one byte beyond the limit is read, whatever the file system
+/// says of the size of the file: it reports none for a pipe.
+///
+/// # Errors
+///
+/// Fails when the file cannot be read or holds more than the limit.
+fn read_up_to(path: &Path, what: &str, limit: usize) -> anyhow::Result<Vec<u8>> {
+    let failed = || format!("cannot read the {what} {}", path.display());
+    let one_more = u64::try_from(limit).unwrap_or(u64::MAX).saturating_add(1);
+    let mut bytes = Vec::new();
+    File::open(path)
+        .with_context(failed)?
+        .take(one_more)
+        .read_to_end(&mut bytes)
+        .with_context(failed)?;
+    if bytes.len() > limit {
+        bail!(
+            "the {what} {} has more than the {limit} bytes that are read",
+            path.display()
+        );
+    }
+    Ok(bytes)
 }
 
 /// What an import of a dataset would bring in, as a text for a person.
