@@ -296,14 +296,14 @@ async fn the_log_names_a_method_that_http_names_or_says_other() {
     let named = [
         "GET", "HEAD", "POST", "PUT", "DELETE", "CONNECT", "OPTIONS", "TRACE", "PATCH",
     ];
-    let long = "M".repeat(5000);
-    for (method, logged_as) in named.into_iter().map(|name| (name, name)).chain([
+    let thousands_of_letters = "M".repeat(5000);
+    for (sent, logged_as) in named.into_iter().map(|name| (name, name)).chain([
         ("PURGE", "other"),
         ("get", "other"),
-        (long.as_str(), "other"),
+        (thousands_of_letters.as_str(), "other"),
     ]) {
         listen();
-        let method = Method::from_bytes(method.as_bytes()).expect("a method");
+        let method = Method::from_bytes(sent.as_bytes()).expect("a method");
         send(&site, method, "/ja/").await;
 
         let log = logged();

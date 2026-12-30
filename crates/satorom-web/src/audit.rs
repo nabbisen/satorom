@@ -505,7 +505,7 @@ impl Page<'_> {
     /// Every page links to the page of the sources in its own language
     /// (FR-109).
     fn links_to_the_sources(&mut self) {
-        let easy = self.select("html.easy").first().is_some();
+        let easy = !self.select("html.easy").is_empty();
         let locale = match self.lang {
             "en" => Locale::En,
             _ if easy => Locale::JaSimple,
