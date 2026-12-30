@@ -69,7 +69,7 @@ status-disputed = Reports differ
 ## Home
 
 home-title = Find accessibility information for your town
-home-lead = Find what you need to know before going out, such as toilets that wheelchair users can use, together with when and how each piece of information was confirmed.
+home-lead = Find what you need to know before going out, such as toilets that wheelchair users can use, together with the date of each piece of information and how it is known.
 home-areas-title = Find by area
 home-area-count = { $count ->
     [one] { $count } place
@@ -79,10 +79,10 @@ home-all-places = See all places
 home-no-data = There are no places to show yet.
 home-what-title = What this site tells you
 home-what-places = Accessibility information for each place, based on data that public bodies have published.
-home-what-dates = The date of each piece of information, and how it was confirmed.
+home-what-dates = The date of each piece of information, and how it is known.
 home-what-unknown = What is not known yet. “No information” does not mean “no facility”.
 home-trust-title = How to read the information
-home-trust-text = This site does not give places a score. It shows who confirmed what, when, and how, as it is.
+home-trust-text = This site does not give places a score. It shows who stated what, when, and how they knew it, as it is.
 home-trust-link = More on how to read the information
 
 ## The list of places
@@ -123,12 +123,12 @@ place-latitude-label = Latitude
 place-longitude-label = Longitude
 place-map-link = Open in GSI Maps
 conditions-title = Accessibility information
-conditions-intro = Each piece of information is shown with its date and with how it was confirmed.
+conditions-intro = Each piece of information is shown with its date and with how it is known.
 condition-status-label = State
 condition-date-label = Date of the information
-condition-methods-label = How it was confirmed
+condition-methods-label = How it is known
 condition-sources-label = Number of sources that say the same
-status-stale-note = Information marked “May be out of date” was last confirmed a long time ago. We recommend checking with the facility before you go.
+status-stale-note = Information marked “May be out of date” has a date that lies a long time back. We recommend checking with the facility before you go.
 status-disputed-note = Where information is marked “Reports differ”, some reports say otherwise. Until somebody checks, it is not known which is right.
 differences-title = Other reports
 difference-current = A report that differs from the current information
@@ -157,7 +157,7 @@ about-what-title = What satorom is
 about-what-text = satorom is an open-source foundation on which residents, people with disabilities, community organizations, businesses and municipalities can build up the accessibility information of their town together.
 about-stage-text = This version is the first stage. It shows open data that public bodies have published, with its source and its date. Reports by the people who use a place, and a way to carry proposals for improvement to those who can act on them, will be built next, together with the people concerned.
 about-reading-title = How to read the information
-about-reading-event = The state of a place changes. This site records reports, each saying that somebody confirmed something on some day in some way, and shows what they say together.
+about-reading-event = The state of a place changes. This site records reports, each with who stated it, on which day, and how they knew it, and shows what they say together. The date of data that a public body published is the date of that data. It does not mean that somebody looked at the place on that day.
 about-reading-date = When the date of the information is old, the site says that it may be out of date.
 about-reading-dispute = When reports differ, the site does not hide either of them. It says that they differ.
 about-reading-unknown = Where nothing is known, the site says so. It does not mean that a facility is absent.

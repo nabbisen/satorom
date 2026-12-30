@@ -316,3 +316,104 @@ fn the_explanation_of_a_mark_quotes_the_mark_as_it_is_shown() {
         }
     }
 }
+
+/// The words of a message as they are written, without the readings above
+/// them.
+fn written(pattern: &Pattern<&'static str>) -> String {
+    parts_of(pattern)
+        .texts
+        .into_iter()
+        .flat_map(pieces)
+        .map(|piece| match piece {
+            Piece::Text(text) => text,
+            Piece::Ruby { base, .. } => base,
+        })
+        .collect()
+}
+
+/// The words of one message of one language.
+fn message(locale: Locale, id: &str) -> String {
+    written(patterns(&catalog(locale))[id])
+}
+
+/// The names of the messages of a language that hold a word, in any case of
+/// letters.
+fn holding(locale: Locale, word: &str) -> Vec<&'static str> {
+    patterns(&catalog(locale))
+        .into_iter()
+        .filter(|(_, pattern)| written(pattern).to_lowercase().contains(word))
+        .map(|(id, _)| id)
+        .collect()
+}
+
+/// The date of a statement from a published dataset is the date of the data:
+/// nobody may have looked at the place that day. So the words for confirming
+/// stand only where somebody looks: the methods on site, what is said of
+/// reports that differ, the advice to ask, and what the project says of
+/// itself. A new message with such a word has to be thought about here.
+#[test]
+fn the_site_says_confirmed_only_where_somebody_looked() {
+    assert_eq!(holding(Locale::En, "confirm"), Vec::<&str>::new());
+    assert_eq!(
+        holding(Locale::Ja, "確認"),
+        [
+            "about-open-text",
+            "about-reading-event",
+            "accessibility-state-text",
+            "method-on_site",
+            "method-steward_check",
+            "status-disputed-note",
+        ]
+    );
+    assert_eq!(
+        holding(Locale::Ja, "たしか"),
+        ["about-limits-guarantee", "status-stale-note"]
+    );
+    assert_eq!(holding(Locale::JaSimple, "確認"), Vec::<&str>::new());
+    assert_eq!(
+        holding(Locale::JaSimple, "たしか"),
+        [
+            "about-reading-event",
+            "accessibility-state-text",
+            "method-on_site",
+            "method-steward_check",
+            "status-disputed-note",
+        ]
+    );
+    // And the page about the site says what the date of a dataset is.
+    for (locale, said) in [
+        (Locale::Ja, "そのデータの日付です"),
+        (Locale::JaSimple, "その データの 日にちです"),
+        (Locale::En, "is the date of that data"),
+    ] {
+        let text = message(locale, "about-reading-event");
+        assert!(text.contains(said), "{}: {text}", locale.tag());
+    }
+}
+
+/// Easy Japanese promises no more and no other than the other languages say.
+#[test]
+fn easy_japanese_says_what_the_other_languages_say() {
+    let easy = |id| message(Locale::JaSimple, id);
+    // The site does not track. A proxy in front of it may keep a log.
+    let privacy = easy("about-privacy-text");
+    assert!(
+        privacy.contains("追跡") && !privacy.contains("記録"),
+        "{privacy}"
+    );
+    // Sources are counted, and not pieces of information.
+    let sources = easy("condition-sources-label");
+    assert!(
+        sources.contains('人') && !sources.contains("情報"),
+        "{sources}"
+    );
+    // Which pages read the readings twice.
+    let ruby = easy("accessibility-known-ruby");
+    assert!(ruby.contains("やさしい 日本語の ページ"), "{ruby}");
+    // A credit is words to be written, not the name of the publisher.
+    let credit = easy("source-credit-label");
+    assert!(!credit.contains("名前"), "{credit}");
+    // The proposals for improvement are part of what is to come.
+    let stage = easy("about-stage-text");
+    assert!(stage.contains("意見") && stage.contains("障害"), "{stage}");
+}

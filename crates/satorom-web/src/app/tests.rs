@@ -492,7 +492,7 @@ async fn old_information_says_that_it_is_old() {
     let site = site(staged(), Mode::Live);
     let page = get(&site, &format!("/ja/places/{STAGED_PLACE}")).await;
     assert_eq!(page.texts(".mark-stale"), ["古い情報かもしれません"]);
-    assert!(page.body.contains("最後の確認から時間がたっています。"));
+    assert!(page.body.contains("情報の日付から時間がたっています。"));
     // Information that is neither old nor disputed is said to be current.
     assert_eq!(page.texts(".mark-current"), ["新しい情報です"]);
     // In the list, only what needs attention is marked.

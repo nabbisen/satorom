@@ -56,17 +56,17 @@ status-disputed = 報告がくいちがっています
 ## Home
 
 home-title = まちのバリアフリー情報をさがす
-home-lead = 車椅子で使えるトイレなど、出かける前に知りたい情報を、いつ・どのように確認されたものかとあわせて表示します。
+home-lead = 車椅子で使えるトイレなど、出かける前に知りたい情報を、いつの情報か、どのように得られた情報かとあわせて表示します。
 home-areas-title = 地域からさがす
 home-area-count = { $count }件
 home-all-places = すべての場所を見る
 home-no-data = まだ表示できる場所がありません。
 home-what-title = このサイトでわかること
 home-what-places = 公的機関が公表しているデータにもとづく、場所ごとのバリアフリー情報。
-home-what-dates = それぞれの情報の日付と、確認の方法。
+home-what-dates = それぞれの情報の日付と、情報を得た方法。
 home-what-unknown = まだ情報がない項目。「情報がない」は「設備がない」という意味ではありません。
 home-trust-title = 情報の読みかた
-home-trust-text = このサイトは、場所に点数をつけません。だれが、いつ、どのように確認した情報なのかをそのまま表示します。
+home-trust-text = このサイトは、場所に点数をつけません。だれが、いつ、どのように得た情報なのかをそのまま表示します。
 home-trust-link = 情報の読みかたをくわしく見る
 
 ## The list of places
@@ -104,12 +104,12 @@ place-latitude-label = 緯度
 place-longitude-label = 経度
 place-map-link = 地理院地図でひらく
 conditions-title = バリアフリー情報
-conditions-intro = それぞれの情報に、日付と確認の方法を表示しています。
+conditions-intro = それぞれの情報に、日付と、情報を得た方法を表示しています。
 condition-status-label = 状態
 condition-date-label = 情報の日付
-condition-methods-label = 確認の方法
+condition-methods-label = 情報を得た方法
 condition-sources-label = 同じ内容を伝えている情報源の数
-status-stale-note = 「古い情報かもしれません」と表示している情報は、最後の確認から時間がたっています。出かける前に、施設にたしかめることをおすすめします。
+status-stale-note = 「古い情報かもしれません」と表示している情報は、情報の日付から時間がたっています。出かける前に、施設にたしかめることをおすすめします。
 status-disputed-note = 「報告がくいちがっています」と表示している情報には、くいちがう報告があります。だれかが確認するまで、どちらが正しいかはわかりません。
 differences-title = ほかの報告
 difference-current = いまの情報とくいちがう報告
@@ -138,7 +138,7 @@ about-what-title = satorom とは
 about-what-text = satorom は、まちのバリアフリー情報を、住民、障害のある人、地域の団体、事業者、自治体がいっしょに育てていくための、オープンソースの基盤です。
 about-stage-text = いまの版は最初の段階です。公的機関が公表しているオープンデータを、出どころと日付をつけて表示します。利用者による報告や、改善の提案をとどけるしくみは、これから当事者の方々といっしょにつくります。
 about-reading-title = 情報の読みかた
-about-reading-event = 場所の状態は変わります。このサイトは「だれかが、ある日に、ある方法で確認した」という報告を記録し、それをまとめて表示します。
+about-reading-event = 場所の状態は変わります。このサイトは「だれが、いつ、どのように知ったか」とあわせて報告を記録し、それをまとめて表示します。公的機関が公表したデータの日付は、そのデータの日付です。その日にだれかが現地で確認したという意味ではありません。
 about-reading-date = 情報の日付が古いときは「古い情報かもしれません」と表示します。
 about-reading-dispute = 報告がくいちがうときは、どちらかをかくさずに、くいちがっていることを表示します。
 about-reading-unknown = 情報がない項目は「まだ情報がない」と表示します。「設備がない」という意味ではありません。
