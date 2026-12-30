@@ -325,6 +325,115 @@ unit 09.
   Reading stops at the limit and the file is refused. The size that the
   file system reports is not what decides: a pipe reports none.
 
+**What the rest of the second reading changed in the design
+(2026-12-30).** The reading went on through units 01 to 06. Where it
+found that the design said too little, or said what is not so, the
+design is this from now on. Each point is built in unit 09.
+
+*Reading a list.* The requirement is that nothing is guessed (FR-102).
+The library that reads the cells of a file forgives more than that
+allows, so the adapter adds three rules of its own.
+
+- **A record lies on one line.** A record with a line break inside a
+  cell is set aside, and the reason names the lines of the file that it
+  covers. A header row with one refuses the file. The format lets a cell
+  in quotation marks run over lines, and a mark that is never closed is
+  then a cell that runs to the end of the file: the rows in it would be
+  gone without a word. With this rule every line of a file is a record
+  that is read, a record that is set aside, or part of one that is set
+  aside.
+- **A record has as many cells as the header row.** One with more or
+  with fewer is set aside, and the reason gives both numbers. A cell too
+  many or too few moves every answer after it to another column, and the
+  site would state what the publisher did not. There is no exception for
+  empty cells at the end: a spreadsheet writes as many for the header.
+  A row of nothing but empty cells is passed over, as before.
+- **A name of an area is taken only from where its code is.** A list
+  names an area in pairs of a code and a name: where the place lies
+  (`所在地_全国地方公共団体コード`, `所在地_市区町村`); the body that
+  manages it (`全国地方公共団体コード`, `地方公共団体名`); in the older
+  layout the municipality (`都道府県コード又は市区町村コード`,
+  `市区町村名`). The first of these pairs whose code the row states gives
+  the code, as before. The name for it is, in this order: the name in
+  the manifest, where the manifest names the same code; the name of the
+  pair itself; the name of another pair of the row that states the same
+  code. A row that gives a code and no name for it in one of these ways
+  is set aside. A name whose pair states no code decides nothing: an
+  area is known by its code.
+
+A file whose header row is one cell that holds tabs or semicolons is
+refused with the reason that its cells are not separated by commas, and
+not with the name of a column that is missing.
+
+Tried on 2026-12-30 against the three published lists that the adapter
+read on 2026-12-27, fetched again and measured by a script that does not
+use the adapter: in all three every row has as many cells as the header
+row, no cell holds a line break, and every row states both codes, equal,
+with both names. The rules set aside nothing of them.
+
+*Text.* **A line of text holds at least one letter or digit.** A name, a
+credit or an address of characters that nobody can see, or of signs
+alone, says nothing and is treated as text that says nothing: a record
+is set aside, a manifest is refused. The reason says that the text holds
+no letter and no digit, and does not call it missing. Letters and digits
+are those of Unicode, so every script counts.
+
+*The manifest and the vocabulary.*
+
+- `format` is read first and by itself. A file of another format is
+  refused for its format, whatever else it holds.
+- The date is written in quotation marks, as before. A date without them
+  is valid in the language of the file and is still refused, with a
+  reason that says how it is written: one form for one thing, and
+  a second form can be allowed later without breaking a file.
+- **The area of a manifest is a municipality.** A code of a whole
+  prefecture is refused there, with the reason. In a row such a code
+  gives no area, as before.
+
+*The site.*
+
+- **The security headers are on every answer that the site makes**
+  (QR-S3). The library answers what is no request by itself (400, 414,
+  431), with no body and without them, and nothing in it lets the site
+  add them. A test holds that these answers have no body.
+- The choice of language follows RFC 9110 in two corners: the name of
+  the weight is read in either case, and a language with the weight 0 is
+  refused, also by `*`.
+- **A line of the log has a bounded length.** The method of a request is
+  logged as one of the methods that HTTP names, or as `other`.
+
+*The program.*
+
+- **What a command prints is written through one way, and a failure of
+  writing is a failure that the program reports**, with the reason and
+  code 1. It does not end in a panic. A command that has changed the
+  database says so in that report: whoever reads it must not take the
+  change for undone.
+- `--listen` refuses what is no IP address with a port by saying that
+  form, with an example. A name such as `localhost` is not taken: it can
+  stand for several addresses.
+- The log holds the color codes of a terminal only when it is written to
+  one.
+
+*The words.* **The site says "confirmed" only where somebody looked.**
+The date of a statement from a published dataset is the date of the
+data; nobody may have looked at the place that day. The label of the
+method is "How it is known", `情報を得た方法`, and the page about the
+site says in a sentence what the date of a dataset is. The two methods
+on site keep their names. Inside the program a statement still confirms
+another one that says the same: that word is not shown.
+
+*The tools.* The guard passes on the signal of a terminal that closes,
+as it passes on the other two, and the gates end in order on it. The
+gates `rules` and `docs` refuse the forms that they were found to pass,
+and `rules` names the line.
+
+**Not changed, and known.** A change of how a file is read does not
+reach a batch that is on record: the same file under the same manifest
+is not read in again (section 7). Until the first release no site has a
+record. After it, how a site reads its files again is a question for the
+design of M3.
+
 ## 7. Data, state and lifecycle
 
 The lifecycles are those of
