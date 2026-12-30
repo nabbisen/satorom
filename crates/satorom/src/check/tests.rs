@@ -1,5 +1,11 @@
 use std::fs;
+#[cfg(unix)]
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
+#[cfg(unix)]
+use std::sync::mpsc;
+#[cfg(unix)]
+use std::time::Duration;
 
 use satorom_import::MAX_BYTES;
 use time::OffsetDateTime;
@@ -231,6 +237,41 @@ fn a_file_that_comes_through_a_pipe_is_held_to_its_limit() {
     );
     let exact = files.pipe("data-through-a-pipe", DATA_LIMIT);
     assert_eq!(read_small(&manifest, &exact).unwrap().1.len(), DATA_LIMIT);
+}
+
+#[cfg(unix)]
+#[test]
+fn reading_stops_at_the_limit_and_does_not_wait_for_the_end_of_a_file() {
+    let files = Files::new("open");
+    let manifest = files.file("manifest", MANIFEST_LIMIT);
+    let data = files.0.join("data-without-an-end");
+    let made = std::process::Command::new("mkfifo")
+        .arg(&data)
+        .status()
+        .unwrap();
+    assert!(made.success(), "`mkfifo` ended with {made}");
+    // One byte more than is read, and then the pipe stays open: whoever waits
+    // for its end waits until the test has its answer.
+    let (answered, stay_open) = mpsc::channel::<()>();
+    let writer = data.clone();
+    std::thread::spawn(move || {
+        let mut pipe = fs::File::options().write(true).open(writer).unwrap();
+        pipe.write_all(&[b'x'; DATA_LIMIT + 1]).unwrap();
+        stay_open.recv().ok();
+    });
+
+    let (result, read) = mpsc::channel();
+    let path = data.clone();
+    std::thread::spawn(move || result.send(read_small(&manifest, &path)));
+    let refused = read.recv_timeout(Duration::from_secs(30));
+    drop(answered);
+
+    assert_eq!(
+        refused
+            .expect("an answer before the end of the file")
+            .unwrap_err(),
+        too_large("dataset", &data, DATA_LIMIT)
+    );
 }
 
 #[test]
