@@ -164,7 +164,7 @@ pub(crate) fn describe(
 /// What the records of a dataset state about one attribute, in numbers. An
 /// operator sees here whether the columns of the file were understood: a
 /// column that the file has and that counts as "not stated" for every place
-/// is a column that was not recognized.
+/// was not recognized, or was recognized and is empty in every row.
 fn stated(batch: &Batch, attribute: &AttributeDef) -> String {
     let (mut yes, mut no, mut other) = (0_usize, 0_usize, 0_usize);
     for observation in &batch.observations {

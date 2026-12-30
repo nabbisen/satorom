@@ -94,8 +94,9 @@ Read the report like this:
 
 - **Statements** shows whether the columns were understood. A column that
   your file has and that appears as "not stated" for every place was not
-  recognized: compare its header with
-  [the layout](../reference/data-sources.md).
+  recognized, or was recognized and is empty in every row: compare its header
+  with [the layout](../reference/data-sources.md), and look whether any row
+  has a value in it.
 - **Set aside** lists the records that could not be read, with the number of
   the record and the reason. They are not repaired. Tell the publisher, or
   correct the file and say so in the credit line as the license requires.
