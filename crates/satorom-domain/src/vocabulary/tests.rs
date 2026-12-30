@@ -263,7 +263,19 @@ fn text_that_is_not_the_expected_toml_is_refused() {
 
 #[test]
 fn another_format_is_refused() {
-    let text = HEADER.replace("format = 1", "format = 2");
+    // An older one as well as a newer one.
+    for found in [0, 2] {
+        let text = HEADER.replace("format = 1", &format!("format = {found}"));
+        assert_eq!(
+            Vocabulary::parse(&text),
+            Err(VocabularyError::UnsupportedFormat { found })
+        );
+    }
+}
+
+#[test]
+fn a_file_of_another_format_is_refused_for_its_format_whatever_else_it_holds() {
+    let text = format!("{HEADER}\nsurprise = true").replace("format = 1", "format = 2");
     assert_eq!(
         Vocabulary::parse(&text),
         Err(VocabularyError::UnsupportedFormat { found: 2 })

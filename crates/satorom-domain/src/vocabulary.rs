@@ -170,11 +170,14 @@ impl Vocabulary {
     ///
     /// Returns a [`VocabularyError`] that names the first problem found.
     pub fn parse(text: &str) -> Result<Self, VocabularyError> {
-        let raw: RawVocabulary =
-            toml::from_str(text).map_err(|error| VocabularyError::Syntax(error.to_string()))?;
-        if raw.format != FORMAT {
-            return Err(VocabularyError::UnsupportedFormat { found: raw.format });
+        let syntax = |error: toml::de::Error| VocabularyError::Syntax(error.to_string());
+        // The format is read first and by itself: a file of another format is
+        // refused for that, whatever else it holds.
+        let RawFormat { format } = toml::from_str(text).map_err(syntax)?;
+        if format != FORMAT {
+            return Err(VocabularyError::UnsupportedFormat { found: format });
         }
+        let raw: RawVocabulary = toml::from_str(text).map_err(syntax)?;
         if !is_version(&raw.version) {
             return Err(VocabularyError::Version { found: raw.version });
         }
@@ -352,10 +355,18 @@ pub enum AttributeProblem {
     FilterNotBoolean,
 }
 
+/// What says how the rest of a vocabulary file is to be read.
+#[derive(Deserialize)]
+struct RawFormat {
+    format: u32,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawVocabulary {
-    format: u32,
+    /// Read by itself, before the rest.
+    #[serde(rename = "format")]
+    _format: u32,
     version: String,
     recency: RawRecency,
     #[serde(default, rename = "place_kind")]

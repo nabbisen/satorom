@@ -335,7 +335,7 @@ fn invalid(field: &str, problem: impl Into<String>) -> RejectionReason {
 fn text_problem(field: &str, error: &TextError) -> RejectionReason {
     match error {
         TextError::Empty => missing(field),
-        TextError::TooLong { .. } => invalid(field, error.to_string()),
+        TextError::NoLetterOrDigit | TextError::TooLong { .. } => invalid(field, error.to_string()),
     }
 }
 

@@ -88,11 +88,14 @@ impl Manifest {
     ///
     /// Returns a [`ManifestError`] that names the first problem found.
     pub fn parse(text: &str) -> Result<Self, ManifestError> {
-        let raw: RawManifest =
-            toml::from_str(text).map_err(|error| ManifestError::Syntax(error.to_string()))?;
-        if raw.format != FORMAT {
-            return Err(ManifestError::UnsupportedFormat { found: raw.format });
+        let syntax = |error: toml::de::Error| ManifestError::Syntax(error.to_string());
+        // The format is read first and by itself: a file of another format is
+        // refused for that, whatever else it holds.
+        let RawFormat { format } = toml::from_str(text).map_err(syntax)?;
+        if format != FORMAT {
+            return Err(ManifestError::UnsupportedFormat { found: format });
         }
+        let raw: RawManifest = toml::from_str(text).map_err(syntax)?;
         let source = Source::new(SourceFacts {
             slug: &raw.source.slug,
             kind: SourceKind::PublicDataset,
@@ -104,17 +107,22 @@ impl Manifest {
         })?;
         let layout = Layout::from_name(&raw.dataset.layout)
             .ok_or_else(|| ManifestError::UnknownLayout(raw.dataset.layout.clone()))?;
-        let as_of = Date::parse(
-            &raw.dataset.as_of,
-            format_description!("[year]-[month]-[day]"),
-        )
-        .map_err(|_| ManifestError::Date(raw.dataset.as_of.clone()))?;
+        let toml::Value::String(written) = &raw.dataset.as_of else {
+            return Err(ManifestError::DateNotQuoted);
+        };
+        let as_of = Date::parse(written, format_description!("[year]-[month]-[day]"))
+            .map_err(|_| ManifestError::Date(written.clone()))?;
         let default_area = match (raw.dataset.area_code, raw.dataset.area_name) {
             (None, None) => None,
-            (Some(code), Some(name)) => Some(Area {
-                code: LocalGovernmentCode::parse(&code)?,
-                name: clean_line(&name, AREA_NAME_MAX_CHARS).map_err(ManifestError::AreaName)?,
-            }),
+            (Some(code), Some(name)) => {
+                let code = LocalGovernmentCode::parse(&code)?;
+                if code.is_prefecture() {
+                    return Err(ManifestError::PrefectureAsArea);
+                }
+                let name =
+                    clean_line(&name, AREA_NAME_MAX_CHARS).map_err(ManifestError::AreaName)?;
+                Some(Area { code, name })
+            }
             _ => return Err(ManifestError::HalfAnArea),
         };
         Ok(Self {
@@ -186,6 +194,16 @@ pub enum ManifestError {
     /// The date is not a calendar date of the form `2026-10-01`.
     #[error("`{0}` is not a date of the form 2026-10-01")]
     Date(String),
+    /// The date is written as a date of the file's own language, or as a
+    /// number, and not as text.
+    #[error("`as_of` is written in quotation marks, as in `as_of = \"2026-10-01\"`")]
+    DateNotQuoted,
+    /// The default area names a whole prefecture, which says too little.
+    #[error(
+        "the default area is a whole prefecture, which is no area: \
+         leave `area_code` and `area_name` out, and the rows say where each place lies"
+    )]
+    PrefectureAsArea,
     /// The code of the default area is not acceptable.
     #[error("the default area: {0}")]
     AreaCode(#[from] AreaCodeError),
@@ -197,10 +215,18 @@ pub enum ManifestError {
     HalfAnArea,
 }
 
+/// What says how the rest of a manifest is to be read.
+#[derive(Deserialize)]
+struct RawFormat {
+    format: u32,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RawManifest {
-    format: u32,
+    /// Read by itself, before the rest.
+    #[serde(rename = "format")]
+    _format: u32,
     source: RawSource,
     dataset: RawDataset,
 }
@@ -220,7 +246,9 @@ struct RawSource {
 #[serde(deny_unknown_fields)]
 struct RawDataset {
     layout: String,
-    as_of: String,
+    /// Any value, so that a date without quotation marks gets an answer in
+    /// words of the manifest.
+    as_of: toml::Value,
     area_code: Option<String>,
     area_name: Option<String>,
 }

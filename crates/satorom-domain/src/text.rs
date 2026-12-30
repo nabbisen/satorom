@@ -14,6 +14,10 @@ pub enum TextError {
     /// Nothing is left once the text is cleaned.
     #[error("the text is empty")]
     Empty,
+    /// Something is left, but it says nothing: characters that nobody can see,
+    /// or signs alone.
+    #[error("the text holds no letter and no digit")]
+    NoLetterOrDigit,
     /// The cleaned text is longer than the field allows.
     #[error("the text has {found} characters, more than the {max} allowed")]
     TooLong {
@@ -32,8 +36,10 @@ pub enum TextError {
 ///
 /// # Errors
 ///
-/// Returns [`TextError::Empty`] when nothing is left, and
-/// [`TextError::TooLong`] when more than `max_chars` characters are left.
+/// Returns [`TextError::Empty`] when nothing is left,
+/// [`TextError::NoLetterOrDigit`] when what is left holds neither a letter nor
+/// a digit of any script, and [`TextError::TooLong`] when more than
+/// `max_chars` characters are left.
 pub fn clean_line(input: &str, max_chars: usize) -> Result<String, TextError> {
     let mut cleaned = String::with_capacity(input.len());
     let mut pending_space = false;
@@ -53,6 +59,11 @@ pub fn clean_line(input: &str, max_chars: usize) -> Result<String, TextError> {
     if cleaned.is_empty() {
         return Err(TextError::Empty);
     }
+    // A list of the characters that do not show would never be complete, so
+    // the rule asks for what does show.
+    if !cleaned.chars().any(char::is_alphanumeric) {
+        return Err(TextError::NoLetterOrDigit);
+    }
     let found = cleaned.chars().count();
     if found > max_chars {
         return Err(TextError::TooLong {
@@ -67,7 +78,8 @@ pub fn clean_line(input: &str, max_chars: usize) -> Result<String, TextError> {
 ///
 /// # Errors
 ///
-/// Returns [`TextError::TooLong`] when more than `max_chars` characters are left.
+/// Returns [`TextError::NoLetterOrDigit`] and [`TextError::TooLong`] as
+/// [`clean_line`] does.
 pub fn clean_optional_line(input: &str, max_chars: usize) -> Result<Option<String>, TextError> {
     match clean_line(input, max_chars) {
         Ok(cleaned) => Ok(Some(cleaned)),

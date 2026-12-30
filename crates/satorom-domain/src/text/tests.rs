@@ -39,3 +39,40 @@ fn optional_line_treats_blank_as_absent() {
         Err(TextError::TooLong { max: 2, found: 3 })
     );
 }
+
+/// What the refusal of a line says, when it is refused.
+fn refusal(text: &str) -> Option<String> {
+    clean_line(text, 50).err().map(|error| error.to_string())
+}
+
+#[test]
+fn a_line_holds_at_least_one_letter_or_digit() {
+    // Characters that nobody sees, and signs alone, say nothing.
+    for text in [
+        "\u{200B}\u{200B}",
+        "\u{FEFF}",
+        "－",
+        "-",
+        "...",
+        "（）",
+        "○×",
+    ] {
+        assert_eq!(
+            refusal(text).as_deref(),
+            Some("the text holds no letter and no digit"),
+            "{text:?}"
+        );
+        // Such a line is not a blank one: a cell of it is not missing.
+        assert_eq!(
+            clean_optional_line(text, 50)
+                .err()
+                .map(|error| error.to_string()),
+            refusal(text),
+            "{text:?}"
+        );
+    }
+    // Letters and digits of every script count, with whatever stands beside them.
+    for text in ["公", "ア", "ー", "a", "７", "1", "- 北 -", "Ω", "한"] {
+        assert_eq!(refusal(text), None, "{text:?}");
+    }
+}

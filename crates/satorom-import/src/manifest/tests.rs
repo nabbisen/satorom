@@ -91,10 +91,63 @@ fn text_that_is_not_the_expected_toml_is_refused() {
 
 #[test]
 fn another_format_is_refused() {
-    let text = MANIFEST.replace("format = 1", "format = 2");
+    // An older one as well as a newer one.
+    for found in [0, 2] {
+        let text = MANIFEST.replace("format = 1", &format!("format = {found}"));
+        assert_eq!(
+            Manifest::parse(&text),
+            Err(ManifestError::UnsupportedFormat { found })
+        );
+    }
+}
+
+#[test]
+fn a_file_of_another_format_is_refused_for_its_format_whatever_else_it_holds() {
+    let text = MANIFEST
+        .replace("format = 1", "format = 2")
+        .replace("[dataset]", "[dataset]\ncalendar = \"gregorian\"");
     assert_eq!(
         Manifest::parse(&text),
         Err(ManifestError::UnsupportedFormat { found: 2 })
+    );
+}
+
+/// What the refusal of a manifest says to the operator.
+fn refusal(text: &str) -> String {
+    Manifest::parse(text).unwrap_err().to_string()
+}
+
+#[test]
+fn a_date_without_quotation_marks_is_refused_with_how_it_is_written() {
+    for written in ["2026-10-01", "20261001"] {
+        let text = MANIFEST.replace("\"2026-10-01\"", written);
+        assert_eq!(
+            refusal(&text),
+            "`as_of` is written in quotation marks, as in `as_of = \"2026-10-01\"`",
+            "{written}"
+        );
+    }
+}
+
+#[test]
+fn a_credit_that_nobody_can_see_is_no_credit() {
+    let text = MANIFEST.replace(
+        "attribution = \"見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成\"",
+        "attribution = \"\u{200B}\"",
+    );
+    assert_eq!(
+        refusal(&text),
+        "the attribution of the source: the text holds no letter and no digit"
+    );
+}
+
+#[test]
+fn the_area_of_a_manifest_is_a_municipality() {
+    let text = format!("{MANIFEST}area_code = \"130001\"\narea_name = \"東京都\"\n");
+    assert_eq!(
+        refusal(&text),
+        "the default area is a whole prefecture, which is no area: \
+         leave `area_code` and `area_name` out, and the rows say where each place lies"
     );
 }
 

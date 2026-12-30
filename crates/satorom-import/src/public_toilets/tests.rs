@@ -815,3 +815,16 @@ fn the_name_in_the_manifest_is_taken_where_it_names_the_same_code() {
         no_name("所在地_市区町村")
     );
 }
+
+#[test]
+fn a_name_that_nobody_can_see_sets_the_record_aside() {
+    let text = lines(&["ID,名称", "1,\u{200B}\u{200B}", "2,－", "3,公園"], "\r\n");
+    let reason = "the field `名称` cannot be read: the text holds no letter and no digit";
+    assert_eq!(
+        outcome(&text),
+        (
+            vec![3],
+            vec![(1, reason.to_owned()), (2, reason.to_owned())]
+        )
+    );
+}
