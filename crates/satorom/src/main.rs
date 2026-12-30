@@ -15,11 +15,13 @@
 //! `SATOROM_DATABASE_URL`, and accepts one database role.
 //!
 //! The log goes to the standard error stream. `--log` or `SATOROM_LOG` says
-//! how much is logged, on every command.
+//! how much is logged, on every command. The program does not wait for that
+//! stream, and does not fail with it.
 
 mod check;
 mod database;
 mod demo;
+mod log_writer;
 mod output;
 mod serving;
 
@@ -30,6 +32,9 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use tracing::Level;
+use tracing_subscriber::util::SubscriberInitExt as _;
+
+use crate::log_writer::LogWriter;
 
 /// What the program is asked to do.
 #[derive(Debug, Parser)]
@@ -166,12 +171,21 @@ enum PublicationCommand {
 fn main() -> ExitCode {
     let cli = Cli::parse();
     // The log goes to standard error, so that standard output carries only
-    // what was asked for.
-    tracing_subscriber::fmt()
-        .with_max_level(Level::from(cli.log))
-        .with_writer(io::stderr)
-        .with_ansi(colored_log())
-        .init();
+    // what was asked for. From here on whatever goes there is handed to a
+    // writer of the program's own.
+    let writer = match LogWriter::start(io::stderr(), log_writer::HELD) {
+        Ok(writer) => writer,
+        Err(error) => {
+            // Without its thread there is no writer: this one line goes to the
+            // stream itself.
+            writeln!(io::stderr(), "satorom: the log cannot be started: {error}").ok();
+            return ExitCode::FAILURE;
+        }
+    };
+    writer.take_panics();
+    // Held to the end of this function, on every way out of it.
+    let _ending = writer.ending();
+    log_writer::subscriber(Level::from(cli.log), writer.clone(), colored_log()).init();
 
     let done = match cli.command {
         Command::Demo(arguments) => demo::run(arguments.listen),
@@ -189,9 +203,9 @@ fn main() -> ExitCode {
     match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            // Where the standard error stream cannot be written either, the
+            // Where the standard error stream does not take it either, the
             // code of the end is all that can be said.
-            writeln!(io::stderr(), "satorom: {error:#}").ok();
+            writeln!(writer.line(), "satorom: {error:#}").ok();
             ExitCode::FAILURE
         }
     }

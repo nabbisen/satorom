@@ -15,7 +15,7 @@ mod program;
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -224,6 +224,16 @@ impl Served {
 
     /// Tells the program to stop and returns what it wrote.
     fn stop(mut self) -> Result<Vec<String>, String> {
+        self.told_to_stop()?;
+        Ok(self.log.iter().collect())
+    }
+
+    /// Tells the program to stop and returns how it ended.
+    fn end(mut self) -> Result<ExitStatus, String> {
+        self.told_to_stop()
+    }
+
+    fn told_to_stop(&mut self) -> Result<ExitStatus, String> {
         let told = Command::new("kill")
             .args(["-TERM", &self.child.id().to_string()])
             .status()
@@ -232,7 +242,9 @@ impl Served {
             return Err(format!("`kill` ended with {told}"));
         }
         wait_for(&mut self.child)?;
-        Ok(self.log.iter().collect())
+        self.child
+            .wait()
+            .map_err(|error| format!("the program cannot be waited for: {error}"))
     }
 }
 
@@ -542,5 +554,108 @@ fn a_log_that_no_terminal_reads_holds_no_color_codes() -> io::Result<()> {
         for line in &log {
             assert!(!line.contains('\u{1b}'), "{line:?}");
         }
+    })
+}
+
+/// A demonstration at a port, whose log goes where it is told to. It returns
+/// as soon as the program accepts.
+fn demonstration_with_log(log: Stdio) -> Result<(Served, EmptyDirectory), String> {
+    let failed = |error: io::Error| format!("the demonstration cannot be prepared: {error}");
+    let port = free_port().map_err(failed)?;
+    let directory = EmptyDirectory::new(&format!("log-{port}")).map_err(failed)?;
+    let mut child = satorom(&directory)
+        .args(["demo", "--listen", &format!("127.0.0.1:{port}")])
+        .stdout(Stdio::null())
+        .stderr(log)
+        .spawn()
+        .map_err(failed)?;
+    let deadline = Instant::now() + PATIENCE;
+    while TcpStream::connect(("127.0.0.1", port)).is_err() {
+        if Instant::now() >= deadline || child.try_wait().map_err(failed)?.is_some() {
+            child.kill().ok();
+            child.wait().ok();
+            return Err("nothing listens".to_owned());
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    // What the program says is not read by the test that asks for this.
+    let (_, log) = mpsc::channel();
+    Ok((Served { child, port, log }, directory))
+}
+
+/// Asks for the health of the site and sees that it is answered.
+fn answers(served: &Served) -> Result<(), String> {
+    let failed = |error: io::Error| format!("a connection failed: {error}");
+    let mut connection = served.connect().map_err(failed)?;
+    let answer = Served::ask(&mut connection, WHOLE_REQUEST).map_err(failed)?;
+    if answer.starts_with("HTTP/1.1 200 ") {
+        Ok(())
+    } else {
+        Err(format!("not answered: {answer:?}"))
+    }
+}
+
+#[test]
+fn a_server_whose_log_has_no_reader_answers_and_ends_with_success() -> io::Result<()> {
+    again_if_stopped(async || {
+        // The reader has gone before the program says its first line.
+        let (served, _directory) =
+            demonstration_with_log(unread().expect("a pipe").into()).expect("a server");
+        answers(&served).expect("an answer");
+        let status = served.end().expect("a program that stops");
+        assert!(status.success(), "{status}");
+
+        // The reader goes while the program serves.
+        let (mut served, _directory) = demonstration_with_log(Stdio::piped()).expect("a server");
+        answers(&served).expect("an answer");
+        drop(served.child.stderr.take());
+        for _ in 0..3 {
+            answers(&served).expect("an answer");
+        }
+        let status = served.end().expect("a program that stops");
+        assert!(status.success(), "{status}");
+    })
+}
+
+/// The pipe holds some hundreds of lines and the program holds 1024: these
+/// requests say more than both.
+#[test]
+fn a_server_whose_log_nobody_reads_goes_on_and_ends_with_success() -> io::Result<()> {
+    again_if_stopped(async || {
+        // The reading end stays open, and nothing is taken from it.
+        let (served, _directory) = demonstration_with_log(Stdio::piped()).expect("a server");
+        for request in 1..=2000 {
+            answers(&served).unwrap_or_else(|error| panic!("request {request}: {error}"));
+        }
+        let status = served.end().expect("a program that stops");
+        assert!(status.success(), "{status}");
+    })
+}
+
+/// A command that fails says why. Where the stream takes nothing, it does not
+/// wait for it without a limit, and ends as it would have ended.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_command_ends_with_its_code_when_nobody_takes_what_it_says() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("full-pipe").expect("an empty directory");
+        // The pipe is filled to its end before the program begins.
+        let mut child = Command::new("/bin/sh")
+            .args([
+                "-c",
+                "/bin/dd if=/dev/zero of=/proc/self/fd/3 oflag=nonblock bs=4096 \
+                 3>&2 2>/dev/null; exec \"$0\" \"$@\"",
+            ])
+            .arg(satorom(&directory).get_program())
+            .args(["import", "check", "nothing.toml", "nothing.csv"])
+            .current_dir(&directory.0)
+            .env_clear()
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("a program that runs");
+        wait_for(&mut child).expect("a program that ends");
+        assert_eq!(child.wait().expect("its code").code(), Some(1));
     })
 }
