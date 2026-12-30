@@ -19,6 +19,7 @@ use satorom_store::{
 use satorom_web::{Clock, Mode, Site, router};
 use time::OffsetDateTime;
 
+use crate::output;
 use crate::{check, serving};
 
 #[cfg(test)]
@@ -48,7 +49,7 @@ pub(crate) fn status() -> anyhow::Result<()> {
     let address = address()?;
     serving::runtime()?.block_on(async {
         let status = Owner::connect(&address).await?.status().await?;
-        print!("{}", describe_status(&status)?);
+        output::print(&describe_status(&status)?)?;
         status.check()?;
         Ok(())
     })
@@ -94,15 +95,17 @@ pub(crate) fn migrate() -> anyhow::Result<()> {
     let address = address()?;
     serving::runtime()?.block_on(async {
         let applied = Owner::connect(&address).await?.migrate().await?;
-        for name in &applied {
-            println!("Applied {name}.");
-        }
         if applied.is_empty() {
-            println!("Nothing to apply: the database has the schema that this program expects.");
-        } else {
-            println!("The database has the schema that this program expects.");
+            return output::print(
+                "Nothing to apply: the database has the schema that this program expects.\n",
+            );
         }
-        Ok(())
+        let mut made = String::new();
+        for name in &applied {
+            writeln!(made, "Applied {name}.")?;
+        }
+        let report = format!("{made}The database has the schema that this program expects.\n");
+        output::print_after_a_change(&report, &made)
     })
 }
 
@@ -122,13 +125,20 @@ pub(crate) fn apply(manifest: &Path, data: &Path, allow_withdrawals: bool) -> an
         let (manifest, bytes) = check::read(manifest, data)?;
         let (report, batch) = check::describe(&manifest, &bytes, OffsetDateTime::now_utc())?;
         let outcome = keeper.apply(&vocabulary, &batch, withdrawals).await?;
-        print!("{report}");
         match outcome {
             Outcome::Applied(applied) => {
-                print!("{}", sentences(batch.id, &applied));
-                Ok(())
+                let made = sentences(batch.id, &applied);
+                output::print_after_a_change(&format!("{report}{made}"), &made)
             }
-            Outcome::Refused(taken) => bail!("{}", refusal(&taken)?),
+            Outcome::Refused(taken) => {
+                let refusal = refusal(&taken)?;
+                // Why nothing was stored is said whether or not the report of
+                // the file can be written.
+                match output::print(&report) {
+                    Ok(()) => bail!("{refusal}"),
+                    Err(error) => bail!("{refusal}\n{error:#}"),
+                }
+            }
         }
     })
 }
@@ -204,11 +214,11 @@ pub(crate) fn rebuild() -> anyhow::Result<()> {
             .await?
             .rebuild(&vocabulary)
             .await?;
-        println!(
-            "The public places were made again from the records. Places: {}. Sources: {}.",
+        let made = format!(
+            "The public places were made again from the records. Places: {}. Sources: {}.\n",
             made.places, made.sources
         );
-        Ok(())
+        output::print_after_a_change(&made, &made)
     })
 }
 

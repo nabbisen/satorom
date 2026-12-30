@@ -13,6 +13,8 @@ use satorom_import::manifest::Manifest;
 use satorom_import::{MAX_BYTES, import};
 use time::OffsetDateTime;
 
+use crate::output;
+
 #[cfg(test)]
 mod tests;
 
@@ -26,11 +28,7 @@ const MAX_MANIFEST_BYTES: usize = 1024 * 1024;
 /// as a whole can be read.
 pub(crate) fn run(manifest: &Path, data: &Path) -> anyhow::Result<()> {
     let (manifest_text, bytes) = read(manifest, data)?;
-    print!(
-        "{}",
-        report(&manifest_text, &bytes, OffsetDateTime::now_utc())?
-    );
-    Ok(())
+    output::print(&report(&manifest_text, &bytes, OffsetDateTime::now_utc())?)
 }
 
 /// Reads the two files of a dataset: the text of the manifest and the bytes

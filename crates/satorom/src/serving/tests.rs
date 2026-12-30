@@ -332,6 +332,37 @@ fn a_connection_whose_client_does_not_take_the_answer_is_closed() -> io::Result<
     })
 }
 
+/// The library answers what is no request by itself, without the headers that
+/// the site sends with its answers. Such an answer holds nothing that they
+/// would protect.
+#[test]
+fn what_is_no_request_is_answered_without_a_body() -> io::Result<()> {
+    again_if_stopped(async || {
+        while_serving(WIDE, async |address| {
+            let too_long = format!("GET /{} HTTP/1.1\r\n\r\n", "a".repeat(70_000));
+            let too_many = format!("GET / HTTP/1.1\r\n{}\r\n", "x: y\r\n".repeat(101));
+            for (sent, status) in [
+                ("no request\r\n\r\n", "400"),
+                (too_long.as_str(), "414"),
+                (too_many.as_str(), "431"),
+            ] {
+                let mut connection = TcpStream::connect(address).await.expect("a connection");
+                // The server may answer before it has taken everything.
+                connection.write_all(sent.as_bytes()).await.ok();
+                let answer = read_to(&mut connection, "\r\n\r\n").await;
+
+                assert!(
+                    answer.starts_with(&format!("HTTP/1.1 {status} ")),
+                    "{status}: {answer}"
+                );
+                assert!(answer.contains("\r\ncontent-length: 0\r\n"), "{answer}");
+                assert!(answer.ends_with("\r\n\r\n"), "{answer}");
+            }
+        })
+        .await;
+    })
+}
+
 #[test]
 fn a_request_with_a_body_is_answered_and_the_body_is_not_waited_for() -> io::Result<()> {
     again_if_stopped(async || {

@@ -12,6 +12,7 @@
 
 #[path = "common/program.rs"]
 mod program;
+use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
 use std::process::{Child, Command, Output, Stdio};
@@ -355,6 +356,191 @@ fn at_the_level_error_a_failure_is_written_and_the_program_goes_on() -> io::Resu
                 line.contains("ERROR") && line.contains("a connection cannot be accepted"),
                 "{line}"
             );
+        }
+    })
+}
+
+/// A dataset of two invented places, one of which says something about its
+/// toilet.
+const MANIFEST: &str = r#"
+format = 1
+
+[source]
+slug = "mihon-city-public-toilets"
+title = "公衆トイレ一覧"
+publisher = "見本市"
+license = "CC-BY-4.0"
+attribution = "見本市「公衆トイレ一覧」（CC BY 4.0）を加工して作成"
+
+[dataset]
+layout = "public-toilets"
+as_of = "2026-10-01"
+"#;
+
+const DATA: &str = "ID,名称,車椅子使用者用トイレ有無\r\n1,見本中央公園,有\r\n2,見本駅南口,\r\n";
+
+/// An empty directory with the two files of a dataset in it.
+fn dataset(name: &str, data: &str) -> io::Result<EmptyDirectory> {
+    let directory = EmptyDirectory::new(name)?;
+    fs::write(directory.0.join("list.toml"), MANIFEST)?;
+    fs::write(directory.0.join("list.csv"), data)?;
+    Ok(directory)
+}
+
+const CHECK: [&str; 4] = ["import", "check", "list.toml", "list.csv"];
+
+#[test]
+fn import_check_prints_the_report_of_a_dataset_that_can_be_read() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("check", DATA).expect("a dataset");
+        let done = ended(satorom(&directory).args(CHECK)).expect("a program that ends");
+
+        let said = String::from_utf8_lossy(&done.stderr);
+        assert_eq!(done.status.code(), Some(0), "{said}");
+        let report = String::from_utf8_lossy(&done.stdout);
+        for expected in [
+            "Source        公衆トイレ一覧 (mihon-city-public-toilets)",
+            "Places        2",
+            "toilet.wheelchair_accessible",
+            "Set aside     0",
+        ] {
+            assert!(report.contains(expected), "`{expected}`: {report}");
+        }
+        assert!(report.ends_with("Nothing was stored.\n"), "{report}");
+    })
+}
+
+#[test]
+fn import_check_of_a_dataset_that_cannot_be_read_ends_with_code_1_and_says_why() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("check-refused", "名称\r\n公園\r\n").expect("a dataset");
+        let done = ended(satorom(&directory).args(CHECK)).expect("a program that ends");
+
+        assert_eq!(done.status.code(), Some(1));
+        assert_eq!(String::from_utf8_lossy(&done.stdout), "");
+        let said = String::from_utf8_lossy(&done.stderr);
+        assert!(
+            said.starts_with("satorom: the dataset cannot be read: ")
+                && said.contains("the column `ID` is missing"),
+            "{said}"
+        );
+    })
+}
+
+/// The end of a pipe that nobody reads: whatever is written to it fails.
+fn unread() -> io::Result<io::PipeWriter> {
+    let (reader, writer) = io::pipe()?;
+    drop(reader);
+    Ok(writer)
+}
+
+#[test]
+fn what_cannot_be_written_is_a_failure_that_the_program_reports() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("unread", DATA).expect("a dataset");
+        let done = satorom(&directory)
+            .args(CHECK)
+            .stdout(unread().expect("a pipe"))
+            .stderr(Stdio::piped())
+            .output()
+            .expect("a program that runs");
+
+        let said = String::from_utf8_lossy(&done.stderr);
+        assert_eq!(done.status.code(), Some(1), "{said}");
+        assert!(
+            said.starts_with("satorom: the output could not be written: "),
+            "{said}"
+        );
+        assert!(!said.contains("panicked"), "{said}");
+
+        // Where nothing can be said of a failure, the code still says it.
+        let status = satorom(&directory)
+            .args(["import", "check", "nothing.toml", "nothing.csv"])
+            .stdout(Stdio::null())
+            .stderr(unread().expect("a pipe"))
+            .status()
+            .expect("a program that runs");
+        assert_eq!(status.code(), Some(1));
+    })
+}
+
+#[test]
+fn an_address_to_listen_on_that_is_none_is_refused_with_its_form() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("listen").expect("an empty directory");
+        for command in ["demo", "serve"] {
+            for address in ["localhost:8080", "8080", "127.0.0.1", ""] {
+                let done = ended(satorom(&directory).args([command, "--listen", address]))
+                    .expect("a program that ends");
+
+                let said = String::from_utf8_lossy(&done.stderr);
+                assert_eq!(done.status.code(), Some(2), "{address:?}: {said}");
+                assert!(
+                    said.contains(
+                        "an IP address and a port are needed, as in 127.0.0.1:8080; \
+                         a name such as localhost is not taken"
+                    ),
+                    "{address:?}: {said}"
+                );
+            }
+        }
+    })
+}
+
+/// Serves the demonstration at the level `debug`, lets a client ask once and
+/// send what is no request once, and returns the log with the ports from
+/// which the client spoke.
+fn log_of_two_clients(name: &str) -> Result<(Vec<String>, Vec<u16>), String> {
+    let failed = |error: io::Error| format!("a connection failed: {error}");
+    let directory = EmptyDirectory::new(name).map_err(failed)?;
+    let port = free_port().map_err(failed)?;
+    let mut command = satorom(&directory);
+    command.args(["--log", "debug", "demo", "--listen"]);
+    command.arg(format!("127.0.0.1:{port}"));
+    let served = Served::start(&mut command, port)?;
+
+    let mut ports = Vec::new();
+    for sent in [WHOLE_REQUEST, "no request\r\n\r\n"] {
+        let mut connection = served.connect().map_err(failed)?;
+        ports.push(connection.local_addr().map_err(failed)?.port());
+        Served::ask(&mut connection, sent).map_err(failed)?;
+    }
+    Ok((served.stop()?, ports))
+}
+
+/// The log is for running the program, not for knowing who came.
+#[test]
+fn the_log_holds_nothing_of_the_address_of_a_client() -> io::Result<()> {
+    again_if_stopped(async || {
+        let (log, ports) = log_of_two_clients("log-client").expect("a log");
+        for told in ["request", "a connection ended with an error"] {
+            assert!(
+                log.iter().any(|line| line.contains(told)),
+                "{told}: {log:#?}"
+            );
+        }
+        for line in &log {
+            // The time of a line stands before the first space.
+            let said = line.split_once(' ').map_or("", |(_, said)| said);
+            for port in &ports {
+                assert!(!said.contains(&port.to_string()), "{port}: {line}");
+            }
+            // The address of the site itself is said once, at the start.
+            assert!(
+                line.contains("serving the demonstration") || !line.contains("127.0.0.1"),
+                "{line}"
+            );
+        }
+    })
+}
+
+#[test]
+fn a_log_that_no_terminal_reads_holds_no_color_codes() -> io::Result<()> {
+    again_if_stopped(async || {
+        let (log, _) = log_of_two_clients("log-color").expect("a log");
+        assert_ne!(log, Vec::<String>::new());
+        for line in &log {
+            assert!(!line.contains('\u{1b}'), "{line:?}");
         }
     })
 }

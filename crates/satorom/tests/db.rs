@@ -125,6 +125,23 @@ fn refused(directory: &EmptyDirectory, url: &str, arguments: &[&str]) -> io::Res
     Ok(said)
 }
 
+/// Runs a command whose output cannot be written, because the reader of the
+/// pipe has gone, and returns what it said. It has to end with code 1.
+fn unread(directory: &EmptyDirectory, url: &str, arguments: &[&str]) -> io::Result<String> {
+    let (reader, writer) = io::pipe()?;
+    drop(reader);
+    let done = satorom(directory)
+        .args(arguments)
+        .env(SETTING, url)
+        .stdout(writer)
+        .stderr(Stdio::piped())
+        .output()?;
+    let said = text(&done.stderr);
+    assert_eq!(done.status.code(), Some(1), "{arguments:?}: {said}");
+    assert!(!said.contains("panicked"), "{arguments:?}: {said}");
+    Ok(said)
+}
+
 /// Migrates a database, by the program itself.
 fn migrate(database: &TestDatabase, directory: &EmptyDirectory) -> io::Result<()> {
     succeeds(
@@ -861,6 +878,72 @@ fn when_the_database_goes_away_pages_say_the_site_cannot_answer_and_both_recover
             directory.entries().expect("a directory").len(),
             4,
             "nothing was written beside the program"
+        );
+    })
+}
+
+/// A report that cannot be written must not read as a change that was not
+/// made.
+#[test]
+#[ignore = "needs a database: run the gate db"]
+fn a_command_that_changed_the_database_says_so_when_it_cannot_write_its_report() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("unread").expect("a dataset");
+        let database = TestDatabase::create(Template::Ready)
+            .await
+            .expect("a database");
+        let owner = database.url("satorom_owner");
+        let keeper = database.url("satorom_keeper");
+        let changed = "satorom: the database was changed, but the output could not be written: ";
+        let unchanged = "satorom: the output could not be written: ";
+        let after_the_reason = |said: &str| {
+            said.strip_prefix(changed)
+                .and_then(|rest| rest.split_once('\n'))
+                .map_or_else(
+                    || panic!("not said that it was changed: {said}"),
+                    |(_, made)| made.to_owned(),
+                )
+        };
+
+        let status = ["db", "status"];
+        let said = unread(&directory, &owner, &status).expect("a command that runs");
+        assert!(said.starts_with(unchanged), "{said}");
+
+        let migrate = ["db", "migrate"];
+        let said = unread(&directory, &owner, &migrate).expect("a command that runs");
+        assert_eq!(after_the_reason(&said), "Applied 0001_schema.\n");
+        // Nothing waits: there is nothing that was changed.
+        let said = unread(&directory, &owner, &migrate).expect("a command that runs");
+        assert!(said.starts_with(unchanged), "{said}");
+
+        let apply = ["import", "apply", "first.toml", "first.csv"];
+        let said = unread(&directory, &keeper, &apply).expect("a command that runs");
+        let made = after_the_reason(&said);
+        assert!(
+            made.starts_with("Stored as batch ")
+                && made.ends_with("This batch speaks for its source now.\n"),
+            "{said}"
+        );
+        let superuser = database.superuser().await.expect("a superuser");
+        let readings = count(&superuser, "SELECT count(*) FROM core.reading")
+            .await
+            .expect("an answer");
+        assert_eq!(readings, 1);
+
+        let said =
+            unread(&directory, &keeper, &["publication", "rebuild"]).expect("a command that runs");
+        assert_eq!(
+            after_the_reason(&said),
+            "The public places were made again from the records. Places: 3. Sources: 1.\n"
+        );
+
+        // An import that is refused changed nothing, and says why it was.
+        let later = ["import", "apply", "later.toml", "later.csv"];
+        let said = unread(&directory, &keeper, &later).expect("a command that runs");
+        assert!(
+            said.starts_with("satorom: nothing was stored, ")
+                && said.contains("the output could not be written: "),
+            "{said}"
         );
     })
 }

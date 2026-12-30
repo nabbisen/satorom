@@ -20,8 +20,10 @@
 mod check;
 mod database;
 mod demo;
+mod output;
 mod serving;
 
+use std::io::{self, IsTerminal as _, Write as _};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -98,8 +100,28 @@ enum Command {
 struct ListenArgs {
     /// The address to listen on. The program speaks plain HTTP: anything
     /// that is reachable from outside belongs behind a proxy with TLS.
-    #[arg(long, env = "SATOROM_LISTEN", default_value = "127.0.0.1:8080")]
+    #[arg(
+        long,
+        env = "SATOROM_LISTEN",
+        default_value = "127.0.0.1:8080",
+        value_parser = listen_address
+    )]
     listen: SocketAddr,
+}
+
+/// An address to listen on. A name is not taken: it can stand for several
+/// addresses.
+fn listen_address(text: &str) -> Result<SocketAddr, &'static str> {
+    text.parse().map_err(|_| {
+        "an IP address and a port are needed, as in 127.0.0.1:8080; \
+         a name such as localhost is not taken"
+    })
+}
+
+/// Whether the log may hold the color codes of a terminal: only where one
+/// reads it, and not where `NO_COLOR` says otherwise.
+fn colored_log() -> bool {
+    io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
 }
 
 #[derive(Debug, Subcommand)]
@@ -147,7 +169,8 @@ fn main() -> ExitCode {
     // what was asked for.
     tracing_subscriber::fmt()
         .with_max_level(Level::from(cli.log))
-        .with_writer(std::io::stderr)
+        .with_writer(io::stderr)
+        .with_ansi(colored_log())
         .init();
 
     let done = match cli.command {
@@ -166,7 +189,9 @@ fn main() -> ExitCode {
     match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("satorom: {error:#}");
+            // Where the standard error stream cannot be written either, the
+            // code of the end is all that can be said.
+            writeln!(io::stderr(), "satorom: {error:#}").ok();
             ExitCode::FAILURE
         }
     }
