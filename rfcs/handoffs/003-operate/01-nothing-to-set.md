@@ -411,7 +411,8 @@ QR-S7 and FR-704 on the page of requirements, and what else you find.
 
 Round 1, on `8f5020b`: **conditionally approved.** Everything that the unit
 asked for is built, every gate passes, and every message was brought about
-again by the reviewer. Five things change. Two of them are faults of this
+again by the reviewer. Five things change, and a sixth came up when this
+review was pushed (point 6). Two of them are faults of this
 file, found by the builder's own questions and by reading each printed line
 back through two shells. Where this section and the text above differ, this
 section holds.
@@ -480,6 +481,27 @@ every unit, and is now in the README of this handoff. The two tests
   with the variable `yes`; and with `no` it is refused for the address.
 - That the warning of a reachable address is written when the program may
   listen there is shown from `Start` and `at_start`, without a listener.
+
+### 6. A test of the unit failed once on the build server
+
+`a_process_that_may_open_100_files_holds_52_connections_and_no_more`
+failed in run 52942301695, on the commit that recorded this review, which
+changed no line of the program or of its tests. It had passed on `8f5020b`.
+What it said: `a log: "a connection failed: Connection reset by peer (os
+error 104)"`, from `log_of_a_demonstration`.
+
+Not brought about again by the reviewer: 25 runs of the test alone on one
+core passed.
+
+Find the cause before anything is changed. Running the test again when it
+fails is no cure, and the gates do that only for a test whose process the
+guard had stopped, which was not so here. One lead, not confirmed: the
+helper sends "no request" to a second connection and then reads; a server
+that closes a connection while bytes of the request are still unread
+resets it, and a client that has not read the answer yet then gets the
+reset and not the answer. If that is it, the helper has had it since M1,
+and the new test only meets it more often. Say in the review request what
+the cause was and how you know.
 
 ### Also
 

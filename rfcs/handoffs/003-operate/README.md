@@ -14,7 +14,7 @@ built is written here or into the RFC.
 
 | Unit | Title | Built by | Needs | State |
 |---|---|---|---|---|
-| [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | On `main` at `8f5020b`. Round 1, 2026-12-31: **conditionally approved**. Everything asked for is built and every gate passes. Five changes are asked, two of them for faults of the unit's file: the line to type did not carry the setting through `sudo`, and an argument that begins with `=` was changed by one shell |
+| [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | On `main` at `8f5020b`. Round 1, 2026-12-31: **conditionally approved**. Everything asked for is built and every gate passes. Five changes are asked, and the cause of one test that failed once on the build server; two of the five are for faults of the unit's file: the line to type did not carry the setting through `sudo`, and an argument that begins with `=` was changed by one shell |
 | 02 | Reading again, and sources: the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
 | 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | File not written yet |
 | 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
