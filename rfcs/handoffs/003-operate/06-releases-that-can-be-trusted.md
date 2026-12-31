@@ -75,7 +75,7 @@ archive without `.tar.gz`:
 | `LICENSE` | The license of the project |
 | `README.txt` | The version, the commit, the kind of machine, where the guide is, and how the archive is verified. Its words are in `deploy/README.txt` in the repository, with the three values filled in |
 | `licenses/README.txt` | Which package is under which license, and which text stands for a package that brings none |
-| `licenses/NAME-VERSION/…` | For each package that is linked into the program: every file of the package whose name begins with `LICENSE`, `LICENCE`, `COPYING`, `NOTICE` or `UNLICENSE`, in any case, as the package has it |
+| `licenses/NAME-VERSION/…` | For each package that is linked into the program: every file of the package whose name begins with `LICENSE`, with the British spelling of that word, or with `COPYING`, `NOTICE` or `UNLICENSE`, in capital or small letters, as the package has it |
 | `deploy/…` | The folder `deploy/` of the repository as it is. Unit 05 fills it with the unit of the service and the files of the proxy. In this unit it holds `README.txt` only |
 
 **A package that brings no license text:** when its license offers
