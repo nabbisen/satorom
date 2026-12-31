@@ -12,7 +12,8 @@
 //! * `satorom serve` serves the published places.
 //!
 //! A command that needs the database takes its address from
-//! `SATOROM_DATABASE_URL`, and accepts one database role.
+//! `SATOROM_DATABASE_URL`, or goes to the local socket of the system, and
+//! accepts one database role.
 //!
 //! The log goes to the standard error stream. `--log` or `SATOROM_LOG` says
 //! how much is logged, on every command. The program does not wait for that
@@ -24,60 +25,45 @@ mod demo;
 mod log_writer;
 mod output;
 mod serving;
+mod settings;
 
 use std::io::{self, IsTerminal as _, Write as _};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Args, Parser, Subcommand};
 use tracing::Level;
 use tracing_subscriber::util::SubscriberInitExt as _;
 
 use crate::log_writer::LogWriter;
+use crate::serving::Start;
+use crate::settings::LogLevel;
+
+/// What the help of a command that needs the database says about it.
+const DATABASE_HELP: &str = "The database is the one that SATOROM_DATABASE_URL names; there is \
+                             no argument for it. Without it: the local socket in \
+                             /var/run/postgresql, the database satorom, and the role of the \
+                             command.";
 
 /// What the program is asked to do.
 #[derive(Debug, Parser)]
 #[command(name = "satorom", version, about, propagate_version = true)]
 struct Cli {
-    /// How much is logged, on the standard error stream.
+    // The words of the help stand here and not in a comment of documentation,
+    // which would need the names of the variables marked as code.
     #[arg(
         long,
         global = true,
-        env = "SATOROM_LOG",
         value_name = "LEVEL",
         value_enum,
-        default_value_t = LogLevel::Info
+        help = "How much is logged, on the standard error stream. Without it: info. \
+                Also taken from SATOROM_LOG."
     )]
-    log: LogLevel,
+    log: Option<LogLevel>,
 
     #[command(subcommand)]
     command: Command,
-}
-
-/// How much is logged. Any other word is refused: a setting that is not
-/// understood must not decide what is left unsaid.
-#[derive(Debug, Clone, Copy, ValueEnum)]
-enum LogLevel {
-    /// Failures.
-    Error,
-    /// Failures and warnings.
-    Warn,
-    /// Those, what is served and where, and each request.
-    Info,
-    /// Those, and what helps to find a fault.
-    Debug,
-}
-
-impl From<LogLevel> for Level {
-    fn from(level: LogLevel) -> Self {
-        match level {
-            LogLevel::Error => Self::ERROR,
-            LogLevel::Warn => Self::WARN,
-            LogLevel::Info => Self::INFO,
-            LogLevel::Debug => Self::DEBUG,
-        }
-    }
 }
 
 #[derive(Debug, Subcommand)]
@@ -97,36 +83,51 @@ enum Command {
         about = "Make the public places again from the records (role satorom_keeper)."
     )]
     Publication(PublicationCommand),
-    #[command(about = "Serve the published places from the database (role satorom_web).")]
+    #[command(
+        about = "Serve the published places from the database (role satorom_web).",
+        after_help = DATABASE_HELP
+    )]
     Serve(ListenArgs),
 }
 
 #[derive(Debug, Args)]
 struct ListenArgs {
-    /// The address to listen on. The program speaks plain HTTP: anything
-    /// that is reachable from outside belongs behind a proxy with TLS.
     #[arg(
         long,
-        env = "SATOROM_LISTEN",
-        default_value = "127.0.0.1:8080",
-        value_parser = listen_address
+        value_name = "ADDRESS",
+        value_parser = settings::listen_address,
+        help = "The address to listen on, an IP address and a port. The program speaks plain \
+                HTTP: anything that is reachable from outside belongs behind a proxy with TLS. \
+                Without it: 127.0.0.1:8080. Also taken from SATOROM_LISTEN."
     )]
-    listen: SocketAddr,
+    listen: Option<SocketAddr>,
+
+    #[arg(
+        long,
+        help = "Let other machines reach the program, at an address that they can reach. \
+                Without it they may not. The variable takes yes or no. \
+                Also taken from SATOROM_REACHABLE_FROM_OTHER_MACHINES."
+    )]
+    reachable_from_other_machines: bool,
 }
 
-/// An address to listen on. A name is not taken: it can stand for several
-/// addresses.
-fn listen_address(text: &str) -> Result<SocketAddr, &'static str> {
-    text.parse().map_err(|_| {
-        "an IP address and a port are needed, as in 127.0.0.1:8080; \
-         a name such as localhost is not taken"
-    })
+impl ListenArgs {
+    /// Reads what the arguments left to the environment, and looks whether
+    /// the program may listen so.
+    fn permitted(self) -> anyhow::Result<Start> {
+        let listening = settings::listening(
+            self.listen,
+            self.reachable_from_other_machines,
+            settings::of_the_process,
+        )?;
+        Start::check(listening)
+    }
 }
 
 /// Whether the log may hold the color codes of a terminal: only where one
 /// reads it, and not where `NO_COLOR` says otherwise.
 fn colored_log() -> bool {
-    io::stderr().is_terminal() && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty())
+    io::stderr().is_terminal() && !settings::no_color(settings::of_the_process)
 }
 
 #[derive(Debug, Subcommand)]
@@ -140,7 +141,10 @@ enum ImportCommand {
         /// The file of the dataset.
         data: PathBuf,
     },
-    #[command(about = "Import a dataset into the database and publish it (role satorom_keeper).")]
+    #[command(
+        about = "Import a dataset into the database and publish it (role satorom_keeper).",
+        after_help = DATABASE_HELP
+    )]
     Apply {
         /// The manifest that describes the dataset: its source, its license
         /// and its date.
@@ -157,14 +161,17 @@ enum ImportCommand {
 #[derive(Debug, Subcommand)]
 enum DbCommand {
     /// List the migrations that are applied and those that wait.
+    #[command(after_help = DATABASE_HELP)]
     Status,
     /// Apply the migrations that wait.
+    #[command(after_help = DATABASE_HELP)]
     Migrate,
 }
 
 #[derive(Debug, Subcommand)]
 enum PublicationCommand {
     /// Make the public places again from the records.
+    #[command(after_help = DATABASE_HELP)]
     Rebuild,
 }
 
@@ -185,10 +192,27 @@ fn main() -> ExitCode {
     writer.take_panics();
     // Held to the end of this function, on every way out of it.
     let _ending = writer.ending();
-    log_writer::subscriber(Level::from(cli.log), writer.clone(), colored_log()).init();
 
-    let done = match cli.command {
-        Command::Demo(arguments) => demo::run(arguments.listen),
+    match run(cli, &writer) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            // Where the standard error stream does not take it either, the
+            // code of the end is all that can be said.
+            writeln!(writer.line(), "satorom: {error:#}").ok();
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Reads the settings, starts the log and runs the command.
+fn run(cli: Cli, writer: &LogWriter) -> anyhow::Result<()> {
+    // A setting that is not understood ends the program before it does
+    // anything else.
+    let level = settings::log(cli.log, settings::of_the_process)?.value();
+    log_writer::subscriber(Level::from(level), writer.clone(), colored_log()).init();
+
+    match cli.command {
+        Command::Demo(arguments) => demo::run(arguments.permitted()?),
         Command::Import(ImportCommand::Check { manifest, data }) => check::run(&manifest, &data),
         Command::Import(ImportCommand::Apply {
             manifest,
@@ -198,15 +222,6 @@ fn main() -> ExitCode {
         Command::Db(DbCommand::Status) => database::status(),
         Command::Db(DbCommand::Migrate) => database::migrate(),
         Command::Publication(PublicationCommand::Rebuild) => database::rebuild(),
-        Command::Serve(arguments) => database::serve(arguments.listen),
-    };
-    match done {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            // Where the standard error stream does not take it either, the
-            // code of the end is all that can be said.
-            writeln!(writer.line(), "satorom: {error:#}").ok();
-            ExitCode::FAILURE
-        }
+        Command::Serve(arguments) => database::serve(arguments.permitted()?),
     }
 }

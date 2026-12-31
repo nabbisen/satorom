@@ -5,6 +5,8 @@
 
 use std::error::Error;
 
+use crate::address::{DATABASE, SOCKET_FOLDER};
+
 /// The cause of a failure, as something that can be written to a log.
 pub(crate) type Cause = Box<dyn Error + Send + Sync + 'static>;
 
@@ -15,6 +17,46 @@ pub enum StoreError {
     /// No connection to the database could be had.
     #[error("cannot connect to the database that SATOROM_DATABASE_URL names")]
     Connect(#[source] Cause),
+    /// The database did not let in the role of a command over a local socket.
+    /// The program adds the line that runs the command as another system user.
+    #[error("the database did not let this command in as the role {role}")]
+    SignInAtSocket {
+        /// The role that the command took.
+        role: &'static str,
+        /// What the database said.
+        #[source]
+        cause: Cause,
+    },
+    /// The database did not let in the role of a command, whose password the
+    /// address gives.
+    #[error(
+        "the database did not let this command in as the role {role}. SATOROM_DATABASE_URL \
+         names no role, so the command took its own, and the password in it is not that \
+         role's. Give the password of {role}, or name the role that the password belongs to"
+    )]
+    SignInWithPassword {
+        /// The role that the command took.
+        role: &'static str,
+        /// What the database said.
+        #[source]
+        cause: Cause,
+    },
+    /// No address is given, and the server at the local socket has no database
+    /// of the name that is then meant.
+    #[error(
+        "the database server has no database named {}. An installation by the guide creates \
+         it. Where the database of the site has another name, SATOROM_DATABASE_URL names it",
+        DATABASE
+    )]
+    NoSuchDatabase(#[source] Cause),
+    /// No address is given, and no connection can be had at the local socket.
+    #[error(
+        "cannot connect to the database at the local socket in {}. Is PostgreSQL installed, \
+         and does it run? Where the database of the site is somewhere else, \
+         SATOROM_DATABASE_URL names it",
+        SOCKET_FOLDER
+    )]
+    NotAtTheSocket(#[source] Cause),
     /// The database refused or failed something.
     #[error("the database could not do what was asked")]
     Database(#[source] Cause),
@@ -68,8 +110,9 @@ pub enum StoreError {
     /// Something that the first migration needs is missing.
     #[error(
         "the database is not ready for satorom. An administrator of the database server has to \
-         run these statements, connected to this database, and then give a password to each \
-         role that they create:\n{statements}"
+         run these statements, connected to this database:\n{statements}\nA role needs a \
+         password only where SATOROM_DATABASE_URL gives one: by the guide, each role is used \
+         by the system user of its name and has none"
     )]
     NotReady {
         /// The statements, one on each line.

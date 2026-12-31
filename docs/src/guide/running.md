@@ -41,14 +41,19 @@ to index it.
 | Setting | Meaning | Default |
 |---|---|---|
 | `--listen ADDRESS` or `SATOROM_LISTEN` | The IP address and port to listen on. A name such as `localhost` is not taken | `127.0.0.1:8080` |
+| `--reachable-from-other-machines` or `SATOROM_REACHABLE_FROM_OTHER_MACHINES=yes` | That other machines may reach the program. The variable takes `yes` or `no` | they may not |
 | `--log LEVEL` or `SATOROM_LOG` | How much is logged, on every command: `error`, `warn`, `info` or `debug` | `info` |
+
+The page [Settings](../reference/settings.md) lists every setting, what it
+takes, and what the program says where it does not start.
 
 The log goes to the standard error stream, one line per request, without
 addresses of clients. A line names the method of a request as HTTP names it,
 or as `other`. The log holds the color codes of a terminal only when it is
 written to one, and none where `NO_COLOR` is set. `error` writes failures, `warn` warnings as well,
 `info` also what is served and each request, and `debug` also what helps to
-find a fault. Any other word, an empty value among them, is refused at start.
+find a fault. Any other word, an empty value among them, is refused at start,
+with the name of the argument or of the variable that holds it.
 How long the program waits, and how it stops, is under
 [Connections and stopping](#connections-and-stopping).
 
@@ -71,10 +76,12 @@ what was made of it.
 The demonstration is not meant to be put on the internet. It has no limit of
 the rate of requests and no TLS: both belong to a proxy in front of it.
 
-At an address that other machines can reach, `0.0.0.0` and `::` among them,
-`satorom demo` and `satorom serve` warn when they start, straight after the
-line that says what is served. Only a loopback address, which this machine
-alone reaches, gets no warning:
+`satorom demo` and `satorom serve` do not listen at an address that other
+machines can reach, `0.0.0.0` and `::` among them, unless they are told that
+they may, with `--reachable-from-other-machines` or
+`SATOROM_REACHABLE_FROM_OTHER_MACHINES=yes`. Only a loopback address, which
+this machine alone reaches, needs neither. Told so, they warn when they
+start, straight after the line that says what is served:
 
 ```text
 this address can be reached from other machines. The program speaks plain HTTP and does not limit requests: a site that others use needs a proxy with TLS in front of it
@@ -82,6 +89,9 @@ this address can be reached from other machines. The program speaks plain HTTP a
 
 The program then serves as it does at any other address. With
 `SATOROM_LOG=error` the warning is not written.
+
+Neither command listens as the user `root`: run them as a user that has no
+rights of its own. No setting changes this.
 
 ## Checking a dataset
 
@@ -153,7 +163,8 @@ read or change the records:
 | `satorom_web` | `serve` | read the public places |
 
 An administrator of the database server creates the roles and the database
-once, with `psql`:
+once, with `psql`. The three passwords are needed only where
+`SATOROM_DATABASE_URL` gives one, as [below](#how-a-command-finds-the-database):
 
 ```sql
 CREATE ROLE satorom_owner LOGIN;
@@ -177,15 +188,31 @@ write anything or create anything, or owns anything in satorom's tables. A
 right that everybody has counts as a right of the role. The message says
 what to take away.
 
-### The address of the database
+### How a command finds the database
 
-Every command that needs the database takes its address from the setting
-`SATOROM_DATABASE_URL`, and connects as the role that the address names.
-There is no option for it, because a list of processes shows the arguments
-of a command to everybody on the machine.
+Every command that needs the database has a role, the one in the table above,
+and signs in as it.
+
+**Without a setting**, a command goes to the local socket in
+`/var/run/postgresql` and to the database `satorom`. Over a local socket the
+database lets a system user in by its name, as PostgreSQL does as Debian
+packages it. Where the machine has a system user named like each role, run
+each command as the user of its role; there is no password then, and nothing
+to set:
+
+```sh
+sudo -u satorom_owner satorom db migrate
+```
+
+**With `SATOROM_DATABASE_URL`**, a command goes where the address says. Where
+the address names no user, the command signs in as its own role. Where it
+names one, the address is taken as it is, and a command refuses a role that
+is not its own. There is no option for the address, because a list of
+processes shows the arguments of a command to everybody on the machine.
 
 ```text
 postgres://satorom_web:PASSWORD@localhost/satorom
+postgres://:PASSWORD@localhost/satorom
 postgres:///satorom?host=/var/run/postgresql&user=satorom_web
 ```
 
@@ -196,9 +223,15 @@ hexadecimal digits. The address holds a password: keep it in a file that
 only the account of the program can read, and out of the history of a
 shell.
 
+A command that cannot sign in says what to do. Run as another user than its
+role over the local socket, it gives the line to type, such as
+`sudo -u satorom_keeper satorom import apply manifest.toml toilets.csv`.
+By default `sudo` does not hand `SATOROM_DATABASE_URL` on to what it runs:
+where the address is set, set it for that user as well.
+
 ## Creating and updating the tables
 
-With the address for `satorom_owner`:
+As `satorom_owner`:
 
 ```sh
 satorom db status    # which changes of the tables are applied, and which wait
@@ -213,7 +246,7 @@ tables waits, or when the database is newer than the program.
 
 ## Importing a dataset
 
-With the address for `satorom_keeper`:
+As `satorom_keeper`:
 
 ```sh
 satorom import apply MANIFEST DATA
@@ -242,14 +275,14 @@ record.
 
 ## Serving the site
 
-With the address for `satorom_web`:
+As `satorom_web`:
 
 ```sh
 satorom serve
 ```
 
 It listens and logs like the demonstration, with the same settings
-`--listen` and `--log`. When the database cannot be reached, the pages say
+`--listen`, `--reachable-from-other-machines` and `--log`. When the database cannot be reached, the pages say
 that the site cannot answer, `/readyz` says not ready, and the program
 carries on: it serves again when the database is back.
 
@@ -265,8 +298,10 @@ has a limit. The limits are fixed: there is no setting for them.
 | 30 seconds | the client to take the answer, counted from the beginning of the request, after which the connection is closed |
 | 20 seconds | at the end, the requests that are under way |
 
-The program holds 256 connections at a time. Further ones wait until one is
-closed, and the log says so with a warning, once each time it begins. A
+The program holds up to 256 connections at a time, and fewer where the
+process may open fewer than 304 files: it says so when it starts, and with
+fewer than 64 it does not start. [Settings](../reference/settings.md#how-many-connections-are-held)
+has the words. Further connections wait until one is closed, and the log says so with a warning, once each time it begins. A
 request with a body gets its answer; the body is not read. These are the
 program's own bounds: limiting the rate of requests stays the work of the
 proxy in front of it.
@@ -284,8 +319,8 @@ stops it, such as a service manager, has to give it those 22 seconds.
 satorom publication rebuild
 ```
 
-makes the public places from the records, with the address for
-`satorom_keeper`. It changes no record.
+makes the public places from the records, as `satorom_keeper`. It changes no
+record.
 
 ## Writing a manifest
 

@@ -6,9 +6,13 @@ use deadpool_postgres::{
     Manager, ManagerConfig, Object, Pool, PoolError, RecyclingMethod, Runtime,
 };
 use tokio_postgres::NoTls;
+use tokio_postgres::error::SqlState;
 
 use crate::address::DatabaseAddress;
-use crate::error::{StoreError, database};
+use crate::error::{Cause, StoreError, database};
+
+#[cfg(test)]
+mod tests;
 
 /// The most connections that one program holds.
 const CONNECTIONS: usize = 8;
@@ -41,7 +45,7 @@ impl Role {
 /// A pool of connections to the address, after the first of them has shown
 /// that it is as the role that is needed. Nothing else is asked before.
 pub(crate) async fn pool(address: &DatabaseAddress, role: Role) -> Result<Pool, StoreError> {
-    let mut config = address.config().clone();
+    let mut config = address.config_for(role.name());
     config.connect_timeout(PATIENCE).application_name("satorom");
     let manager = Manager::from_config(
         config,
@@ -61,7 +65,15 @@ pub(crate) async fn pool(address: &DatabaseAddress, role: Role) -> Result<Pool, 
         .build()
         .map_err(|error| StoreError::Connect(error.into()))?;
 
-    let client = connection(&pool).await?;
+    // Why the first connection cannot be had decides what the operator is
+    // told to do.
+    let client = pool.get().await.map_err(|error| match error {
+        PoolError::Backend(cause) => {
+            let code = cause.code().cloned();
+            not_connected(address, role, code.as_ref(), cause.into())
+        }
+        other => not_connected(address, role, None, other.into()),
+    })?;
     let row = client
         .query_one("SELECT session_user::text, current_user::text", &[])
         .await
@@ -78,6 +90,37 @@ pub(crate) async fn pool(address: &DatabaseAddress, role: Role) -> Result<Pool, 
         }
     }
     Ok(pool)
+}
+
+/// The failure of the first connection, by what the address says and by the
+/// code of SQLSTATE, if the database gave one.
+fn not_connected(
+    address: &DatabaseAddress,
+    role: Role,
+    code: Option<&SqlState>,
+    cause: Cause,
+) -> StoreError {
+    let role = role.name();
+    // The class 28: the database refused the sign-in.
+    let refused = code.is_some_and(|code| code.code().starts_with("28"));
+    // The command chose who signs in, so what was refused is its choice. Over
+    // a socket the database goes by the name of the system user, and over the
+    // network of the machine it asks for a password.
+    if refused && !address.names_a_user() {
+        if address.is_local_socket() {
+            StoreError::SignInAtSocket { role, cause }
+        } else {
+            StoreError::SignInWithPassword { role, cause }
+        }
+    } else if address.is_without_setting() {
+        if code == Some(&SqlState::INVALID_CATALOG_NAME) {
+            StoreError::NoSuchDatabase(cause)
+        } else {
+            StoreError::NotAtTheSocket(cause)
+        }
+    } else {
+        StoreError::Connect(cause)
+    }
 }
 
 /// A connection of the pool.

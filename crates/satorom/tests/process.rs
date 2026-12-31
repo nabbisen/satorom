@@ -12,9 +12,11 @@
 
 #[path = "common/program.rs"]
 mod program;
+use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::os::unix::ffi::OsStrExt as _;
 use std::process::{Child, ChildStderr, Command, ExitStatus, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
@@ -145,15 +147,24 @@ fn a_setting_of_the_log_that_is_none_of_its_four_words_is_refused_by_every_comma
                 let mut as_setting = satorom(&directory);
                 as_setting.args(command).env("SATOROM_LOG", word);
 
-                for mut given in [as_argument, as_setting] {
+                let not_understood = if word.is_empty() {
+                    "satorom: SATOROM_LOG is set and empty: give it a value, or unset it"
+                } else {
+                    "which is not understood: it takes error, warn, info or debug"
+                };
+                for (mut given, code, words) in [
+                    (
+                        as_argument,
+                        2,
+                        "[possible values: error, warn, info, debug]",
+                    ),
+                    (as_setting, 1, not_understood),
+                ] {
                     let done = ended(&mut given).expect("a program that ends");
 
                     let said = String::from_utf8_lossy(&done.stderr);
-                    assert_eq!(done.status.code(), Some(2), "{word:?}: {said}");
-                    assert!(
-                        said.contains("[possible values: error, warn, info, debug]"),
-                        "{word:?}: {said}"
-                    );
+                    assert_eq!(done.status.code(), Some(code), "{word:?}: {said}");
+                    assert!(said.contains(words), "{word:?}: {said}");
                     assert_eq!(String::from_utf8_lossy(&done.stdout), "");
                 }
             }
@@ -281,8 +292,12 @@ const WHOLE_REQUEST: &str = "GET /healthz HTTP/1.1\r\nHost: x\r\nConnection: clo
 
 /// The log of a demonstration in which a request is answered, a connection
 /// sends what is no request, and as many connections are opened as the program
-/// holds.
-fn log_of_a_demonstration(mut command: Command, port: u16) -> Result<Vec<String>, String> {
+/// holds, which is `held_at_most`.
+fn log_of_a_demonstration(
+    mut command: Command,
+    port: u16,
+    held_at_most: usize,
+) -> Result<Vec<String>, String> {
     let failed = |error: io::Error| format!("a connection failed: {error}");
     let answered = |answer: String| {
         if answer.starts_with("HTTP/1.1 200 ") {
@@ -297,7 +312,7 @@ fn log_of_a_demonstration(mut command: Command, port: u16) -> Result<Vec<String>
     let mut other = served.connect().map_err(failed)?;
     Served::ask(&mut other, "no request\r\n\r\n").map_err(failed)?;
 
-    let mut held = (0..256)
+    let mut held = (0..held_at_most)
         .map(|_| served.connect())
         .collect::<io::Result<Vec<_>>>()
         .map_err(failed)?;
@@ -334,7 +349,7 @@ fn each_of_the_four_words_of_the_log_is_accepted_and_says_how_much_is_written() 
             }
             command.args(["demo", "--listen", &format!("127.0.0.1:{port}")]);
 
-            let log = log_of_a_demonstration(command, port).expect("a log");
+            let log = log_of_a_demonstration(command, port, 256).expect("a log");
 
             let has = |words: &str| log.iter().any(|line| line.contains(words));
             let what = format!("{level}, as an argument: {as_argument}: {log:#?}");
@@ -363,17 +378,18 @@ fn at_the_level_error_a_failure_is_written_and_the_program_goes_on() -> io::Resu
     again_if_stopped(async || {
         let directory = EmptyDirectory::new("log-failure").expect("an empty directory");
         let port = free_port().expect("a port on the loopback address");
-        // The program may open few files, so that it cannot accept for long.
-        let mut command = Command::new("/bin/sh");
+        let mut command = satorom(&directory);
         command
-            .args(["-c", "ulimit -n 32 && exec \"$0\" \"$@\""])
-            .arg(satorom(&directory).get_program())
             .args(["--log", "error", "demo", "--listen"])
-            .arg(format!("127.0.0.1:{port}"))
-            .current_dir(&directory.0)
-            .env_clear()
-            .stdin(Stdio::null());
+            .arg(format!("127.0.0.1:{port}"));
         let served = Served::start(&mut command, port).expect("a program that listens");
+        // Once it runs, it may open few files, so that it cannot accept for
+        // long. With so few from the start it would not have started.
+        let lowered = Command::new("prlimit")
+            .args(["--pid", &served.child.id().to_string(), "--nofile=32:32"])
+            .status()
+            .expect("`prlimit` runs");
+        assert!(lowered.success(), "{lowered}");
 
         let held = (0..48)
             .map(|_| served.connect())
@@ -748,5 +764,421 @@ fn a_command_ends_with_its_code_when_nobody_takes_what_it_says() -> io::Result<(
             .expect("a program that runs");
         wait_for(&mut child).expect("a program that ends");
         assert_eq!(child.wait().expect("its code").code(), Some(1));
+    })
+}
+
+// Unit 003/01: the settings, and what the program refuses to start with.
+
+/// The program run to its end, where it has to refuse: it ends with code 1,
+/// writes nothing to standard output, and this is what it says.
+fn refusal(command: &mut Command) -> Result<String, String> {
+    let done = ended(command)?;
+    let said = String::from_utf8_lossy(&done.stderr).into_owned();
+    if done.status.code() != Some(1) || !done.stdout.is_empty() {
+        return Err(format!("not refused: {done:?}"));
+    }
+    Ok(said)
+}
+
+/// Starts a command that serves a site, tells it to stop once it has said
+/// where it listens, and returns its whole log.
+fn log_of_a_start(command: &mut Command) -> Result<Vec<String>, String> {
+    let mut child = command
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("the program cannot be started: {error}"))?;
+    let lines = lines_of(child.stderr.take());
+    let mut log = Vec::new();
+    while !log.iter().any(|line: &String| line.contains("http://")) {
+        let Ok(line) = lines.recv_timeout(PATIENCE) else {
+            child.kill().ok();
+            child.wait().ok();
+            return Err(format!("the program does not serve: {log:#?}"));
+        };
+        log.push(line);
+    }
+    let told = Command::new("kill")
+        .args(["-TERM", &child.id().to_string()])
+        .status()
+        .map_err(|error| format!("`kill` cannot be run: {error}"))?;
+    if !told.success() {
+        return Err(format!("`kill` ended with {told}"));
+    }
+    wait_for(&mut child)?;
+    log.extend(lines.iter());
+    Ok(log)
+}
+
+/// The warnings of a log, without the time and the level.
+fn warnings(log: &[String]) -> Vec<&str> {
+    log.iter()
+        .filter_map(|line| line.split_once(" WARN satorom::serving: "))
+        .map(|(_, words)| words)
+        .collect()
+}
+
+/// The program, started by a shell that lowers the number of files that a
+/// process may open before the program takes its place.
+fn with_files(files: u32, directory: &EmptyDirectory) -> Command {
+    let mut command = Command::new("/bin/sh");
+    command
+        .args(["-c", &format!("ulimit -n {files} && exec \"$0\" \"$@\"")])
+        .arg(satorom(directory).get_program())
+        .current_dir(&directory.0)
+        .env_clear()
+        .stdin(Stdio::null());
+    command
+}
+
+const REACHABLE_WARNING: &str = "this address can be reached from other machines. The program \
+     speaks plain HTTP and does not limit requests: a site that others use needs a proxy with \
+     TLS in front of it";
+
+fn not_allowed(address: &str) -> String {
+    format!(
+        "satorom: {address} can be reached from other machines, and the program does not listen \
+         there unless it is told that they may. It speaks plain HTTP and does not limit \
+         requests: a site that others use needs a proxy with TLS in front of it on the same \
+         machine, and then the program listens at 127.0.0.1. If other machines are meant to \
+         reach the program itself, say so with --reachable-from-other-machines or with \
+         SATOROM_REACHABLE_FROM_OTHER_MACHINES=yes\n"
+    )
+}
+
+#[test]
+fn a_variable_that_is_not_understood_ends_the_program_before_it_does_anything() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("variable").expect("an empty directory");
+        let check: &[&str] = &["import", "check", "nothing.toml", "nothing.csv"];
+        let demo: &[&str] = &["demo"];
+        for (command, variable, value, takes) in [
+            // The files that are not there are not looked for.
+            (
+                check,
+                "SATOROM_LOG",
+                "verbose",
+                "it takes error, warn, info or debug",
+            ),
+            (
+                demo,
+                "SATOROM_LOG",
+                "verbose",
+                "it takes error, warn, info or debug",
+            ),
+            (
+                demo,
+                "SATOROM_LISTEN",
+                "localhost:8080",
+                "an IP address and a port are needed, as in 127.0.0.1:8080; a name such as \
+                 localhost is not taken",
+            ),
+            (
+                demo,
+                "SATOROM_REACHABLE_FROM_OTHER_MACHINES",
+                "true",
+                "it takes yes or no",
+            ),
+        ] {
+            let said =
+                refusal(satorom(&directory).args(command).env(variable, value)).expect("refused");
+            assert_eq!(
+                said,
+                format!(
+                    "satorom: {variable} is set to \"{value}\", which is not understood: {takes}\n"
+                )
+            );
+        }
+    })
+}
+
+#[test]
+fn a_variable_that_is_empty_or_not_text_ends_the_program() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("empty-variable").expect("an empty directory");
+        for variable in [
+            "SATOROM_LOG",
+            "SATOROM_LISTEN",
+            "SATOROM_REACHABLE_FROM_OTHER_MACHINES",
+        ] {
+            for (value, words) in [
+                (
+                    OsStr::new(""),
+                    "is set and empty: give it a value, or unset it",
+                ),
+                (OsStr::from_bytes(b"\xff"), "is not text"),
+            ] {
+                let said =
+                    refusal(satorom(&directory).arg("demo").env(variable, value)).expect("refused");
+                assert_eq!(said, format!("satorom: {variable} {words}\n"));
+            }
+        }
+    })
+}
+
+#[test]
+fn a_wrong_value_of_an_argument_is_refused_with_the_name_of_the_argument() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("argument").expect("an empty directory");
+        for (argument, named) in [
+            ("--log=verbose", "'--log <LEVEL>'"),
+            ("--listen=localhost:8080", "'--listen <ADDRESS>'"),
+            (
+                "--reachable-from-other-machines=yes",
+                "'--reachable-from-other-machines'",
+            ),
+        ] {
+            let done =
+                ended(satorom(&directory).args(["demo", argument])).expect("a program that ends");
+
+            let said = String::from_utf8_lossy(&done.stderr);
+            assert_eq!(done.status.code(), Some(2), "{argument}: {said}");
+            assert!(said.contains(named), "{argument}: {said}");
+            assert!(!said.contains("SATOROM_"), "{argument}: {said}");
+        }
+    })
+}
+
+#[test]
+fn with_its_argument_given_a_variable_is_not_read() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("unread-variable").expect("an empty directory");
+        let mut command = satorom(&directory);
+        command
+            .args(["demo", "--listen", "127.0.0.1:0", "--log", "info"])
+            .arg("--reachable-from-other-machines")
+            .env("SATOROM_LOG", "verbose")
+            .env("SATOROM_LISTEN", "localhost:8080")
+            .env("SATOROM_REACHABLE_FROM_OTHER_MACHINES", "true");
+
+        let log = log_of_a_start(&mut command).expect("a program that starts");
+
+        assert_eq!(warnings(&log), Vec::<&str>::new());
+    })
+}
+
+#[test]
+fn the_help_names_the_variables_of_each_command() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("help").expect("an empty directory");
+        let help = |command: &[&str]| {
+            let done = ended(satorom(&directory).args(command).arg("--help")).expect("help");
+            assert!(done.status.success(), "{command:?}: {done:?}");
+            String::from_utf8_lossy(&done.stdout).into_owned()
+        };
+        for command in [&["demo"], &["serve"]] {
+            let said = help(command);
+            for variable in [
+                "SATOROM_LOG",
+                "SATOROM_LISTEN",
+                "SATOROM_REACHABLE_FROM_OTHER_MACHINES",
+            ] {
+                assert!(
+                    said.contains(&format!("Also taken from {variable}.")),
+                    "{command:?}: {said}"
+                );
+            }
+        }
+        let with_the_database: [&[&str]; 5] = [
+            &["serve"],
+            &["import", "apply"],
+            &["db", "status"],
+            &["db", "migrate"],
+            &["publication", "rebuild"],
+        ];
+        for command in with_the_database {
+            let said = help(command);
+            assert!(
+                said.contains("SATOROM_DATABASE_URL") && said.contains("Also taken from"),
+                "{command:?}: {said}"
+            );
+        }
+        for command in [&["demo"], &["import", "check"][..]] {
+            assert!(
+                !help(command).contains("SATOROM_DATABASE_URL"),
+                "{command:?}"
+            );
+        }
+    })
+}
+
+#[test]
+fn a_value_of_a_variable_is_shown_harmless_and_cut() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("harmless").expect("an empty directory");
+        let said = refusal(
+            satorom(&directory)
+                .arg("demo")
+                .env("SATOROM_LOG", "info\u{1b}[2J\r"),
+        )
+        .expect("refused");
+        assert!(said.contains(r#""info\u{1b}[2J\r""#), "{said:?}");
+        assert!(!said.trim_end_matches('\n').contains(char::is_control));
+
+        let long = "a".repeat(200);
+        let said =
+            refusal(satorom(&directory).arg("demo").env("SATOROM_LOG", &long)).expect("refused");
+        assert!(said.contains(&format!("\"{}…\"", "a".repeat(64))), "{said}");
+        assert!(!said.contains(&"a".repeat(65)), "{said}");
+    })
+}
+
+/// Nothing listens where other machines could reach: the test holds the port,
+/// so a program that listened before it decided would say that it cannot.
+#[test]
+fn at_an_address_that_others_reach_the_program_does_not_start_unless_they_may() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("not-allowed").expect("an empty directory");
+        for command in ["demo", "serve"] {
+            for host in ["0.0.0.0", "[::]"] {
+                let held = TcpListener::bind("127.0.0.1:0").expect("a port");
+                let port = held.local_addr().expect("an address").port();
+                let address = format!("{host}:{port}");
+
+                let said = refusal(satorom(&directory).args([command, "--listen", &address]))
+                    .expect("refused");
+
+                assert_eq!(said, not_allowed(&address), "{command}");
+                drop(held);
+                assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
+            }
+        }
+    })
+}
+
+/// This test and the next listen, for a moment and with invented places, at an
+/// address that other machines can reach: that is what they are about.
+#[test]
+fn with_the_argument_the_program_serves_where_others_reach_and_warns() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("allowed").expect("an empty directory");
+        let mut command = satorom(&directory);
+        command.args(["demo", "--listen", "0.0.0.0:0"]);
+        command.arg("--reachable-from-other-machines");
+
+        let log = log_of_a_start(&mut command).expect("a program that starts");
+
+        assert_eq!(warnings(&log), [REACHABLE_WARNING]);
+    })
+}
+
+#[test]
+fn the_variable_yes_lets_others_reach_the_program_and_no_does_not() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("allowed-variable").expect("an empty directory");
+        let with = |value: &str| {
+            let mut command = satorom(&directory);
+            command
+                .args(["demo", "--listen", "[::]:0"])
+                .env("SATOROM_REACHABLE_FROM_OTHER_MACHINES", value);
+            command
+        };
+
+        let log = log_of_a_start(&mut with("yes")).expect("a program that starts");
+        assert_eq!(warnings(&log), [REACHABLE_WARNING]);
+
+        let said = refusal(&mut with("no")).expect("refused");
+        assert_eq!(said, not_allowed("[::]:0"));
+    })
+}
+
+#[test]
+fn an_ipv4_loopback_address_inside_ipv6_needs_no_setting_and_gets_no_warning() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("mapped").expect("an empty directory");
+        let mut command = satorom(&directory);
+        command.args(["demo", "--listen", "[::ffff:127.0.0.1]:0"]);
+
+        let log = log_of_a_start(&mut command).expect("a program that starts");
+
+        assert_eq!(warnings(&log), Vec::<&str>::new());
+    })
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_process_that_may_open_100_files_is_told_that_it_holds_52_connections() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("few-files").expect("an empty directory");
+        let mut command = with_files(100, &directory);
+        command.args(["demo", "--listen", "127.0.0.1:0"]);
+
+        let log = log_of_a_start(&mut command).expect("a program that starts");
+
+        assert_eq!(
+            warnings(&log),
+            [
+                "this process may open 100 files at a time, so the program holds 52 \
+              connections at a time and not 256. To hold 256 it has to be allowed 304 files or \
+              more: ulimit -n in a shell, LimitNOFILE= in a unit of systemd"
+            ]
+        );
+    })
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_process_that_may_open_60_files_does_not_start() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("too-few-files").expect("an empty directory");
+        let mut command = with_files(60, &directory);
+        command.args(["demo", "--listen", "127.0.0.1:0"]);
+
+        let said = refusal(&mut command).expect("refused");
+
+        assert_eq!(
+            said,
+            "satorom: this process may open only 60 files at a time, and the program needs 64 \
+             to hold the fewest connections that it starts with, which is 16. Raise the limit: \
+             ulimit -n 1024 in a shell, LimitNOFILE=1024 in a unit of systemd\n"
+        );
+    })
+}
+
+/// The bound that was found is the one that holds: with 52 connections open
+/// the program is full, and the next one waits for one of them to end.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_process_that_may_open_100_files_holds_52_connections_and_no_more() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("full-at-52").expect("an empty directory");
+        let port = free_port().expect("a port on the loopback address");
+        let mut command = with_files(100, &directory);
+        command.args(["demo", "--listen", &format!("127.0.0.1:{port}")]);
+
+        let log = log_of_a_demonstration(command, port, 52).expect("a log");
+
+        assert!(
+            warnings(&log).contains(
+                &"as many connections are open as are held at a time: further ones wait \
+                  connections=52"
+            ),
+            "{log:#?}"
+        );
+    })
+}
+
+/// The address without a setting leads to the local socket of the system.
+/// What is there depends on the machine, so any of the three answers of such
+/// an address is taken.
+#[test]
+fn without_a_setting_a_command_goes_to_the_database_at_the_local_socket() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("no-address").expect("an empty directory");
+
+        let said = refusal(satorom(&directory).args(["db", "status"])).expect("refused");
+
+        assert!(
+            [
+                "satorom: cannot connect to the database at the local socket in \
+                 /var/run/postgresql.",
+                "satorom: the database did not let this command in as the role satorom_owner. \
+                 Run the command as the system user",
+                "satorom: the database server has no database named satorom.",
+            ]
+            .iter()
+            .any(|words| said.starts_with(words)),
+            "{said}"
+        );
     })
 }

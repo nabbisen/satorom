@@ -13,13 +13,65 @@ use tokio_postgres::config::Host;
 #[cfg(test)]
 mod tests;
 
+/// The folder of the local socket of the database, where Debian puts it.
+pub(crate) const SOCKET_FOLDER: &str = "/var/run/postgresql";
+
+/// The name of the database of a site that gives no address.
+pub(crate) const DATABASE: &str = "satorom";
+
 /// The address of a database on this machine.
 #[derive(Clone)]
-pub struct DatabaseAddress(Config);
+pub struct DatabaseAddress {
+    config: Config,
+    /// Whether the address is the one of a site that gives none.
+    without_setting: bool,
+}
 
 impl DatabaseAddress {
-    pub(crate) fn config(&self) -> &Config {
-        &self.0
+    /// The address of a site that gives none: the local socket of the system,
+    /// and the database `satorom`. It names no user, so a command signs in as
+    /// its own role.
+    #[must_use]
+    pub fn without_setting() -> Self {
+        let mut config = Config::new();
+        config.host(SOCKET_FOLDER).dbname(DATABASE);
+        Self {
+            config,
+            without_setting: true,
+        }
+    }
+
+    /// The configuration of the driver for a command that needs a role. Where
+    /// the address names no user, the user is that role.
+    pub(crate) fn config_for(&self, role: &str) -> Config {
+        let mut config = self.config.clone();
+        if !self.names_a_user() {
+            config.user(role);
+        }
+        config
+    }
+
+    /// Whether the address says who signs in. An empty name is no name.
+    pub(crate) fn names_a_user(&self) -> bool {
+        self.config.get_user().is_some_and(|user| !user.is_empty())
+    }
+
+    /// Whether every way to the database that the address names is a local
+    /// socket.
+    pub(crate) fn is_local_socket(&self) -> bool {
+        self.config.get_hostaddrs().is_empty() && self.config.get_hosts().iter().all(is_socket)
+    }
+
+    pub(crate) fn is_without_setting(&self) -> bool {
+        self.without_setting
+    }
+
+    /// An address that is treated as the one without a setting, and leads
+    /// elsewhere: no gate has a database at the socket of the system.
+    #[cfg(test)]
+    pub(crate) fn treated_as_without_setting(mut self) -> Self {
+        self.without_setting = true;
+        self
     }
 }
 
@@ -52,7 +104,18 @@ impl FromStr for DatabaseAddress {
         if !local {
             return Err(AddressError::NotThisMachine);
         }
-        Ok(Self(config))
+        Ok(Self {
+            config,
+            without_setting: false,
+        })
+    }
+}
+
+fn is_socket(host: &Host) -> bool {
+    match host {
+        Host::Tcp(_) => false,
+        #[cfg(unix)]
+        Host::Unix(_) => true,
     }
 }
 

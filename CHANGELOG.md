@@ -7,7 +7,44 @@ letter before the number.
 
 ## Unreleased
 
-Nothing yet.
+Nothing to set: unit 003/01 of
+[RFC 003](./rfcs/accepted/003-operate.md).
+
+### Changed
+
+**What can stop a site that ran before**
+
+- `serve` and `demo` no longer listen at an address that other machines can
+  reach, `0.0.0.0` and `::` among them, unless they are told that they may:
+  add `--reachable-from-other-machines`, or set
+  `SATOROM_REACHABLE_FROM_OTHER_MACHINES=yes`.
+- They no longer run as the user `root`. Run them as a user that has no
+  rights of its own.
+- They no longer start where the process may open fewer than 64 files.
+
+**The rest**
+
+- Where the process may open fewer than 304 files, `serve` and `demo` hold
+  that number less 48 connections instead of 256, and say so.
+- A variable that is not understood, `SATOROM_LOG` or `SATOROM_LISTEN`, is
+  refused with its own name and other words than before, and ends the program
+  with code 1 instead of 2.
+- A command without `SATOROM_DATABASE_URL` no longer ends with "is not set":
+  it goes to the local socket in `/var/run/postgresql`, to the database
+  `satorom`.
+- An address that names no user signs in as the role of the command. Before,
+  it signed in by the name of the system user.
+- The words of `db migrate` on a database that is not set up no longer ask for
+  a password for each role.
+
+### Added
+
+- A command that cannot sign in says what to do, with the line to type where
+  another system user has to run it.
+- `--reachable-from-other-machines` and
+  `SATOROM_REACHABLE_FROM_OTHER_MACHINES`.
+- A page of the book that lists every setting, and the help of each command
+  that names its variables.
 
 ## 0.1.0 - 2026-12-31
 

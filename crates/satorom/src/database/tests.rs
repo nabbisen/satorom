@@ -1,8 +1,14 @@
+use std::ffi::OsString;
+
 use satorom_domain::ingest::BatchId;
-use satorom_store::{Applied, PlaceChanges, Recorded, SchemaStatus, Speaking, TakenAway};
+use satorom_store::{
+    Applied, PlaceChanges, Recorded, SchemaStatus, Speaking, StoreError, TakenAway,
+};
 use time::macros::date;
 
-use super::{describe_status, refusal, sentences};
+use super::{
+    address_of, as_another_user, describe_status, line_to_type, not_opened, refusal, sentences,
+};
 
 const THIS: &str = "11111111-1111-1111-1111-111111111111";
 const OTHER: &str = "22222222-2222-2222-2222-222222222222";
@@ -109,5 +115,123 @@ fn the_status_lists_every_migration_and_says_what_to_do() {
         "0001_schema                    waits\n\
          \n\
          Migrations that wait: 1. Run `satorom db migrate`.\n"
+    );
+}
+
+// Unit 003/01: the database without a setting, and what is said where the
+// way into it cannot be opened.
+
+fn given(arguments: &[&str]) -> Vec<OsString> {
+    arguments.iter().map(OsString::from).collect()
+}
+
+fn line(arguments: &[OsString]) -> String {
+    line_to_type("satorom_keeper", arguments, "import apply MANIFEST DATA")
+}
+
+#[test]
+fn an_address_is_read_when_one_is_given_and_none_is_needed() {
+    address_of(None).unwrap();
+    address_of(Some("host=localhost".to_owned())).unwrap();
+    let error = address_of(Some("no address".to_owned())).unwrap_err();
+    assert!(error.to_string().starts_with("SATOROM_DATABASE_URL"));
+}
+
+#[test]
+fn the_line_to_type_repeats_plain_arguments_as_they_are() {
+    assert_eq!(
+        line(&given(&[
+            "import",
+            "apply",
+            "./data/a_b@c%d+e=f:g,h.toml",
+            "toilets.csv",
+            "--allow-withdrawals",
+        ])),
+        "sudo -u satorom_keeper satorom import apply ./data/a_b@c%d+e=f:g,h.toml toilets.csv \
+         --allow-withdrawals"
+    );
+}
+
+#[test]
+fn an_argument_with_anything_else_is_written_between_single_quotes() {
+    for (argument, written) in [
+        ("two words.csv", "'two words.csv'"),
+        ("公衆トイレ.csv", "'公衆トイレ.csv'"),
+        ("$(reboot)", "'$(reboot)'"),
+        ("a;b", "'a;b'"),
+        ("~/a", "'~/a'"),
+        ("*", "'*'"),
+        ("", "''"),
+        ("it's", r"'it'\''s'"),
+        ("'", r"''\'''"),
+    ] {
+        assert_eq!(
+            line(&given(&[argument])),
+            format!("sudo -u satorom_keeper satorom {written}"),
+            "{argument}"
+        );
+    }
+}
+
+#[test]
+fn an_argument_that_cannot_be_repeated_gives_the_form_of_the_command() {
+    let form = "sudo -u satorom_keeper satorom import apply MANIFEST DATA";
+    for argument in ["a\nb", "a\u{1b}[2J", "a\tb", "\u{9b}"] {
+        assert_eq!(
+            line(&given(&["import", "apply", argument, "b"])),
+            form,
+            "{argument:?}"
+        );
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStringExt as _;
+        assert_eq!(line(&[OsString::from_vec(vec![b'a', 0xff])]), form);
+    }
+}
+
+#[test]
+fn a_refused_sign_in_at_a_socket_is_answered_with_the_line_to_type() {
+    assert_eq!(
+        as_another_user(
+            "satorom_keeper",
+            "sudo -u satorom_keeper satorom import apply manifest.toml toilets.csv"
+        ),
+        "the database did not let this command in as the role satorom_keeper. Run the command \
+         as the system user of that name:\n  sudo -u satorom_keeper satorom import apply \
+         manifest.toml toilets.csv\nIf the database refuses that user as well, the role or the \
+         user is not there yet: an installation by the guide creates both"
+    );
+}
+
+/// What the database said goes into the log at the level `debug`, and is not
+/// what an operator is told.
+#[test]
+fn no_message_of_a_refused_way_in_holds_what_the_database_said() {
+    let cause = || "FATAL: password=secret host=db.internal".into();
+    for error in [
+        StoreError::SignInAtSocket {
+            role: "satorom_web",
+            cause: cause(),
+        },
+        StoreError::SignInWithPassword {
+            role: "satorom_web",
+            cause: cause(),
+        },
+        StoreError::NoSuchDatabase(cause()),
+        StoreError::NotAtTheSocket(cause()),
+    ] {
+        let said = format!("{:#}", not_opened(error, "serve"));
+
+        assert!(
+            !said.contains("secret") && !said.contains("internal") && !said.contains("FATAL"),
+            "{said}"
+        );
+    }
+    // Everything else keeps today's words, with their cause.
+    let said = format!("{:#}", not_opened(StoreError::Connect(cause()), "serve"));
+    assert!(
+        said.starts_with("cannot connect to the database that SATOROM_DATABASE_URL names: FATAL"),
+        "{said}"
     );
 }

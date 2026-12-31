@@ -52,6 +52,7 @@
 
 # Reference
 
+- [Settings](reference/settings.md)
 - [Glossary](reference/glossary.md)
 - [Vocabulary](reference/vocabulary.md)
 - [Law and standards](reference/law-and-standards.md)

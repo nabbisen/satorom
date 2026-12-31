@@ -13,9 +13,11 @@ mod program;
 #[path = "../../satorom-store/src/testing/server.rs"]
 mod server;
 #[cfg(test)]
+use std::ffi::OsStr;
 use std::fs;
 use std::io;
 use std::net::{Shutdown, TcpListener, TcpStream};
+use std::os::unix::ffi::OsStrExt as _;
 use std::process::{Output, Stdio};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
@@ -216,9 +218,10 @@ fn db_migrate_on_a_database_that_is_not_set_up_says_which_statements_to_run() ->
             said,
             format!(
                 "satorom: the database is not ready for satorom. An administrator of the database \
-             server has to run these statements, connected to this database, and then give a \
-             password to each role that they create:\n  CREATE EXTENSION postgis;\n  GRANT CREATE \
-             ON DATABASE {} TO satorom_owner;\n",
+             server has to run these statements, connected to this database:\n  CREATE EXTENSION \
+             postgis;\n  GRANT CREATE ON DATABASE {} TO satorom_owner;\nA role needs a password \
+             only where SATOROM_DATABASE_URL gives one: by the guide, each role is used by the \
+             system user of its name and has none\n",
                 database.name
             )
         );
@@ -699,13 +702,13 @@ fn a_command_says_what_is_wrong_with_the_setting_without_showing_it() -> io::Res
         let directory = dataset("setting").expect("a dataset");
         let done = satorom(&directory)
             .args(["serve"])
+            .env(SETTING, OsStr::from_bytes(b"\xff"))
             .output()
             .expect("a program that runs");
         assert_eq!(done.status.code(), Some(1));
-        assert!(
-            text(&done.stderr).starts_with("satorom: SATOROM_DATABASE_URL is not set"),
-            "{}",
-            text(&done.stderr)
+        assert_eq!(
+            text(&done.stderr),
+            "satorom: SATOROM_DATABASE_URL is not text\n"
         );
         let said = refused(
             &directory,
@@ -945,5 +948,107 @@ fn a_command_that_changed_the_database_says_so_when_it_cannot_write_its_report()
                 && said.contains("the output could not be written: "),
             "{said}"
         );
+    })
+}
+
+/// The address without its user: the program signs in as the role of the
+/// command. The roles of the tests share one password.
+fn without_a_user(database: &TestDatabase) -> String {
+    database.url("satorom_web").replace("//satorom_web:", "//:")
+}
+
+#[test]
+#[ignore = "needs a database: run the gate db"]
+fn an_address_without_a_user_signs_in_as_the_role_of_each_command() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("no-user").expect("a dataset");
+        let database = TestDatabase::create(Template::Ready)
+            .await
+            .expect("a database");
+        let url = without_a_user(&database);
+        // Each of these is refused for any other role than its own.
+        let commands: [(&[&str], &str); 4] = [
+            (&["db", "migrate"], "Applied 0001_schema."),
+            (&["db", "status"], "0001_schema"),
+            (
+                &["import", "apply", "first.toml", "first.csv"],
+                "This batch speaks for its source now.",
+            ),
+            (
+                &["publication", "rebuild"],
+                "The public places were made again",
+            ),
+        ];
+        for (command, done) in commands {
+            let written = succeeds(&directory, &url, command).expect("a command that runs");
+            assert!(written.contains(done), "{command:?}: {written}");
+        }
+        let site = Running::start(&directory, "serve", &[(SETTING, &url)]).expect("a website");
+        let (head, _) = site.get("/readyz").expect("an answer");
+        assert!(head.starts_with("http/1.1 200 "), "{head}");
+    })
+}
+
+/// The password of one role does not let another in, and it is not the system
+/// user that has to change.
+#[test]
+#[ignore = "needs a database: run the gate db"]
+fn a_password_that_is_another_roles_is_answered_with_what_to_set() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("other-password").expect("a dataset");
+        // A role is changed, so this test runs alone.
+        let database = TestDatabase::create_alone(Template::Ready)
+            .await
+            .expect("a database");
+        let url = without_a_user(&database);
+        let password = url
+            .split_once("//:")
+            .and_then(|(_, rest)| rest.split_once('@'))
+            .map(|(password, _)| password.to_owned())
+            .expect("an address with a password");
+        let _changed = database
+            .change_for_a_while(
+                "ALTER ROLE satorom_keeper PASSWORD 'its-own'",
+                &format!("ALTER ROLE satorom_keeper PASSWORD '{password}'"),
+            )
+            .await
+            .expect("a changed role");
+
+        let said = refused(
+            &directory,
+            &url,
+            &["import", "apply", "first.toml", "first.csv"],
+        )
+        .expect("a command that runs");
+
+        assert_eq!(
+            said,
+            "satorom: the database did not let this command in as the role satorom_keeper. \
+             SATOROM_DATABASE_URL names no role, so the command took its own, and the password \
+             in it is not that role's. Give the password of satorom_keeper, or name the role \
+             that the password belongs to\n"
+        );
+    })
+}
+
+/// What the database itself says is for whoever looks for a fault.
+#[test]
+#[ignore = "needs a database: run the gate db"]
+fn what_the_database_said_of_a_refused_sign_in_is_in_the_log_at_debug_alone() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = dataset("said-at-debug").expect("a dataset");
+        let database = TestDatabase::create(Template::Ready)
+            .await
+            .expect("a database");
+        let url = without_a_user(&database).replace("//:", "//:not-the-password-");
+        for (level, told) in [("info", false), ("debug", true)] {
+            let said = refused(&directory, &url, &["db", "status", "--log", level])
+                .expect("a command that runs");
+            assert_eq!(
+                said.contains("password authentication failed"),
+                told,
+                "{level}: {said}"
+            );
+        }
     })
 }

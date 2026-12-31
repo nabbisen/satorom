@@ -23,7 +23,11 @@ use tracing::subscriber::DefaultGuard;
 
 #[cfg(unix)]
 use super::stop_signal;
-use super::{Accept, AtStart, LIMITS, Limits, at_start, say_at_start, serve_on};
+use super::{
+    Accept, AtStart, LIMITS, Limits, Start, at_start, connections_for, open_files, runs_as_root,
+    say_at_start, serve_on,
+};
+use crate::settings::Listening;
 
 /// The words of the warning, as they were decided.
 const WARNING: &str = "this address can be reached from other machines. The program speaks plain \
@@ -530,4 +534,190 @@ fn the_limits_of_the_program_are_those_that_were_decided() {
             end: Duration::from_secs(20),
         }
     );
+}
+
+// Unit 003/01: what is looked at before anything listens.
+
+/// The text of a `status` file, with these users: real, effective, saved, and
+/// the one of the file system.
+fn status(users: &str) -> String {
+    format!("Name:\tsatorom\nUid:\t{users}\nGid:\t1000\t1000\t1000\t1000\n")
+}
+
+/// The text of a `limits` file, with this soft limit of open files.
+fn limits(soft: &str) -> String {
+    format!(
+        "Limit                     Soft Limit           Hard Limit           Units     \n\
+         Max processes             127000               127000               processes \n\
+         Max open files            {soft:<20} 524288               files     \n"
+    )
+}
+
+/// What the checks say of a start at an address, with the two files.
+fn judged(
+    address: &str,
+    others_may_reach: bool,
+    status: Option<&str>,
+    limits: Option<&str>,
+) -> anyhow::Result<Start> {
+    let listening = Listening {
+        address: parsed(address),
+        others_may_reach,
+    };
+    Start::judged(listening, status, limits)
+}
+
+#[test]
+fn the_effective_user_0_is_root_and_another_is_not() {
+    for (users, root) in [
+        ("0\t0\t0\t0", true),
+        ("1000\t0\t0\t0", true),
+        ("0\t1000\t0\t0", false),
+        ("1000\t1000\t1000\t1000", false),
+    ] {
+        assert_eq!(runs_as_root(Some(&status(users))), Some(root), "{users}");
+    }
+}
+
+#[test]
+fn as_root_no_address_is_listened_on_whatever_is_set() {
+    let root = status("0\t0\t0\t0");
+    for (address, others_may_reach) in [("127.0.0.1:8080", false), ("0.0.0.0:8080", true)] {
+        let error = judged(
+            address,
+            others_may_reach,
+            Some(&root),
+            Some(&limits("1024")),
+        )
+        .unwrap_err()
+        .to_string();
+        assert_eq!(
+            error,
+            "the program does not listen as the user root: a fault in a website would then \
+             have every right of the machine. Run it as a user that has no rights of its own. \
+             An installation by the guide runs it as satorom_web"
+        );
+    }
+}
+
+#[test]
+fn where_the_user_cannot_be_read_the_program_starts_and_says_so() {
+    for status in [None, Some("Name:\tsatorom\n"), Some("Uid:\t1000\n")] {
+        let start = judged("127.0.0.1:8080", false, status, Some(&limits("1024"))).unwrap();
+
+        assert_eq!(
+            start.warnings,
+            [
+                "could not look whether the program runs as the user root: /proc/self/status \
+              cannot be read"
+            ],
+            "{status:?}"
+        );
+        assert_eq!(start.limits, LIMITS);
+    }
+}
+
+#[test]
+fn the_limit_of_open_files_is_the_soft_one() {
+    assert_eq!(open_files(Some(&limits("1024"))), Some(1024));
+    assert_eq!(open_files(Some(&limits("unlimited"))), Some(u64::MAX));
+    assert_eq!(open_files(Some("Max processes 1 1 processes\n")), None);
+    assert_eq!(open_files(None), None);
+}
+
+#[test]
+fn the_bound_of_connections_follows_the_files_that_may_be_open() {
+    let user = status("1000\t1000\t1000\t1000");
+    let start = |soft: &str| judged("127.0.0.1:8080", false, Some(&user), Some(&limits(soft)));
+
+    for (soft, connections) in [("1024", 256), ("304", 256), ("unlimited", 256)] {
+        let start = start(soft).unwrap();
+        assert_eq!(start.limits.connections, connections, "{soft}");
+        assert_eq!(start.warnings, Vec::<String>::new(), "{soft}");
+    }
+    for (soft, connections) in [("303", 255), ("100", 52), ("64", 16)] {
+        let start = start(soft).unwrap();
+        assert_eq!(
+            start.warnings,
+            [format!(
+                "this process may open {soft} files at a time, so the program holds \
+                 {connections} connections at a time and not 256. To hold 256 it has to be \
+                 allowed 304 files or more: ulimit -n in a shell, LimitNOFILE= in a unit of \
+                 systemd"
+            )]
+        );
+        // The other limits are as they were.
+        assert_eq!(
+            start.limits,
+            Limits {
+                connections,
+                ..LIMITS
+            }
+        );
+    }
+    for soft in ["63", "0"] {
+        assert_eq!(
+            start(soft).unwrap_err().to_string(),
+            format!(
+                "this process may open only {soft} files at a time, and the program needs 64 to \
+                 hold the fewest connections that it starts with, which is 16. Raise the limit: \
+                 ulimit -n 1024 in a shell, LimitNOFILE=1024 in a unit of systemd"
+            )
+        );
+    }
+}
+
+#[test]
+fn where_the_limit_of_files_cannot_be_read_256_are_held_and_it_says_so() {
+    for files in [None, open_files(Some("Max processes 1 1 processes\n"))] {
+        let (connections, warning) = connections_for(files).unwrap();
+
+        assert_eq!(connections, 256);
+        assert_eq!(
+            warning.as_deref(),
+            Some(
+                "could not read how many files this process may open, so the program holds 256 \
+                 connections at a time. Where the process may open fewer than 304 files, \
+                 connections that say nothing can use them up"
+            )
+        );
+    }
+}
+
+#[test]
+fn only_a_loopback_address_is_listened_on_unless_others_may_reach() {
+    let user = status("1000\t1000\t1000\t1000");
+    let start = |address: &str, others_may_reach| {
+        judged(
+            address,
+            others_may_reach,
+            Some(&user),
+            Some(&limits("1024")),
+        )
+    };
+
+    for address in [
+        "127.0.0.1:1",
+        "127.8.8.8:1",
+        "[::1]:1",
+        "[::ffff:127.0.0.1]:1",
+    ] {
+        for others_may_reach in [false, true] {
+            start(address, others_may_reach).unwrap();
+        }
+    }
+    for address in [
+        "0.0.0.0:1",
+        "[::]:1",
+        "192.0.2.1:1",
+        "[2001:db8::1]:1",
+        "[::ffff:192.0.2.1]:1",
+    ] {
+        let error = start(address, false).unwrap_err().to_string();
+        assert!(
+            error.starts_with(&format!("{address} can be reached from other machines")),
+            "{error}"
+        );
+        start(address, true).unwrap();
+    }
 }
