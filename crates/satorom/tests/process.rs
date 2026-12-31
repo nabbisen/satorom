@@ -6,23 +6,24 @@
 //! chooses. It has to serve the demonstration from what is compiled into it,
 //! write nothing, and stop when it is told to.
 //!
-//! The tests need a Unix system. They stop the program with the signal that
-//! a service manager sends, by way of the command `kill`.
-#![cfg(unix)]
+//! The tests need Linux. They read from `/proc` where a program listens, and
+//! stop it with the signal that a service manager sends, by way of the command
+//! `kill`.
+#![cfg(target_os = "linux")]
 
 #[path = "common/program.rs"]
 mod program;
 use std::ffi::OsStr;
+use std::fmt::Display;
 use std::fs;
-use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{Shutdown, TcpListener, TcpStream};
+use std::io::{self, Read, Write};
+use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::os::unix::ffi::OsStrExt as _;
-use std::process::{Child, ChildStderr, Command, ExitStatus, Output, Stdio};
-use std::sync::mpsc::{self, Receiver};
+use std::process::{Child, Command, ExitStatus, Output, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use self::program::{EmptyDirectory, PATIENCE, Running, satorom};
+use self::program::{EmptyDirectory, Log, PATIENCE, Running, satorom, state_of};
 use satorom_test_support::again_if_stopped;
 
 #[test]
@@ -103,10 +104,14 @@ fn ended(command: &mut Command) -> Result<Output, String> {
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|error| format!("the program cannot be started: {error}"))?;
-    wait_for(&mut child)?;
-    child
+    let waited = wait_for(&mut child);
+    let done = child
         .wait_with_output()
-        .map_err(|error| format!("what the program wrote cannot be read: {error}"))
+        .map_err(|error| format!("reading what the program wrote: {error}"))?;
+    match waited {
+        Ok(()) => Ok(done),
+        Err(error) => Err(format!("waiting for the program to end: {error}; {done:?}")),
+    }
 }
 
 /// Waits for the end of a program, and ends it where it does not end by
@@ -120,7 +125,9 @@ fn wait_for(child: &mut Child) -> Result<(), String> {
             ended => {
                 child.kill().ok();
                 child.wait().ok();
-                return Err(format!("the program did not end: {ended:?}"));
+                return Err(format!(
+                    "the program did not end within {PATIENCE:?} and was ended: {ended:?}"
+                ));
             }
         }
     }
@@ -172,92 +179,146 @@ fn a_setting_of_the_log_that_is_none_of_its_four_words_is_refused_by_every_comma
     })
 }
 
-/// A port that nothing listens on. The program is told it, because at most
-/// levels it does not say where it listens.
-fn free_port() -> io::Result<u16> {
-    Ok(TcpListener::bind("127.0.0.1:0")?.local_addr()?.port())
-}
-
-/// The lines of what a program writes, as it writes them.
-fn lines_of(errors: Option<ChildStderr>) -> Receiver<String> {
-    let (sender, lines) = mpsc::channel();
-    thread::spawn(move || {
-        for line in errors
-            .into_iter()
-            .flat_map(|errors| BufReader::new(errors).lines())
-            .map_while(Result::ok)
+/// Where a process listens, as the system says it: the address of one of its
+/// sockets, or nothing while none of them listens. So no test chooses a port:
+/// the program takes one that is free, and at most levels it does not say
+/// which.
+fn listening_at(process: u32) -> io::Result<Option<SocketAddr>> {
+    // Each socket of a process is a link to `socket:[N]`.
+    let mut sockets = Vec::new();
+    for entry in fs::read_dir(format!("/proc/{process}/fd"))? {
+        // A file can be closed between the listing and the look at it.
+        let Ok(target) = fs::read_link(entry?.path()) else {
+            continue;
+        };
+        if let Some(number) = target
+            .to_str()
+            .and_then(|target| target.strip_prefix("socket:[")?.strip_suffix(']'))
         {
-            if sender.send(line).is_err() {
-                break;
-            }
+            sockets.push(number.to_owned());
         }
-    });
-    lines
+    }
+    // A row has the address of the socket, its state and that number. `0A` is
+    // the state of one that listens. The tests listen on IPv4 alone.
+    let table = fs::read_to_string("/proc/net/tcp")?;
+    Ok(table.lines().find_map(|row| {
+        let mut fields = row.split_ascii_whitespace();
+        let local = fields.nth(1)?;
+        let state = fields.nth(1)?;
+        let number = fields.nth(5)?;
+        if state != "0A" || !sockets.iter().any(|socket| socket == number) {
+            return None;
+        }
+        let (_, port) = local.split_once(':')?;
+        let port = u16::from_str_radix(port, 16).ok()?;
+        Some(SocketAddr::from(([127, 0, 0, 1], port)))
+    }))
 }
 
-/// A program that serves at a port, and the lines of its log as it writes
-/// them.
+/// A program that a test has started to serve a site. Each failure names the
+/// step that failed, and tells what the program has written and whether it
+/// still runs.
 struct Served {
     child: Child,
-    port: u16,
-    log: Receiver<String>,
+    /// Where it listens. A placeholder until `listening` has found it.
+    address: SocketAddr,
+    /// Its log, where the test reads it.
+    log: Option<Log>,
 }
 
 impl Served {
-    /// Starts the command, which is told the port, and waits until it
-    /// accepts.
-    fn start(command: &mut Command, port: u16) -> Result<Self, String> {
-        let mut child = command
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|error| format!("the program cannot be started: {error}"))?;
-        let log = lines_of(child.stderr.take());
-        let served = Self { child, port, log };
-        let deadline = Instant::now() + PATIENCE;
-        while TcpStream::connect(("127.0.0.1", port)).is_err() {
-            if Instant::now() >= deadline {
-                return Err("nothing listens".to_owned());
-            }
-            thread::sleep(Duration::from_millis(20));
-        }
+    /// Starts a command that serves a site, at a port that the system
+    /// chooses, and waits until it listens.
+    fn start(command: &mut Command) -> Result<Self, String> {
+        let mut served = Self::spawn(command.args(ANY_PORT), Stdio::piped())?;
+        served.read_log();
+        served.listening()?;
         Ok(served)
     }
 
-    fn connect(&self) -> io::Result<TcpStream> {
-        let connection = TcpStream::connect(("127.0.0.1", self.port))?;
-        connection.set_read_timeout(Some(PATIENCE))?;
-        Ok(connection)
+    /// Starts a command, whose standard error goes where it is told to.
+    /// Neither is its log read, nor is it waited for.
+    fn spawn(command: &mut Command, errors: Stdio) -> Result<Self, String> {
+        let child = command
+            .stdout(Stdio::null())
+            .stderr(errors)
+            .spawn()
+            .map_err(|error| format!("starting the program: {error}"))?;
+        Ok(Self {
+            child,
+            address: SocketAddr::from(([127, 0, 0, 1], 0)),
+            log: None,
+        })
     }
 
-    /// Sends this and reads until the program closes the connection.
-    fn ask(connection: &mut TcpStream, sent: &str) -> io::Result<String> {
-        connection.write_all(sent.as_bytes())?;
-        let mut answer = Vec::new();
-        connection.read_to_end(&mut answer)?;
-        Ok(String::from_utf8_lossy(&answer).into_owned())
+    /// Reads the log from now on, where it goes to a pipe.
+    fn read_log(&mut self) {
+        self.log = Some(Log::of(self.child.stderr.take()));
     }
 
-    /// Asks for the health of the site over a connection that stays open, and
-    /// reads the answer to its end.
-    fn ask_and_stay(connection: &mut TcpStream) -> io::Result<String> {
-        connection.write_all(b"GET /healthz HTTP/1.1\r\nHost: x\r\n\r\n")?;
-        let mut answer = Vec::new();
-        let mut part = [0; 1024];
-        while !answer.ends_with(b"\r\n\r\nok\n") {
-            let read = connection.read(&mut part)?;
-            if read == 0 {
-                break;
+    /// Waits until the program listens, and keeps where.
+    fn listening(&mut self) -> Result<(), String> {
+        let deadline = Instant::now() + PATIENCE;
+        loop {
+            let found = listening_at(self.child.id());
+            if let Ok(Some(address)) = found {
+                self.address = address;
+                return Ok(());
             }
-            answer.extend_from_slice(part.get(..read).unwrap_or_default());
+            let ended = !matches!(self.child.try_wait(), Ok(None));
+            if ended || Instant::now() >= deadline {
+                let why = match found {
+                    _ if ended => "it ended before it listened".to_owned(),
+                    Ok(_) => format!("no socket of it listened within {PATIENCE:?}"),
+                    Err(error) => format!("where it listens cannot be read: {error}"),
+                };
+                return Err(self.failed("waiting until the program listens", why));
+            }
+            thread::sleep(Duration::from_millis(20));
         }
-        Ok(String::from_utf8_lossy(&answer).into_owned())
     }
 
-    /// Tells the program to stop and returns what it wrote.
+    /// The failure of a step, with its name and what is known of the program.
+    fn failed(&mut self, step: &str, why: impl Display) -> String {
+        let state = state_of(&mut self.child, self.log.as_ref());
+        format!("{step}: {why}; {state}")
+    }
+
+    /// What a step gave, or its failure.
+    fn told<T>(&mut self, step: &str, done: io::Result<T>) -> Result<T, String> {
+        done.map_err(|error| self.failed(step, error))
+    }
+
+    /// Opens a connection on which no wait is without an end.
+    fn connect(&mut self, step: &str) -> Result<TcpStream, String> {
+        let connected =
+            TcpStream::connect_timeout(&self.address, PATIENCE).and_then(|connection| {
+                connection.set_read_timeout(Some(PATIENCE))?;
+                connection.set_write_timeout(Some(PATIENCE))?;
+                Ok(connection)
+            });
+        self.told(step, connected)
+    }
+
+    /// The next line of the log, for which it waits until a time.
+    fn line_before(&mut self, step: &str, deadline: Instant) -> Result<String, String> {
+        let line = match &self.log {
+            Some(log) => log.line_before(deadline).map_err(|error| error.to_string()),
+            None => Err("the log is not read".to_owned()),
+        };
+        line.map_err(|why| self.failed(step, why))
+    }
+
+    /// Tells the program to stop and returns the lines of its log that the
+    /// test has not taken.
     fn stop(mut self) -> Result<Vec<String>, String> {
         self.told_to_stop()?;
-        Ok(self.log.iter().collect())
+        self.rest_of_log()
+    }
+
+    fn rest_of_log(&mut self) -> Result<Vec<String>, String> {
+        let rest = self.log.as_ref().map_or_else(|| Ok(Vec::new()), Log::rest);
+        rest.map_err(|why| self.failed("reading the log to its end", why))
     }
 
     /// Tells the program to stop and returns how it ended.
@@ -266,17 +327,18 @@ impl Served {
     }
 
     fn told_to_stop(&mut self) -> Result<ExitStatus, String> {
+        let step = "telling the program to stop";
         let told = Command::new("kill")
             .args(["-TERM", &self.child.id().to_string()])
             .status()
-            .map_err(|error| format!("`kill` cannot be run: {error}"))?;
+            .map_err(|error| self.failed(step, format!("`kill` cannot be run: {error}")))?;
         if !told.success() {
-            return Err(format!("`kill` ended with {told}"));
+            return Err(self.failed(step, format!("`kill` ended with {told}")));
         }
-        wait_for(&mut self.child)?;
-        self.child
-            .wait()
-            .map_err(|error| format!("the program cannot be waited for: {error}"))
+        let step = "waiting for the program to end";
+        wait_for(&mut self.child).map_err(|why| self.failed(step, why))?;
+        let ended = self.child.wait();
+        self.told(step, ended)
     }
 }
 
@@ -288,47 +350,79 @@ impl Drop for Served {
     }
 }
 
+/// The port that the system chooses, on the loopback address.
+const ANY_PORT: [&str; 2] = ["--listen", "127.0.0.1:0"];
+
 const WHOLE_REQUEST: &str = "GET /healthz HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n";
+
+/// Sends this and reads until the program closes the connection.
+fn ask(connection: &mut TcpStream, sent: &str) -> io::Result<String> {
+    connection.write_all(sent.as_bytes())?;
+    let mut answer = Vec::new();
+    connection.read_to_end(&mut answer)?;
+    Ok(String::from_utf8_lossy(&answer).into_owned())
+}
+
+/// Asks for the health of the site over a connection that stays open, and
+/// reads the answer to its end.
+fn ask_and_stay(connection: &mut TcpStream) -> io::Result<String> {
+    connection.write_all(b"GET /healthz HTTP/1.1\r\nHost: x\r\n\r\n")?;
+    let mut answer = Vec::new();
+    let mut part = [0; 1024];
+    while !answer.ends_with(b"\r\n\r\nok\n") {
+        let read = connection.read(&mut part)?;
+        if read == 0 {
+            break;
+        }
+        answer.extend_from_slice(part.get(..read).unwrap_or_default());
+    }
+    Ok(String::from_utf8_lossy(&answer).into_owned())
+}
+
+/// An answer that says that all is well, or the failure that it is not.
+fn answered(asked: io::Result<String>) -> io::Result<()> {
+    let answer = asked?;
+    if answer.starts_with("HTTP/1.1 200 ") {
+        Ok(())
+    } else {
+        Err(io::Error::other(format!("not answered: {answer:?}")))
+    }
+}
 
 /// The log of a demonstration in which a request is answered, a connection
 /// sends what is no request, and as many connections are opened as the program
 /// holds, which is `held_at_most`.
 fn log_of_a_demonstration(
     mut command: Command,
-    port: u16,
     held_at_most: usize,
 ) -> Result<Vec<String>, String> {
-    let failed = |error: io::Error| format!("a connection failed: {error}");
-    let answered = |answer: String| {
-        if answer.starts_with("HTTP/1.1 200 ") {
-            Ok(())
-        } else {
-            Err(format!("not answered: {answer:?}"))
-        }
-    };
-    let served = Served::start(&mut command, port)?;
-    let mut one = served.connect().map_err(failed)?;
-    answered(Served::ask(&mut one, WHOLE_REQUEST).map_err(failed)?)?;
-    let mut other = served.connect().map_err(failed)?;
-    Served::ask(&mut other, "no request\r\n\r\n").map_err(failed)?;
+    let mut served = Served::start(&mut command)?;
+    let mut one = served.connect("connecting for the first request")?;
+    let done = answered(ask(&mut one, WHOLE_REQUEST));
+    served.told("the first request", done)?;
+    let mut other = served.connect("connecting to send what is no request")?;
+    let done = ask(&mut other, "no request\r\n\r\n");
+    served.told("sending what is no request", done)?;
 
-    let mut held = (0..held_at_most)
-        .map(|_| served.connect())
-        .collect::<io::Result<Vec<_>>>()
-        .map_err(failed)?;
+    let mut held = Vec::new();
+    for number in 1..=held_at_most {
+        held.push(served.connect(&format!("opening connection {number} of those that stay"))?);
+    }
     // Once each of them has been answered and stays, the program holds all of
     // them and is full. Nothing else shows that it has taken them, and they do
     // not all arrive in the order in which they were made. A connection that
     // is closed before that would leave the program never full.
-    for connection in &mut held {
-        answered(Served::ask_and_stay(connection).map_err(failed)?)?;
+    for (number, connection) in (1..).zip(&mut held) {
+        let done = answered(ask_and_stay(connection));
+        served.told(&format!("asking over connection {number} that stays"), done)?;
     }
     // Waits behind the others, and is answered when one of them is closed.
-    let mut next = served.connect().map_err(failed)?;
+    let mut next = served.connect("connecting behind those that stay")?;
     if let Some(one) = held.pop() {
-        one.shutdown(Shutdown::Both).map_err(failed)?;
+        served.told("closing one that stays", one.shutdown(Shutdown::Both))?;
     }
-    answered(Served::ask(&mut next, WHOLE_REQUEST).map_err(failed)?)?;
+    let done = answered(ask(&mut next, WHOLE_REQUEST));
+    served.told("the request that had to wait", done)?;
     served.stop()
 }
 
@@ -340,16 +434,15 @@ fn each_of_the_four_words_of_the_log_is_accepted_and_says_how_much_is_written() 
             .into_iter()
             .flat_map(|level| [(level, true), (level, false)])
         {
-            let port = free_port().expect("a port on the loopback address");
             let mut command = satorom(&directory);
             if as_argument {
                 command.args(["--log", level]);
             } else {
                 command.env("SATOROM_LOG", level);
             }
-            command.args(["demo", "--listen", &format!("127.0.0.1:{port}")]);
+            command.arg("demo");
 
-            let log = log_of_a_demonstration(command, port, 256).expect("a log");
+            let log = log_of_a_demonstration(command, 256).expect("a log");
 
             let has = |words: &str| log.iter().any(|line| line.contains(words));
             let what = format!("{level}, as an argument: {as_argument}: {log:#?}");
@@ -377,12 +470,9 @@ fn each_of_the_four_words_of_the_log_is_accepted_and_says_how_much_is_written() 
 fn at_the_level_error_a_failure_is_written_and_the_program_goes_on() -> io::Result<()> {
     again_if_stopped(async || {
         let directory = EmptyDirectory::new("log-failure").expect("an empty directory");
-        let port = free_port().expect("a port on the loopback address");
         let mut command = satorom(&directory);
-        command
-            .args(["--log", "error", "demo", "--listen"])
-            .arg(format!("127.0.0.1:{port}"));
-        let served = Served::start(&mut command, port).expect("a program that listens");
+        command.args(["--log", "error", "demo"]);
+        let mut served = Served::start(&mut command).expect("a program that listens");
         // Once it runs, it may open few files, so that it cannot accept for
         // long. With so few from the start it would not have started.
         let lowered = Command::new("prlimit")
@@ -392,18 +482,17 @@ fn at_the_level_error_a_failure_is_written_and_the_program_goes_on() -> io::Resu
         assert!(lowered.success(), "{lowered}");
 
         let held = (0..48)
-            .map(|_| served.connect())
-            .collect::<io::Result<Vec<_>>>()
+            .map(|_| served.connect("connecting"))
+            .collect::<Result<Vec<_>, _>>()
             .expect("connections");
         let first = served
-            .log
-            .recv_timeout(PATIENCE)
+            .line_before("waiting for a failure", Instant::now() + PATIENCE)
             .expect("a line in the log");
         drop(held);
 
-        let mut next = served.connect().expect("a connection");
-        let answer = Served::ask(&mut next, WHOLE_REQUEST).expect("an answer");
-        assert!(answer.starts_with("HTTP/1.1 200 "), "{answer}");
+        let mut next = served.connect("connecting again").expect("a connection");
+        let done = answered(ask(&mut next, WHOLE_REQUEST));
+        served.told("asking again", done).expect("an answer");
         for line in [first]
             .into_iter()
             .chain(served.stop().expect("a program that stops"))
@@ -547,19 +636,19 @@ fn an_address_to_listen_on_that_is_none_is_refused_with_its_form() -> io::Result
 /// send what is no request once, and returns the log with the ports from
 /// which the client spoke.
 fn log_of_two_clients(name: &str) -> Result<(Vec<String>, Vec<u16>), String> {
-    let failed = |error: io::Error| format!("a connection failed: {error}");
-    let directory = EmptyDirectory::new(name).map_err(failed)?;
-    let port = free_port().map_err(failed)?;
+    let directory = EmptyDirectory::new(name)
+        .map_err(|error| format!("preparing the demonstration: {error}"))?;
     let mut command = satorom(&directory);
-    command.args(["--log", "debug", "demo", "--listen"]);
-    command.arg(format!("127.0.0.1:{port}"));
-    let served = Served::start(&mut command, port)?;
+    command.args(["--log", "debug", "demo"]);
+    let mut served = Served::start(&mut command)?;
 
     let mut ports = Vec::new();
     for sent in [WHOLE_REQUEST, "no request\r\n\r\n"] {
-        let mut connection = served.connect().map_err(failed)?;
-        ports.push(connection.local_addr().map_err(failed)?.port());
-        Served::ask(&mut connection, sent).map_err(failed)?;
+        let mut connection = served.connect("connecting")?;
+        let from = connection.local_addr();
+        ports.push(served.told("reading the port of the client", from)?.port());
+        let done = ask(&mut connection, sent);
+        served.told("asking", done)?;
     }
     Ok((served.stop()?, ports))
 }
@@ -601,60 +690,43 @@ fn a_log_that_no_terminal_reads_holds_no_color_codes() -> io::Result<()> {
     })
 }
 
-/// A demonstration at a port, whose log goes where it is told to. It returns
-/// as soon as the program accepts.
-fn demonstration_with_log(log: Stdio) -> Result<(Served, EmptyDirectory), String> {
-    let failed = |error: io::Error| format!("the demonstration cannot be prepared: {error}");
-    let port = free_port().map_err(failed)?;
-    let directory = EmptyDirectory::new(&format!("log-{port}")).map_err(failed)?;
-    let mut child = satorom(&directory)
-        .args(["demo", "--listen", &format!("127.0.0.1:{port}")])
-        .stdout(Stdio::null())
-        .stderr(log)
-        .spawn()
-        .map_err(failed)?;
-    let deadline = Instant::now() + PATIENCE;
-    while TcpStream::connect(("127.0.0.1", port)).is_err() {
-        if Instant::now() >= deadline || child.try_wait().map_err(failed)?.is_some() {
-            child.kill().ok();
-            child.wait().ok();
-            return Err("nothing listens".to_owned());
-        }
-        thread::sleep(Duration::from_millis(20));
-    }
-    // What the program says is not read by the test that asks for this.
-    let (_, log) = mpsc::channel();
-    Ok((Served { child, port, log }, directory))
+/// A demonstration whose log goes where it is told to, and is not read. It
+/// returns as soon as the program listens.
+fn demonstration_with_log(name: &str, log: Stdio) -> Result<(Served, EmptyDirectory), String> {
+    let directory = EmptyDirectory::new(name)
+        .map_err(|error| format!("preparing the demonstration: {error}"))?;
+    let mut command = satorom(&directory);
+    command.arg("demo").args(ANY_PORT);
+    let mut served = Served::spawn(&mut command, log)?;
+    served.listening()?;
+    Ok((served, directory))
 }
 
 /// Asks for the health of the site and sees that it is answered.
-fn answers(served: &Served) -> Result<(), String> {
-    let failed = |error: io::Error| format!("a connection failed: {error}");
-    let mut connection = served.connect().map_err(failed)?;
-    let answer = Served::ask(&mut connection, WHOLE_REQUEST).map_err(failed)?;
-    if answer.starts_with("HTTP/1.1 200 ") {
-        Ok(())
-    } else {
-        Err(format!("not answered: {answer:?}"))
-    }
+fn answers(served: &mut Served) -> Result<(), String> {
+    let mut connection = served.connect("connecting")?;
+    let done = answered(ask(&mut connection, WHOLE_REQUEST));
+    served.told("asking for the health of the site", done)
 }
 
 #[test]
 fn a_server_whose_log_has_no_reader_answers_and_ends_with_success() -> io::Result<()> {
     again_if_stopped(async || {
         // The reader has gone before the program says its first line.
-        let (served, _directory) =
-            demonstration_with_log(unread().expect("a pipe").into()).expect("a server");
-        answers(&served).expect("an answer");
+        let (mut served, _directory) =
+            demonstration_with_log("no-reader", unread().expect("a pipe").into())
+                .expect("a server");
+        answers(&mut served).expect("an answer");
         let status = served.end().expect("a program that stops");
         assert!(status.success(), "{status}");
 
         // The reader goes while the program serves.
-        let (mut served, _directory) = demonstration_with_log(Stdio::piped()).expect("a server");
-        answers(&served).expect("an answer");
+        let (mut served, _directory) =
+            demonstration_with_log("reader-goes", Stdio::piped()).expect("a server");
+        answers(&mut served).expect("an answer");
         drop(served.child.stderr.take());
         for _ in 0..3 {
-            answers(&served).expect("an answer");
+            answers(&mut served).expect("an answer");
         }
         let status = served.end().expect("a program that stops");
         assert!(status.success(), "{status}");
@@ -667,9 +739,10 @@ fn a_server_whose_log_has_no_reader_answers_and_ends_with_success() -> io::Resul
 fn a_server_whose_log_nobody_reads_goes_on_and_ends_with_success() -> io::Result<()> {
     again_if_stopped(async || {
         // The reading end stays open, and nothing is taken from it.
-        let (served, _directory) = demonstration_with_log(Stdio::piped()).expect("a server");
+        let (mut served, _directory) =
+            demonstration_with_log("nobody-reads", Stdio::piped()).expect("a server");
         for request in 1..=2000 {
-            answers(&served).unwrap_or_else(|error| panic!("request {request}: {error}"));
+            answers(&mut served).unwrap_or_else(|error| panic!("request {request}: {error}"));
         }
         let status = served.end().expect("a program that stops");
         assert!(status.success(), "{status}");
@@ -690,17 +763,18 @@ fn missing_at(line: &str) -> Option<usize> {
 #[test]
 fn the_log_marks_the_place_where_lines_are_missing() -> io::Result<()> {
     again_if_stopped(async || {
-        let (mut served, _directory) = demonstration_with_log(Stdio::piped()).expect("a server");
+        let (mut served, _directory) =
+            demonstration_with_log("missing-lines", Stdio::piped()).expect("a server");
         for request in 1..=2000 {
-            answers(&served).unwrap_or_else(|error| panic!("request {request}: {error}"));
+            answers(&mut served).unwrap_or_else(|error| panic!("request {request}: {error}"));
         }
 
         // Now the log is read on, until it says what is missing.
-        let log = lines_of(served.child.stderr.take());
+        served.read_log();
         let mut before = Vec::new();
         let missing = loop {
-            let line = log
-                .recv_timeout(PATIENCE)
+            let line = served
+                .line_before("waiting for the notice", Instant::now() + PATIENCE)
                 .expect("a line that says what is missing");
             if let Some(missing) = missing_at(&line) {
                 break missing;
@@ -709,15 +783,13 @@ fn the_log_marks_the_place_where_lines_are_missing() -> io::Result<()> {
         };
         // Five more requests, for another page than those before.
         for _ in 0..5 {
-            let mut connection = served.connect().expect("a connection");
-            let answer = Served::ask(
+            let mut connection = served.connect("connecting").expect("a connection");
+            let done = answered(ask(
                 &mut connection,
                 "GET /ja/ HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
-            )
-            .expect("an answer");
-            assert!(answer.starts_with("HTTP/1.1 200 "), "{answer}");
+            ));
+            served.told("asking for a page", done).expect("an answer");
         }
-        served.log = log;
         let after = served.stop().expect("a program that stops");
 
         let requests = |lines: &[String]| {
@@ -741,7 +813,6 @@ fn the_log_marks_the_place_where_lines_are_missing() -> io::Result<()> {
 
 /// A command that fails says why. Where the stream takes nothing, it does not
 /// wait for it without a limit, and ends as it would have ended.
-#[cfg(target_os = "linux")]
 #[test]
 fn a_command_ends_with_its_code_when_nobody_takes_what_it_says() -> io::Result<()> {
     again_if_stopped(async || {
@@ -767,6 +838,62 @@ fn a_command_ends_with_its_code_when_nobody_takes_what_it_says() -> io::Result<(
     })
 }
 
+// Unit 003/01: what a failure of these tests says.
+
+/// A program that does not start is told with its own words and how it ended,
+/// and without waiting out the step.
+#[test]
+fn a_program_that_does_not_start_is_told_with_its_words_and_how_it_ended() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("no-start").expect("an empty directory");
+        let mut command = with_files(60, &directory);
+        command.arg("demo");
+
+        let began = Instant::now();
+        let failure = Served::start(&mut command)
+            .err()
+            .expect("a program that does not start");
+
+        assert!(began.elapsed() < PATIENCE, "{:?}", began.elapsed());
+        for told in [
+            "waiting until the program listens: ",
+            "the program has ended: exit status: 1",
+            TOO_FEW_FILES.trim_end(),
+        ] {
+            assert!(failure.contains(told), "`{told}`: {failure}");
+        }
+    })
+}
+
+#[test]
+fn a_step_that_fails_names_itself_and_holds_the_log() -> io::Result<()> {
+    again_if_stopped(async || {
+        let directory = EmptyDirectory::new("ended-under").expect("an empty directory");
+        let mut command = satorom(&directory);
+        command.arg("demo");
+        let mut served = Served::start(&mut command).expect("a program that listens");
+        let mut connection = served.connect("connecting").expect("a connection");
+        // Answered once, so that the program has taken the connection.
+        let done = answered(ask_and_stay(&mut connection));
+        served.told("the first request", done).expect("an answer");
+
+        served.child.kill().expect("a program that can be ended");
+        served.child.wait().expect("its end");
+        let done = answered(ask_and_stay(&mut connection));
+        let failure = served
+            .told("asking after the end", done)
+            .expect_err("a step that fails");
+
+        for told in [
+            "asking after the end: ",
+            "the program has ended: signal: 9",
+            "serving the demonstration",
+        ] {
+            assert!(failure.contains(told), "`{told}`: {failure}");
+        }
+    })
+}
+
 // Unit 003/01: the settings, and what the program refuses to start with.
 
 /// The program run to its end, where it has to refuse: it ends with code 1,
@@ -783,31 +910,14 @@ fn refusal(command: &mut Command) -> Result<String, String> {
 /// Starts a command that serves a site, tells it to stop once it has said
 /// where it listens, and returns its whole log.
 fn log_of_a_start(command: &mut Command) -> Result<Vec<String>, String> {
-    let mut child = command
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| format!("the program cannot be started: {error}"))?;
-    let lines = lines_of(child.stderr.take());
-    let mut log = Vec::new();
-    while !log.iter().any(|line: &String| line.contains("http://")) {
-        let Ok(line) = lines.recv_timeout(PATIENCE) else {
-            child.kill().ok();
-            child.wait().ok();
-            return Err(format!("the program does not serve: {log:#?}"));
-        };
-        log.push(line);
-    }
-    let told = Command::new("kill")
-        .args(["-TERM", &child.id().to_string()])
-        .status()
-        .map_err(|error| format!("`kill` cannot be run: {error}"))?;
-    if !told.success() {
-        return Err(format!("`kill` ended with {told}"));
-    }
-    wait_for(&mut child)?;
-    log.extend(lines.iter());
-    Ok(log)
+    let mut served = Served::spawn(command, Stdio::piped())?;
+    served.read_log();
+    let deadline = Instant::now() + PATIENCE;
+    let step = "waiting for the program to say where it listens";
+    while !served.line_before(step, deadline)?.contains("http://") {}
+    served.told_to_stop()?;
+    served.rest_of_log()?;
+    Ok(served.log.as_ref().map_or_else(Vec::new, Log::written))
 }
 
 /// The warnings of a log, without the time and the level.
@@ -1023,13 +1133,11 @@ fn a_value_of_a_variable_is_shown_harmless_and_cut() -> io::Result<()> {
 /// that it is about is broken. A start at such an address is kept from it
 /// twice: the test holds the port, so nothing else can listen on it, and the
 /// process may open too few files to be let so far.
-#[cfg(target_os = "linux")]
 struct KeptFromListening {
     directory: EmptyDirectory,
     held: TcpListener,
 }
 
-#[cfg(target_os = "linux")]
 impl KeptFromListening {
     fn new(name: &str) -> io::Result<Self> {
         Ok(Self {
@@ -1057,7 +1165,6 @@ const TOO_FEW_FILES: &str = "satorom: this process may open only 60 files at a t
 
 /// The address is looked at before the files, and nothing listens before
 /// either.
-#[cfg(target_os = "linux")]
 #[test]
 fn at_an_address_that_others_reach_the_program_does_not_start_unless_they_may() -> io::Result<()> {
     again_if_stopped(async || {
@@ -1076,7 +1183,6 @@ fn at_an_address_that_others_reach_the_program_does_not_start_unless_they_may() 
 
 /// That the setting is heard shows in what is looked at next: the start is
 /// refused for the files, and no longer for the address.
-#[cfg(target_os = "linux")]
 #[test]
 fn with_the_argument_the_start_is_refused_for_the_files_and_not_for_the_address() -> io::Result<()>
 {
@@ -1094,7 +1200,6 @@ fn with_the_argument_the_start_is_refused_for_the_files_and_not_for_the_address(
     })
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn the_variable_yes_lets_others_reach_the_program_and_no_does_not() -> io::Result<()> {
     again_if_stopped(async || {
@@ -1127,7 +1232,6 @@ fn an_ipv4_loopback_address_inside_ipv6_needs_no_setting_and_gets_no_warning() -
     })
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn a_process_that_may_open_100_files_is_told_that_it_holds_52_connections() -> io::Result<()> {
     again_if_stopped(async || {
@@ -1148,7 +1252,6 @@ fn a_process_that_may_open_100_files_is_told_that_it_holds_52_connections() -> i
     })
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn a_process_that_may_open_60_files_does_not_start() -> io::Result<()> {
     again_if_stopped(async || {
@@ -1164,16 +1267,14 @@ fn a_process_that_may_open_60_files_does_not_start() -> io::Result<()> {
 
 /// The bound that was found is the one that holds: with 52 connections open
 /// the program is full, and the next one waits for one of them to end.
-#[cfg(target_os = "linux")]
 #[test]
 fn a_process_that_may_open_100_files_holds_52_connections_and_no_more() -> io::Result<()> {
     again_if_stopped(async || {
         let directory = EmptyDirectory::new("full-at-52").expect("an empty directory");
-        let port = free_port().expect("a port on the loopback address");
         let mut command = with_files(100, &directory);
-        command.args(["demo", "--listen", &format!("127.0.0.1:{port}")]);
+        command.arg("demo");
 
-        let log = log_of_a_demonstration(command, port, 52).expect("a log");
+        let log = log_of_a_demonstration(command, 52).expect("a log");
 
         assert!(
             warnings(&log).contains(
