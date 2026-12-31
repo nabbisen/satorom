@@ -149,8 +149,11 @@ Nothing has been released yet.
   says that it was changed.
 - The program does not wait for its log. A line of the log that cannot be
   written, or that finds 1024 lines still waiting, is lost and counted; the
-  site goes on, and the log says how many were lost when it is written again.
+  site goes on, and the log says how many lines are missing, at the place
+  where they are missing.
   At its end the program waits 2 seconds at most for the log.
+- A record that is set aside for a reading, an English name or an address
+  names the column or columns that hold it.
 - `--listen` says which form it needs. The log has color codes in a terminal
   only, and names a method that HTTP names, or `other`.
 - The site does not choose a language that the browser refuses with the

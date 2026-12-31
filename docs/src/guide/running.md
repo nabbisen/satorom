@@ -51,9 +51,11 @@ The program does not wait for its log. Where the standard error stream cannot
 be written, or is not read, the program goes on: a request is answered, and
 the program starts and stops, whether or not a line of the log could be
 written. Up to 1024 lines wait to be written. Further ones are lost, and so
-is a line that the stream does not take. When the stream takes a line again,
-the log first says how many were lost, as in
-`satorom: 386 lines of the log were lost`.
+is a line that the stream does not take. The log says how many lines are
+missing, at the place where they are missing, in a line such as
+`satorom: 386 lines of the log are missing here`. Where the program ends
+while such a notice is still to be written, the notice is part of what it
+waits for; what the stream does not take by then is lost with the program.
 
 What a command prints goes to the standard output stream. When it cannot be
 written, because the reader of a pipe has gone or a disk is full, the
