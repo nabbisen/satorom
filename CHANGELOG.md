@@ -40,7 +40,8 @@ Nothing to set: unit 003/01 of
 ### Added
 
 - A command that cannot sign in says what to do, with the line to type where
-  another system user has to run it.
+  another system user has to run it. The line keeps
+  `SATOROM_DATABASE_URL` through `sudo` where that is set.
 - `--reachable-from-other-machines` and
   `SATOROM_REACHABLE_FROM_OTHER_MACHINES`.
 - A page of the book that lists every setting, and the help of each command

@@ -4,11 +4,10 @@
 //! its queries. So it looks at those rights before it serves, and does not
 //! start when they are wider than they should be.
 
-use deadpool_postgres::Pool;
 use tokio_postgres::Client;
 
 use crate::address::DatabaseAddress;
-use crate::connect::{self, Role};
+use crate::connect::{self, Pool, Role};
 use crate::error::{StoreError, database};
 use crate::schema;
 

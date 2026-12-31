@@ -831,10 +831,6 @@ fn with_files(files: u32, directory: &EmptyDirectory) -> Command {
     command
 }
 
-const REACHABLE_WARNING: &str = "this address can be reached from other machines. The program \
-     speaks plain HTTP and does not limit requests: a site that others use needs a proxy with \
-     TLS in front of it";
-
 fn not_allowed(address: &str) -> String {
     format!(
         "satorom: {address} can be reached from other machines, and the program does not listen \
@@ -1023,62 +1019,98 @@ fn a_value_of_a_variable_is_shown_harmless_and_cut() -> io::Result<()> {
     })
 }
 
-/// Nothing listens where other machines could reach: the test holds the port,
-/// so a program that listened before it decided would say that it cannot.
+/// No test listens where other machines can reach, not even where the rule
+/// that it is about is broken. A start at such an address is kept from it
+/// twice: the test holds the port, so nothing else can listen on it, and the
+/// process may open too few files to be let so far.
+#[cfg(target_os = "linux")]
+struct KeptFromListening {
+    directory: EmptyDirectory,
+    held: TcpListener,
+}
+
+#[cfg(target_os = "linux")]
+impl KeptFromListening {
+    fn new(name: &str) -> io::Result<Self> {
+        Ok(Self {
+            directory: EmptyDirectory::new(name)?,
+            held: TcpListener::bind("127.0.0.1:0")?,
+        })
+    }
+
+    /// The address of every interface, at the port that the test holds.
+    fn at(&self, host: &str) -> io::Result<String> {
+        Ok(format!("{host}:{}", self.held.local_addr()?.port()))
+    }
+
+    /// A command that serves, at an address.
+    fn serving(&self, command: &str, address: &str) -> Command {
+        let mut program = with_files(60, &self.directory);
+        program.args([command, "--listen", address]);
+        program
+    }
+}
+
+const TOO_FEW_FILES: &str = "satorom: this process may open only 60 files at a time, and the \
+     program needs 64 to hold the fewest connections that it starts with, which is 16. Raise the \
+     limit: ulimit -n 1024 in a shell, LimitNOFILE=1024 in a unit of systemd\n";
+
+/// The address is looked at before the files, and nothing listens before
+/// either.
+#[cfg(target_os = "linux")]
 #[test]
 fn at_an_address_that_others_reach_the_program_does_not_start_unless_they_may() -> io::Result<()> {
     again_if_stopped(async || {
-        let directory = EmptyDirectory::new("not-allowed").expect("an empty directory");
+        let kept = KeptFromListening::new("not-allowed").expect("a port");
         for command in ["demo", "serve"] {
             for host in ["0.0.0.0", "[::]"] {
-                let held = TcpListener::bind("127.0.0.1:0").expect("a port");
-                let port = held.local_addr().expect("an address").port();
-                let address = format!("{host}:{port}");
+                let address = kept.at(host).expect("an address");
 
-                let said = refusal(satorom(&directory).args([command, "--listen", &address]))
-                    .expect("refused");
+                let said = refusal(&mut kept.serving(command, &address)).expect("refused");
 
                 assert_eq!(said, not_allowed(&address), "{command}");
-                drop(held);
-                assert!(TcpStream::connect(("127.0.0.1", port)).is_err());
             }
         }
     })
 }
 
-/// This test and the next listen, for a moment and with invented places, at an
-/// address that other machines can reach: that is what they are about.
+/// That the setting is heard shows in what is looked at next: the start is
+/// refused for the files, and no longer for the address.
+#[cfg(target_os = "linux")]
 #[test]
-fn with_the_argument_the_program_serves_where_others_reach_and_warns() -> io::Result<()> {
+fn with_the_argument_the_start_is_refused_for_the_files_and_not_for_the_address() -> io::Result<()>
+{
     again_if_stopped(async || {
-        let directory = EmptyDirectory::new("allowed").expect("an empty directory");
-        let mut command = satorom(&directory);
-        command.args(["demo", "--listen", "0.0.0.0:0"]);
-        command.arg("--reachable-from-other-machines");
+        let kept = KeptFromListening::new("allowed").expect("a port");
+        for command in ["demo", "serve"] {
+            let address = kept.at("0.0.0.0").expect("an address");
+            let mut program = kept.serving(command, &address);
+            program.arg("--reachable-from-other-machines");
 
-        let log = log_of_a_start(&mut command).expect("a program that starts");
+            let said = refusal(&mut program).expect("refused");
 
-        assert_eq!(warnings(&log), [REACHABLE_WARNING]);
+            assert_eq!(said, TOO_FEW_FILES, "{command}");
+        }
     })
 }
 
+#[cfg(target_os = "linux")]
 #[test]
 fn the_variable_yes_lets_others_reach_the_program_and_no_does_not() -> io::Result<()> {
     again_if_stopped(async || {
-        let directory = EmptyDirectory::new("allowed-variable").expect("an empty directory");
-        let with = |value: &str| {
-            let mut command = satorom(&directory);
-            command
-                .args(["demo", "--listen", "[::]:0"])
-                .env("SATOROM_REACHABLE_FROM_OTHER_MACHINES", value);
-            command
-        };
+        let kept = KeptFromListening::new("allowed-variable").expect("a port");
+        let address = kept.at("[::]").expect("an address");
+        for (value, words) in [
+            ("yes", TOO_FEW_FILES.to_owned()),
+            ("no", not_allowed(&address)),
+        ] {
+            let mut program = kept.serving("demo", &address);
+            program.env("SATOROM_REACHABLE_FROM_OTHER_MACHINES", value);
 
-        let log = log_of_a_start(&mut with("yes")).expect("a program that starts");
-        assert_eq!(warnings(&log), [REACHABLE_WARNING]);
+            let said = refusal(&mut program).expect("refused");
 
-        let said = refusal(&mut with("no")).expect("refused");
-        assert_eq!(said, not_allowed("[::]:0"));
+            assert_eq!(said, words, "{value}");
+        }
     })
 }
 
@@ -1126,12 +1158,7 @@ fn a_process_that_may_open_60_files_does_not_start() -> io::Result<()> {
 
         let said = refusal(&mut command).expect("refused");
 
-        assert_eq!(
-            said,
-            "satorom: this process may open only 60 files at a time, and the program needs 64 \
-             to hold the fewest connections that it starts with, which is 16. Raise the limit: \
-             ulimit -n 1024 in a shell, LimitNOFILE=1024 in a unit of systemd\n"
-        );
+        assert_eq!(said, TOO_FEW_FILES);
     })
 }
 

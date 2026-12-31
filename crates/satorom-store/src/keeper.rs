@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use deadpool_postgres::{Object, Pool, Transaction};
+use deadpool_postgres::{Object, Transaction};
 use satorom_domain::ingest::{Batch, BatchId};
 use satorom_domain::place::PlaceId;
 use satorom_domain::publication::PublishedPlace;
@@ -15,7 +15,7 @@ use time::Date;
 use tokio_postgres::IsolationLevel;
 
 use crate::address::DatabaseAddress;
-use crate::connect::{self, Role};
+use crate::connect::{self, Pool, Role};
 use crate::error::{StoreError, database};
 use crate::{projection, record, schema, speaking};
 

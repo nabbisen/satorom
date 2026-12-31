@@ -53,7 +53,12 @@ impl DatabaseAddress {
 
     /// Whether the address says who signs in. An empty name is no name.
     pub(crate) fn names_a_user(&self) -> bool {
-        self.config.get_user().is_some_and(|user| !user.is_empty())
+        self.user().is_some()
+    }
+
+    /// Who signs in, where the address says it. An empty name is no name.
+    pub(crate) fn user(&self) -> Option<&str> {
+        self.config.get_user().filter(|user| !user.is_empty())
     }
 
     /// Whether every way to the database that the address names is a local

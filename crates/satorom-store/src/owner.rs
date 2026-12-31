@@ -1,12 +1,11 @@
 //! The way in for `satorom_owner`: looking at the migrations and applying
 //! them.
 
-use deadpool_postgres::Pool;
 use tokio_postgres::error::SqlState;
 use tokio_postgres::{GenericClient, IsolationLevel, Transaction};
 
 use crate::address::DatabaseAddress;
-use crate::connect::{self, Role};
+use crate::connect::{self, Pool, Role};
 use crate::error::{StoreError, database};
 use crate::schema::{self, Difference, MIGRATIONS, Migration};
 

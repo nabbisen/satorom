@@ -7,7 +7,7 @@ use satorom_store::{
 use time::macros::date;
 
 use super::{
-    address_of, as_another_user, describe_status, line_to_type, not_opened, refusal, sentences,
+    address_of, as_another_user, describe_status, in_words, line_to_type, refusal, sentences,
 };
 
 const THIS: &str = "11111111-1111-1111-1111-111111111111";
@@ -125,9 +125,41 @@ fn given(arguments: &[&str]) -> Vec<OsString> {
     arguments.iter().map(OsString::from).collect()
 }
 
+const FORM: &str = "import apply MANIFEST DATA";
+
+/// The line of a command of the keeper, on a site that sets no address.
 fn line(arguments: &[OsString]) -> String {
-    line_to_type("satorom_keeper", arguments, "import apply MANIFEST DATA")
+    line_to_type("satorom_keeper", false, arguments, FORM)
 }
+
+/// Arguments that are written as they are.
+const PLAIN: [&str; 5] = [
+    "import",
+    "apply",
+    "./data/a_b@c%d+e=f:g,h.toml",
+    "toilets.csv",
+    "--allow-withdrawals",
+];
+
+/// Arguments that are written between quotes, each with the way it is
+/// written. A shell reads these lines back in a test, so whatever one of them
+/// would run if it were not quoted does no harm.
+const QUOTED: [(&str, &str); 13] = [
+    ("two words.csv", "'two words.csv'"),
+    ("公衆トイレ.csv", "'公衆トイレ.csv'"),
+    ("$(echo run)", "'$(echo run)'"),
+    ("`echo run`", "'`echo run`'"),
+    ("a;false", "'a;false'"),
+    ("a&false", "'a&false'"),
+    ("~/a", "'~/a'"),
+    ("*", "'*'"),
+    ("", "''"),
+    ("it's", r"'it'\''s'"),
+    ("'", r"''\'''"),
+    // `zsh` puts the path of a command in the place of such a word.
+    ("=ls", "'=ls'"),
+    ("=", "'='"),
+];
 
 #[test]
 fn an_address_is_read_when_one_is_given_and_none_is_needed() {
@@ -140,13 +172,7 @@ fn an_address_is_read_when_one_is_given_and_none_is_needed() {
 #[test]
 fn the_line_to_type_repeats_plain_arguments_as_they_are() {
     assert_eq!(
-        line(&given(&[
-            "import",
-            "apply",
-            "./data/a_b@c%d+e=f:g,h.toml",
-            "toilets.csv",
-            "--allow-withdrawals",
-        ])),
+        line(&given(&PLAIN)),
         "sudo -u satorom_keeper satorom import apply ./data/a_b@c%d+e=f:g,h.toml toilets.csv \
          --allow-withdrawals"
     );
@@ -154,17 +180,7 @@ fn the_line_to_type_repeats_plain_arguments_as_they_are() {
 
 #[test]
 fn an_argument_with_anything_else_is_written_between_single_quotes() {
-    for (argument, written) in [
-        ("two words.csv", "'two words.csv'"),
-        ("公衆トイレ.csv", "'公衆トイレ.csv'"),
-        ("$(reboot)", "'$(reboot)'"),
-        ("a;b", "'a;b'"),
-        ("~/a", "'~/a'"),
-        ("*", "'*'"),
-        ("", "''"),
-        ("it's", r"'it'\''s'"),
-        ("'", r"''\'''"),
-    ] {
+    for (argument, written) in QUOTED {
         assert_eq!(
             line(&given(&[argument])),
             format!("sudo -u satorom_keeper satorom {written}"),
@@ -173,10 +189,57 @@ fn an_argument_with_anything_else_is_written_between_single_quotes() {
     }
 }
 
+/// What `sh` hands on of a printed line, to the command in the place of
+/// `satorom`.
+#[cfg(unix)]
+fn read_back(printed: &str) -> Vec<String> {
+    let arguments = printed
+        .strip_prefix("sudo -u satorom_keeper satorom ")
+        .unwrap();
+    let done = std::process::Command::new("/bin/sh")
+        .args(["-c", &format!(r"printf '%s\0' {arguments}")])
+        // Nothing of these lines writes a file, and where one did it would
+        // be in the folder of the tests.
+        .current_dir(std::env::temp_dir())
+        .output()
+        .unwrap();
+    assert!(done.status.success(), "{printed}: {done:?}");
+    let written = String::from_utf8(done.stdout).unwrap();
+    written
+        .strip_suffix('\0')
+        .unwrap()
+        .split('\0')
+        .map(str::to_owned)
+        .collect()
+}
+
+#[cfg(unix)]
+#[test]
+fn a_shell_hands_on_what_was_given_argument_for_argument() {
+    let quoted: Vec<&str> = QUOTED.iter().map(|(argument, _)| *argument).collect();
+    for argument in &quoted {
+        assert_eq!(read_back(&line(&given(&[argument]))), [*argument]);
+    }
+    // And all of them in one line, in their order.
+    let all: Vec<&str> = PLAIN.iter().chain(&quoted).copied().collect();
+    assert_eq!(read_back(&line(&given(&all))), all);
+}
+
 #[test]
 fn an_argument_that_cannot_be_repeated_gives_the_form_of_the_command() {
     let form = "sudo -u satorom_keeper satorom import apply MANIFEST DATA";
-    for argument in ["a\nb", "a\u{1b}[2J", "a\tb", "\u{9b}"] {
+    for argument in [
+        // Characters that a terminal acts on.
+        "a\nb",
+        "a\u{1b}[2J",
+        "a\tb",
+        "\u{9b}",
+        // Characters that make a line read as another than it is.
+        "a\u{202e}b",
+        "\u{2066}a",
+        "a\u{200f}",
+        "\u{61c}",
+    ] {
         assert_eq!(
             line(&given(&["import", "apply", argument, "b"])),
             form,
@@ -187,6 +250,39 @@ fn an_argument_that_cannot_be_repeated_gives_the_form_of_the_command() {
     {
         use std::os::unix::ffi::OsStringExt as _;
         assert_eq!(line(&[OsString::from_vec(vec![b'a', 0xff])]), form);
+    }
+}
+
+/// `sudo` hands no variable on, so the line has to say that the one of the
+/// address is kept.
+#[test]
+fn with_the_setting_the_line_keeps_its_variable_and_holds_nothing_of_it() {
+    let arguments = given(&["db", "status"]);
+
+    assert_eq!(
+        line_to_type("satorom_owner", true, &arguments, "db status"),
+        "sudo -u satorom_owner --preserve-env=SATOROM_DATABASE_URL satorom db status"
+    );
+    assert_eq!(
+        line_to_type("satorom_owner", false, &arguments, "db status"),
+        "sudo -u satorom_owner satorom db status"
+    );
+    for from_setting in [true, false] {
+        let said = in_words(
+            StoreError::SignInAtSocket {
+                role: "satorom_owner",
+                from_setting,
+                cause: "host=/srv/secret-folder dbname=secret-name".into(),
+            },
+            "db status",
+        );
+        let said = format!("{said:#}");
+        assert_eq!(
+            said.contains("--preserve-env=SATOROM_DATABASE_URL"),
+            from_setting,
+            "{said}"
+        );
+        assert!(!said.contains("secret"), "{said}");
     }
 }
 
@@ -212,6 +308,7 @@ fn no_message_of_a_refused_way_in_holds_what_the_database_said() {
     for error in [
         StoreError::SignInAtSocket {
             role: "satorom_web",
+            from_setting: false,
             cause: cause(),
         },
         StoreError::SignInWithPassword {
@@ -221,7 +318,7 @@ fn no_message_of_a_refused_way_in_holds_what_the_database_said() {
         StoreError::NoSuchDatabase(cause()),
         StoreError::NotAtTheSocket(cause()),
     ] {
-        let said = format!("{:#}", not_opened(error, "serve"));
+        let said = format!("{:#}", in_words(error, "serve"));
 
         assert!(
             !said.contains("secret") && !said.contains("internal") && !said.contains("FATAL"),
@@ -229,7 +326,7 @@ fn no_message_of_a_refused_way_in_holds_what_the_database_said() {
         );
     }
     // Everything else keeps today's words, with their cause.
-    let said = format!("{:#}", not_opened(StoreError::Connect(cause()), "serve"));
+    let said = format!("{:#}", in_words(StoreError::Connect(cause()), "serve"));
     assert!(
         said.starts_with("cannot connect to the database that SATOROM_DATABASE_URL names: FATAL"),
         "{said}"

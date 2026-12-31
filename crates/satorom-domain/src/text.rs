@@ -91,7 +91,8 @@ pub fn clean_optional_line(input: &str, max_chars: usize) -> Result<Option<Strin
 /// Whether a character only changes the direction in which text is laid out.
 ///
 /// Such characters let a string look different from what it contains.
-fn is_bidi_format(character: char) -> bool {
+#[must_use]
+pub fn is_bidi_format(character: char) -> bool {
     matches!(
         character,
         '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}'

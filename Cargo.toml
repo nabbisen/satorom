@@ -30,7 +30,7 @@ satorom-web = { path = "crates/satorom-web" }
 # Third-party crates. One place names every version.
 anyhow = "1.0.105"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "matched-path", "tokio"] }
-clap = { version = "4.6.10", features = ["derive", "env"] }
+clap = { version = "4.6.10", features = ["derive"] }
 csv = "1.4.0"
 deadpool-postgres = "0.15.0"
 encoding_rs = "0.8.44"

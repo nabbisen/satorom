@@ -107,3 +107,45 @@ Where it is allowed fewer than 64, it does not start:
 ```text
 satorom: this process may open only 60 files at a time, and the program needs 64 to hold the fewest connections that it starts with, which is 16. Raise the limit: ulimit -n 1024 in a shell, LimitNOFILE=1024 in a unit of systemd
 ```
+
+## A database that is not reached
+
+A command that cannot open a way into the database says what to do. What the
+database itself said is in the log at the level `debug`.
+
+Refused over a local socket, where the command signs in as its own role: run
+it as the system user of that name, with the line that is printed. Where
+`SATOROM_DATABASE_URL` is set, the line holds
+`--preserve-env=SATOROM_DATABASE_URL`, because `sudo` hands no variable on.
+It names the variable and nothing of the address.
+
+```text
+satorom: the database did not let this command in as the role satorom_keeper. Run the command as the system user of that name:
+  sudo -u satorom_keeper satorom import apply manifest.toml toilets.csv
+If the database refuses that user as well, the role or the user is not there yet: an installation by the guide creates both
+```
+
+The line repeats the arguments of the command. Where one of them holds a
+control character or a character of bidirectional formatting, or is not text,
+the line has the command in the words of its help instead.
+
+Refused over the network of the machine, with an address that names no role:
+
+```text
+satorom: the database did not let this command in as the role satorom_keeper. SATOROM_DATABASE_URL names no role, so the command took its own, and the password in it is not that role's. Give the password of satorom_keeper, or name the role that the password belongs to
+```
+
+Without the setting, where the server has no database `satorom`:
+
+```text
+satorom: the database server has no database named satorom. An installation by the guide creates it. Where the database of the site has another name, SATOROM_DATABASE_URL names it
+```
+
+Without the setting, where no connection can be had for another reason, when
+a command starts or later, while the site is served:
+
+```text
+satorom: cannot connect to the database at the local socket in /var/run/postgresql. Is PostgreSQL installed, and does it run? Where the database of the site is somewhere else, SATOROM_DATABASE_URL names it
+```
+
+Every other failure says what the database or the program says of it.

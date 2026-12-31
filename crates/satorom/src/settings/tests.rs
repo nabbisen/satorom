@@ -7,7 +7,8 @@ use std::net::SocketAddr;
 use super::{
     Listening, LogLevel, Taken, database, listen, listening, log, no_color, reachable, shown,
 };
-use crate::serving;
+use crate::{database, serving};
+use satorom_store::StoreError;
 
 /// An environment that holds only what is given.
 fn environment<'a>(set: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<OsString> + 'a {
@@ -138,8 +139,26 @@ fn refused(set: &[(&str, &str)]) -> String {
     format!("satorom: {}", error.unwrap())
 }
 
-/// The messages of the unit that refuse a setting or warn of the start, in the
-/// order of the page, each with the values of its example.
+/// The four texts of a database that was not reached. None shows what the
+/// database said, which is the cause here.
+fn of_the_database() -> [String; 4] {
+    let cause = || "what the database said".into();
+    let line = "sudo -u satorom_keeper satorom import apply manifest.toml toilets.csv";
+    [
+        database::as_another_user("satorom_keeper", line),
+        StoreError::SignInWithPassword {
+            role: "satorom_keeper",
+            cause: cause(),
+        }
+        .to_string(),
+        StoreError::NoSuchDatabase(cause()).to_string(),
+        StoreError::NotAtTheSocket(cause()).to_string(),
+    ]
+}
+
+/// The lines of the messages of the unit that refuse a setting, warn of the
+/// start or tell of a database that was not reached, in the order of the page,
+/// each with the values of its example.
 fn messages() -> Vec<String> {
     let not_text = |_: &str| Some(not_text_value());
     vec![
@@ -158,6 +177,14 @@ fn messages() -> Vec<String> {
         serving::FILES_UNREAD.to_owned(),
         format!("satorom: {}", serving::too_few_files(60)),
     ]
+    .into_iter()
+    .chain(of_the_database().iter().flat_map(|text| {
+        format!("satorom: {text}")
+            .lines()
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    }))
+    .collect()
 }
 
 #[cfg(unix)]

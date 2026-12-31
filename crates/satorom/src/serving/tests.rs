@@ -721,3 +721,24 @@ fn only_a_loopback_address_is_listened_on_unless_others_may_reach() {
         start(address, true).unwrap();
     }
 }
+
+/// Where others may reach it, the start is given, and what is said at it warns.
+/// Nothing listens here: no test listens where other machines can reach.
+#[test]
+fn where_others_may_reach_the_program_the_start_is_given_and_warned_of() {
+    let user = status("1000\t1000\t1000\t1000");
+    for address in ["0.0.0.0:8080", "[::]:8080"] {
+        let start = judged(address, true, Some(&user), Some(&limits("1024"))).unwrap();
+
+        let said = at_start(start.address, "serving");
+
+        assert!(
+            matches!(
+                said.as_slice(),
+                [AtStart::Served { .. }, AtStart::Warning(words)]
+                    if words.starts_with("this address can be reached from other machines.")
+            ),
+            "{address}: {said:?}"
+        );
+    }
+}

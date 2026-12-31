@@ -9,7 +9,7 @@ use std::str::FromStr as _;
 use tokio_postgres::config::Host;
 use tokio_postgres::error::SqlState;
 
-use super::{Role, not_connected, pool};
+use super::{Role, connection, not_connected, pool, unconnected};
 use crate::address::DatabaseAddress;
 use crate::error::StoreError;
 use crate::testing::server::{Template, TestDatabase};
@@ -108,6 +108,36 @@ fn a_refused_sign_in_at_a_socket_where_the_command_chose_the_role_asks_for_anoth
             );
         }
     }
+}
+
+/// Over a socket the database goes by the name of the system user, whoever
+/// chose the role. The line keeps the setting where the address is its.
+#[cfg(unix)]
+#[test]
+fn an_address_that_names_the_role_of_the_command_at_a_socket_asks_for_another_user_too() {
+    let refused = Some(&SqlState::INVALID_AUTHORIZATION_SPECIFICATION);
+    for (address, set) in [
+        (address("host=/run/elsewhere user=satorom_keeper"), true),
+        (address("host=/run/elsewhere"), true),
+        (DatabaseAddress::without_setting(), false),
+    ] {
+        let error = taken_for(&address, refused);
+        assert!(
+            matches!(
+                error,
+                StoreError::SignInAtSocket { from_setting, .. } if from_setting == set
+            ),
+            "{error:?}"
+        );
+    }
+    // Another role than the command's: the setting is what has to change.
+    let other = address("host=/run/elsewhere user=satorom_web");
+    let error = taken_for(&other, refused);
+    assert!(matches!(error, StoreError::Connect(_)), "{error:?}");
+    // Over the network of the machine a named role keeps today's words.
+    let network = address("postgres://satorom_keeper:secret@localhost/satorom");
+    let error = taken_for(&network, refused);
+    assert!(matches!(error, StoreError::Connect(_)), "{error:?}");
 }
 
 #[test]
@@ -222,5 +252,64 @@ fn a_server_that_has_no_database_of_the_name_gives_the_words_of_the_database() -
         assert!(matches!(set, StoreError::Connect(_)), "{set:?}");
         // And an address without a user signs in as the role.
         pool(&address(&url), Role::Owner).await.unwrap();
+    })
+}
+
+/// A connection that is asked for after the first one, and cannot be had.
+#[cfg(unix)]
+#[test]
+fn a_later_connection_that_cannot_be_had_is_said_by_what_the_address_is() -> io::Result<()> {
+    again_if_stopped(async || {
+        let nowhere = address("host=/nonexistent/satorom dbname=satorom");
+
+        let set = unconnected(&nowhere, Role::Web).unwrap();
+        let without =
+            unconnected(&nowhere.clone().treated_as_without_setting(), Role::Web).unwrap();
+
+        let set = connection(&set).await.unwrap_err();
+        assert!(matches!(set, StoreError::Connect(_)), "{set:?}");
+        let without = connection(&without).await.unwrap_err();
+        assert!(
+            matches!(without, StoreError::NotAtTheSocket(_)),
+            "{without:?}"
+        );
+    })
+}
+
+/// The same with a server: the first connection is had and kept, and then the
+/// database lets no further one of the role in.
+#[test]
+#[ignore = "needs a database: run the gate db"]
+fn a_further_connection_that_the_database_refuses_is_said_by_what_the_address_is() -> io::Result<()>
+{
+    again_if_stopped(async || {
+        for without_setting in [true, false] {
+            let database = TestDatabase::create(Template::Ready).await.unwrap();
+            let mut address = address(&database.url("satorom_owner"));
+            if without_setting {
+                address = address.treated_as_without_setting();
+            }
+            let superuser = database.superuser().await.unwrap();
+            let pool = pool(&address, Role::Owner).await.unwrap();
+            let _first = connection(&pool).await.unwrap();
+
+            superuser
+                .batch_execute(&format!(
+                    "ALTER DATABASE {} CONNECTION LIMIT 0",
+                    database.name
+                ))
+                .await
+                .unwrap();
+            let refused = connection(&pool).await.unwrap_err();
+
+            if without_setting {
+                assert!(
+                    matches!(refused, StoreError::NotAtTheSocket(_)),
+                    "{refused:?}"
+                );
+            } else {
+                assert!(matches!(refused, StoreError::Connect(_)), "{refused:?}");
+            }
+        }
     })
 }

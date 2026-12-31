@@ -21,8 +21,10 @@ pub enum StoreError {
     /// The program adds the line that runs the command as another system user.
     #[error("the database did not let this command in as the role {role}")]
     SignInAtSocket {
-        /// The role that the command took.
+        /// The role of the command.
         role: &'static str,
+        /// Whether the address is the one that the setting gives.
+        from_setting: bool,
         /// What the database said.
         #[source]
         cause: Cause,
@@ -49,7 +51,8 @@ pub enum StoreError {
         DATABASE
     )]
     NoSuchDatabase(#[source] Cause),
-    /// No address is given, and no connection can be had at the local socket.
+    /// No address is given, and no connection can be had at the local socket:
+    /// the first one, or a later one.
     #[error(
         "cannot connect to the database at the local socket in {}. Is PostgreSQL installed, \
          and does it run? Where the database of the site is somewhere else, \

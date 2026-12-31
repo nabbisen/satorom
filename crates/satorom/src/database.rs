@@ -13,6 +13,7 @@ use std::path::Path;
 
 use anyhow::{Context, anyhow, bail};
 use satorom_domain::ingest::BatchId;
+use satorom_domain::text::is_bidi_format;
 use satorom_domain::vocabulary::Vocabulary;
 use satorom_store::{
     Applied, DatabaseAddress, Keeper, Outcome, Owner, PgCatalog, Recorded, SchemaStatus,
@@ -40,13 +41,31 @@ fn address_of(setting: Option<String>) -> anyhow::Result<DatabaseAddress> {
     })
 }
 
-/// What the operator is told when a way into the database cannot be opened.
-/// `form` is the command as its help writes it.
-fn not_opened(error: StoreError, form: &str) -> anyhow::Error {
+/// Runs what a command does with the database, and says a failure of the way
+/// into it in the words for an operator. `form` is the command as its help
+/// writes it.
+fn at_the_database(
+    form: &str,
+    command: impl Future<Output = anyhow::Result<()>>,
+) -> anyhow::Result<()> {
+    serving::runtime()?
+        .block_on(command)
+        .map_err(|error| match error.downcast::<StoreError>() {
+            Ok(error) => in_words(error, form),
+            Err(other) => other,
+        })
+}
+
+/// What the operator is told of a failure of the store: at the first
+/// connection, and at any later one.
+fn in_words(error: StoreError, form: &str) -> anyhow::Error {
     let words = match &error {
-        StoreError::SignInAtSocket { role, .. } => {
+        StoreError::SignInAtSocket {
+            role, from_setting, ..
+        } => {
             let arguments: Vec<OsString> = env::args_os().skip(1).collect();
-            as_another_user(role, &line_to_type(role, &arguments, form))
+            let line = line_to_type(role, *from_setting, &arguments, form);
+            as_another_user(role, &line)
         }
         StoreError::SignInWithPassword { .. }
         | StoreError::NoSuchDatabase(_)
@@ -61,7 +80,7 @@ fn not_opened(error: StoreError, form: &str) -> anyhow::Error {
 
 /// What is said where the database did not let in the role of a command over
 /// a local socket, where it goes by the name of the system user.
-fn as_another_user(role: &str, line: &str) -> String {
+pub(crate) fn as_another_user(role: &str, line: &str) -> String {
     format!(
         "the database did not let this command in as the role {role}. Run the command as the \
          system user of that name:\n  {line}\nIf the database refuses that user as well, the role \
@@ -70,27 +89,41 @@ fn as_another_user(role: &str, line: &str) -> String {
 }
 
 /// The line that runs the command again as the system user of a role, made to
-/// be pasted into a shell. Where an argument cannot be repeated safely, the
-/// line has the command in the words of its help.
-fn line_to_type(role: &str, arguments: &[OsString], form: &str) -> String {
+/// be pasted into a shell.
+///
+/// `sudo` hands no variable on, so where the address came from the setting the
+/// line says to keep it. It names the variable and nothing of what it holds.
+/// Where an argument cannot be repeated safely, the line has the command in
+/// the words of its help.
+fn line_to_type(role: &str, from_setting: bool, arguments: &[OsString], form: &str) -> String {
+    // A character that the terminal acts on, or that makes a line read as
+    // another than it is.
+    let hides = |character: char| character.is_control() || is_bidi_format(character);
     let given: Option<Vec<String>> = arguments
         .iter()
         .map(|argument| {
             argument
                 .to_str()
-                .filter(|text| !text.chars().any(char::is_control))
+                .filter(|text| !text.chars().any(hides))
                 .map(for_a_shell)
         })
         .collect();
     let rest = given.map_or_else(|| form.to_owned(), |words| words.join(" "));
-    format!("sudo -u {role} satorom {rest}")
+    let keep = if from_setting {
+        format!(" --preserve-env={}", settings::DATABASE_URL)
+    } else {
+        String::new()
+    };
+    format!("sudo -u {role}{keep} satorom {rest}")
 }
 
 /// An argument as a shell reads it back.
 fn for_a_shell(argument: &str) -> String {
     let plain =
         |character: char| character.is_ascii_alphanumeric() || "_@%+=:,./-".contains(character);
-    if !argument.is_empty() && argument.chars().all(plain) {
+    // At the beginning of a word, `zsh` puts the path of a command in the
+    // place of `=` and what follows it.
+    if !argument.is_empty() && !argument.starts_with('=') && argument.chars().all(plain) {
         argument.to_owned()
     } else {
         format!("'{}'", argument.replace('\'', r"'\''"))
@@ -104,11 +137,8 @@ fn vocabulary() -> anyhow::Result<Vocabulary> {
 /// `db status`: lists the migrations that are applied and those that wait.
 pub(crate) fn status() -> anyhow::Result<()> {
     let address = address()?;
-    serving::runtime()?.block_on(async {
-        let owner = Owner::connect(&address)
-            .await
-            .map_err(|error| not_opened(error, "db status"))?;
-        let status = owner.status().await?;
+    at_the_database("db status", async {
+        let status = Owner::connect(&address).await?.status().await?;
         output::print(&describe_status(&status)?)?;
         status.check()?;
         Ok(())
@@ -153,11 +183,8 @@ fn describe_status(status: &SchemaStatus) -> anyhow::Result<String> {
 /// `db migrate`: applies the migrations that wait.
 pub(crate) fn migrate() -> anyhow::Result<()> {
     let address = address()?;
-    serving::runtime()?.block_on(async {
-        let owner = Owner::connect(&address)
-            .await
-            .map_err(|error| not_opened(error, "db migrate"))?;
-        let applied = owner.migrate().await?;
+    at_the_database("db migrate", async {
+        let applied = Owner::connect(&address).await?.migrate().await?;
         if applied.is_empty() {
             return output::print(
                 "Nothing to apply: the database has the schema that this program expects.\n",
@@ -182,11 +209,9 @@ pub(crate) fn apply(manifest: &Path, data: &Path, allow_withdrawals: bool) -> an
     } else {
         Withdrawals::Refuse
     };
-    serving::runtime()?.block_on(async {
+    at_the_database("import apply MANIFEST DATA", async {
         // The role is checked before anything is read.
-        let keeper = Keeper::connect(&address)
-            .await
-            .map_err(|error| not_opened(error, "import apply MANIFEST DATA"))?;
+        let keeper = Keeper::connect(&address).await?;
         let (manifest, bytes) = check::read(manifest, data)?;
         let (report, batch) = check::describe(&manifest, &bytes, OffsetDateTime::now_utc())?;
         let outcome = keeper.apply(&vocabulary, &batch, withdrawals).await?;
@@ -274,11 +299,11 @@ fn refusal(taken: &TakenAway) -> anyhow::Result<String> {
 pub(crate) fn rebuild() -> anyhow::Result<()> {
     let address = address()?;
     let vocabulary = vocabulary()?;
-    serving::runtime()?.block_on(async {
-        let keeper = Keeper::connect(&address)
-            .await
-            .map_err(|error| not_opened(error, "publication rebuild"))?;
-        let made = keeper.rebuild(&vocabulary).await?;
+    at_the_database("publication rebuild", async {
+        let made = Keeper::connect(&address)
+            .await?
+            .rebuild(&vocabulary)
+            .await?;
         let made = format!(
             "The public places were made again from the records. Places: {}. Sources: {}.\n",
             made.places, made.sources
@@ -291,10 +316,8 @@ pub(crate) fn rebuild() -> anyhow::Result<()> {
 pub(crate) fn serve(start: Start) -> anyhow::Result<()> {
     let address = address()?;
     let vocabulary = vocabulary()?;
-    serving::runtime()?.block_on(async {
-        let catalog = PgCatalog::open(&address, vocabulary.clone())
-            .await
-            .map_err(|error| not_opened(error, "serve"))?;
+    at_the_database("serve", async {
+        let catalog = PgCatalog::open(&address, vocabulary.clone()).await?;
         let site = router(Site {
             catalog,
             vocabulary,

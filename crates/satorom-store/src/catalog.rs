@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use deadpool_postgres::{Object, Pool, Transaction};
+use deadpool_postgres::{Object, Transaction};
 use satorom_domain::area::{Area, LocalGovernmentCode};
 use satorom_domain::catalog::{
     AreaCount, Catalog, CatalogError, PER_PAGE, PlaceDetail, PlacePage, PlaceQuery, PlaceSummary,
@@ -25,7 +25,7 @@ use tokio_postgres::{IsolationLevel, Row};
 use uuid::Uuid;
 
 use crate::address::DatabaseAddress;
-use crate::connect;
+use crate::connect::{self, Pool};
 use crate::error::{StoreError, database, unreadable};
 use crate::{record, value, website};
 

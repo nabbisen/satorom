@@ -226,8 +226,8 @@ shell.
 A command that cannot sign in says what to do. Run as another user than its
 role over the local socket, it gives the line to type, such as
 `sudo -u satorom_keeper satorom import apply manifest.toml toilets.csv`.
-By default `sudo` does not hand `SATOROM_DATABASE_URL` on to what it runs:
-where the address is set, set it for that user as well.
+`sudo` hands no variable on, so where the address is set the line holds
+`--preserve-env=SATOROM_DATABASE_URL`, which keeps it.
 
 ## Creating and updating the tables
 
