@@ -74,7 +74,8 @@ architect's.
 
 Units 02 and 04 need release 0.1.0 to exist: the first change of the tables
 after a release, and the upgrade from one, cannot be built before there is
-one. Units 03 and 05 need unit 02. Units 01, 06 and 07 need nothing.
+one. Units 03 and 05 need unit 02. Units 01 and 06 need nothing, and unit
+07 measures the program as unit 06 builds it.
 
 ## 5. Behavior that people see
 
@@ -352,6 +353,12 @@ contents, has the build server sign where each archive was built, and puts
 everything into a **draft** of the release. A person looks and publishes.
 Once published, GitHub lets nobody change the release, the workflow
 included.
+
+The workflow can also be started by hand, as a rehearsal. A rehearsal does
+everything but the draft, and needs no tag. It signs: its statement stays
+in the public log, and says only what is true and public already, that this
+workflow built a file with that checksum from that commit. So the first
+real release is not the first time that the signing runs.
 
 The list of contents is an SPDX document: every package that is linked
 into the program, with its version, its checksum and its license. It is

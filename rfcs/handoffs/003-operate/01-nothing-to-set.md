@@ -154,15 +154,26 @@ means: the address named no user.
 
 | When | Words |
 |---|---|
-| The role came from the command, and the database refuses the sign-in (an error of the class 28 of SQLSTATE) | The first text below |
-| The address is the one without a setting, and the server says that there is no such database (3D000) | The second |
-| The address is the one without a setting, and no connection can be had for another reason | The third |
+| The role came from the command, the address is a local socket, and the database refuses the sign-in (an error of the class 28 of SQLSTATE) | The first text below |
+| The role came from the command, the address is not a socket, and the database refuses the sign-in | The second |
+| The address is the one without a setting, and the server says that there is no such database (3D000) | The third |
+| The address is the one without a setting, and no connection can be had for another reason | The fourth |
 | Everything else | Today's words, unchanged |
+
+Over a local socket the database lets a system user in by its name, so the
+cure is another user. Over the network of the machine it asks for a
+password, so the cure is in the setting. The two must not be mixed up: an
+operator who is told to change the user when the password is wrong finds
+nothing.
 
 ```text
 satorom: the database did not let this command in as the role satorom_keeper. Run the command as the system user of that name:
   sudo -u satorom_keeper satorom import apply manifest.toml toilets.csv
 If the database refuses that user as well, the role or the user is not there yet: an installation by the guide creates both
+```
+
+```text
+satorom: the database did not let this command in as the role satorom_keeper. SATOROM_DATABASE_URL names no role, so the command took its own, and the password in it is not that role's. Give the password of satorom_keeper, or name the role that the password belongs to
 ```
 
 ```text
@@ -260,12 +271,15 @@ those of today are; the others beside their module.
     command.
 16. In the gate `db`: an address without a user connects as the role of the
     command, and the command does its work.
-17. In the gate `db`: an address without a user, with the password of
-    another role, gives the first text of part 5, with the line to type.
+17. In the gate `db`, where the database is reached over the network of
+    the machine: an address without a user, with the password of another
+    role, gives the second text of part 5. The first text, with the line to
+    type, is tested from the kind of failure and the kind of address, since
+    no gate has a database that lets a system user in before unit 05.
 18. The line to type, from arguments: plain ones as they are; one with a
     space; one with a single quote; one with a control character gives the
     form of the command.
-19. The second and the third text of part 5, each from the failure that
+19. The third and the fourth text of part 5, each from the failure that
     brings it about. A failure of another kind gives today's words.
 20. No message of this unit holds the address of the database or a part of
     it, but the name of the folder of the socket, which is a constant.

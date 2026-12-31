@@ -19,13 +19,13 @@ built is written here or into the RFC.
 | 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | Waits. File not written |
 | 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0 | Waits for the release. File not written |
 | 05 | The service, the proxy, and the gate `install` | Development team | Units 01 to 03 | Waits. File not written |
-| 06 | Releases that can be trusted: the workflow of a release | Development team | Nothing | File not written yet; next after unit 01 |
-| 07 | Capacity: the size of a page as a test, the times measured | Development team | Nothing | File not written yet |
+| [06](./06-releases-that-can-be-trusted.md) | Releases that can be trusted: the archives, the list of contents, the workflow of a release, a rehearsal | Development team | Nothing | **Ready to be built**, after unit 01 |
+| 07 | Capacity: the size of a page as a test, the times measured | Development team | Unit 06: what is measured is the program as a release builds it | File not written yet |
 | 08 | The operator's guide in English and Japanese; the threat model of the deployment | Architect | Unit 05, side by side | Not begun |
 | 09 | The trial by somebody who did not write the guide; then the release | Architect, with a person whom the owner finds | Units 01 to 08 | Not begun |
 
-**Order.** One unit at a time. Unit 01 first. Then units 06 and 07, which
-need nothing that waits. Units 02 to 05 follow in the order of their
+**Order.** One unit at a time. Unit 01 first. Then unit 06 and after it
+unit 07, which need nothing that waits. Units 02 to 05 follow in the order of their
 numbers once release 0.1.0 exists: the second change of the tables needs a
 first that is released, the check reads what that change adds, and the gate
 `install` runs the check. A unit starts when the owner says so, from the
