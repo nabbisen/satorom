@@ -53,26 +53,74 @@ impl Write for Failing {
     }
 }
 
-/// A stream that takes nothing until it is let: a write waits.
-struct Stalled {
-    /// Says that a write has begun to wait.
+/// A stream that takes one line for each word that it is given: with `true` it
+/// takes the line, with `false` it refuses it. A write waits for its word, so
+/// that nothing depends on time. Once no more words can come, it takes every
+/// line.
+struct Gated {
+    /// Says that a write has begun.
     waits: Sender<()>,
-    /// Lets the writes go on once its sender is dropped.
-    go_on: Receiver<()>,
+    words: Receiver<bool>,
     taken: Taken,
 }
 
-impl Write for Stalled {
+impl Write for Gated {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         self.waits.send(()).ok();
-        // Nothing is sent: this returns when the sender is gone.
-        self.go_on.recv().ok();
+        if self.words.recv() == Ok(false) {
+            return Err(io::ErrorKind::StorageFull.into());
+        }
         self.taken.add(bytes);
         Ok(bytes.len())
     }
 
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
+    }
+}
+
+/// A writer with such a stream, and what a test needs to lead it.
+struct Led {
+    writer: LogWriter,
+    words: Sender<bool>,
+    waits: Receiver<()>,
+    taken: Taken,
+}
+
+impl Led {
+    fn new(held: usize) -> io::Result<Self> {
+        let (waits, begun) = mpsc::channel();
+        let (words, given) = mpsc::channel();
+        let taken = Taken::default();
+        let stream = Gated {
+            waits,
+            words: given,
+            taken: taken.clone(),
+        };
+        Ok(Self {
+            writer: LogWriter::start(stream, held)?,
+            words,
+            waits: begun,
+            taken,
+        })
+    }
+
+    fn hand_over(&self, texts: &[&str]) {
+        for text in texts {
+            self.writer.hand_over(line(text));
+        }
+    }
+
+    /// Waits until the next write has begun.
+    fn begins(&self) -> bool {
+        self.waits.recv_timeout(PATIENCE).is_ok()
+    }
+
+    /// Lets the stream take, or refuse, the lines of the next writes.
+    fn let_through(&self, words: &[bool]) {
+        for word in words {
+            self.words.send(*word).ok();
+        }
     }
 }
 
@@ -118,7 +166,8 @@ fn a_line_is_handed_over_whole_however_many_writes_made_it() -> io::Result<()> {
 }
 
 #[test]
-fn a_line_that_the_stream_does_not_take_is_lost_and_the_next_says_how_many() -> io::Result<()> {
+fn a_line_that_the_stream_does_not_take_is_missing_before_the_next_that_it_takes() -> io::Result<()>
+{
     let fails = Arc::new(AtomicBool::new(true));
     let taken = Taken::default();
     let stream = Failing {
@@ -140,7 +189,7 @@ fn a_line_that_the_stream_does_not_take_is_lost_and_the_next_says_how_many() -> 
     assert!(writer.finish(PATIENCE));
     assert_eq!(
         taken.text(),
-        "satorom: 3 lines of the log were lost\nfour\nfive\n"
+        "satorom: 3 lines of the log are missing here\nfour\nfive\n"
     );
 
     // One line is said as one.
@@ -153,7 +202,7 @@ fn a_line_that_the_stream_does_not_take_is_lost_and_the_next_says_how_many() -> 
     assert!(
         taken
             .text()
-            .ends_with("five\nsatorom: 1 line of the log was lost\nseven\n"),
+            .ends_with("five\nsatorom: 1 line of the log is missing here\nseven\n"),
         "{}",
         taken.text()
     );
@@ -162,22 +211,14 @@ fn a_line_that_the_stream_does_not_take_is_lost_and_the_next_says_how_many() -> 
 
 #[test]
 fn a_stream_that_takes_nothing_holds_nobody_up_and_the_rest_is_counted() -> io::Result<()> {
-    let (waits, waiting) = mpsc::channel();
-    let (go_on, gate) = mpsc::channel();
-    let taken = Taken::default();
-    let stream = Stalled {
-        waits,
-        go_on: gate,
-        taken: taken.clone(),
-    };
-    let writer = LogWriter::start(stream, super::HELD)?;
-    writer.hand_over(line("0"));
-    assert!(waiting.recv_timeout(PATIENCE).is_ok());
+    let led = Led::new(super::HELD)?;
+    led.hand_over(&["0"]);
+    assert!(led.begins());
 
     // Handed over from a thread of its own, so that a writer that waited
     // would fail this test and not hang it.
     let (done, all_handed_over) = mpsc::channel();
-    let hands = writer.clone();
+    let hands = led.writer.clone();
     thread::spawn(move || {
         for number in 1..super::HELD + 10 {
             hands.hand_over(line(&number.to_string()));
@@ -186,20 +227,130 @@ fn a_stream_that_takes_nothing_holds_nobody_up_and_the_rest_is_counted() -> io::
         done.send(ended_in_time).ok();
     });
     assert_eq!(all_handed_over.recv_timeout(PATIENCE), Ok(false));
-    assert_eq!(taken.text(), "");
+    assert_eq!(led.taken.text(), "");
 
-    drop(go_on);
-    assert!(writer.finish(PATIENCE));
-    let text = taken.text();
+    drop(led.words);
+    assert!(led.writer.finish(PATIENCE));
+    let text = led.taken.text();
     let written: Vec<&str> = text.lines().collect();
-    // The line that was being written, the notice, and the others that were
-    // held: 1024 lines in all, and 10 lost.
+    // The line that was being written and the others that were held, 1024 in
+    // all, and after them the notice of the 10 that found no room.
     assert_eq!(written.len(), super::HELD + 1, "{written:?}");
+    assert_eq!(written.get(..2), Some(&["0", "1"][..]));
     assert_eq!(
-        written.get(..3),
-        Some(&["0", "satorom: 10 lines of the log were lost", "1"][..])
+        written.get(super::HELD - 1..),
+        Some(&["1023", "satorom: 10 lines of the log are missing here"][..])
     );
-    assert_eq!(written.last(), Some(&"1023"));
+    Ok(())
+}
+
+#[test]
+fn the_notice_stands_before_the_line_handed_over_after_the_missing_ones() -> io::Result<()> {
+    // Handed over after the lines that were held have been written.
+    let led = Led::new(3)?;
+    led.hand_over(&["1"]);
+    assert!(led.begins());
+    led.hand_over(&["2", "3", "4", "5"]);
+    led.let_through(&[true, true, true]);
+    // The writes of "2", of "3" and of the notice.
+    assert!(led.begins() && led.begins() && led.begins());
+    led.hand_over(&["6"]);
+    led.let_through(&[true, true]);
+    assert!(led.writer.finish(PATIENCE));
+    assert_eq!(
+        led.taken.text(),
+        "1\n2\n3\nsatorom: 2 lines of the log are missing here\n6\n"
+    );
+
+    // Handed over while lines that were held are still to be written: it is
+    // written after them, and the notice directly before it.
+    let led = Led::new(3)?;
+    led.hand_over(&["1"]);
+    assert!(led.begins());
+    led.hand_over(&["2", "3", "4", "5"]);
+    led.let_through(&[true]);
+    assert!(led.begins());
+    led.hand_over(&["6"]);
+    drop(led.words);
+    assert!(led.writer.finish(PATIENCE));
+    assert_eq!(
+        led.taken.text(),
+        "1\n2\n3\nsatorom: 2 lines of the log are missing here\n6\n"
+    );
+    Ok(())
+}
+
+#[test]
+fn the_end_waits_for_a_notice_that_no_line_follows() -> io::Result<()> {
+    let led = Led::new(2)?;
+    led.hand_over(&["1"]);
+    assert!(led.begins());
+    led.hand_over(&["2", "3"]);
+    led.let_through(&[true, true]);
+    // The writes of "2" and of the notice.
+    assert!(led.begins() && led.begins());
+
+    let (done, ended) = mpsc::channel();
+    let ending = led.writer.clone();
+    thread::spawn(move || {
+        done.send(ending.finish(PATIENCE)).ok();
+    });
+    assert!(ended.recv_timeout(Duration::from_millis(100)).is_err());
+
+    led.let_through(&[true]);
+    assert_eq!(ended.recv_timeout(PATIENCE), Ok(true));
+    assert_eq!(
+        led.taken.text(),
+        "1\n2\nsatorom: 1 line of the log is missing here\n"
+    );
+    Ok(())
+}
+
+/// Lines that the stream refused at the very end are told where it takes the
+/// notice before the end.
+#[test]
+fn the_end_tries_to_say_what_the_stream_did_not_take() -> io::Result<()> {
+    let led = Led::new(8)?;
+    led.hand_over(&["1"]);
+    led.let_through(&[false, true]);
+    assert!(led.begins());
+    assert!(led.writer.finish(PATIENCE));
+    assert_eq!(
+        led.taken.text(),
+        "satorom: 1 line of the log is missing here\n"
+    );
+    Ok(())
+}
+
+#[test]
+fn what_is_missing_at_one_place_is_told_in_one_notice() -> io::Result<()> {
+    // The last line that was held is refused, and behind it others found no
+    // room.
+    let led = Led::new(2)?;
+    led.hand_over(&["1"]);
+    assert!(led.begins());
+    led.hand_over(&["2", "3", "4"]);
+    led.let_through(&[true, false, true]);
+    assert!(led.writer.finish(PATIENCE));
+    assert_eq!(
+        led.taken.text(),
+        "1\nsatorom: 3 lines of the log are missing here\n"
+    );
+
+    // The same before a line that was handed over after them.
+    let led = Led::new(2)?;
+    led.hand_over(&["1"]);
+    assert!(led.begins());
+    led.hand_over(&["2", "3"]);
+    led.let_through(&[true]);
+    assert!(led.begins());
+    led.hand_over(&["4"]);
+    led.let_through(&[false, true, true]);
+    assert!(led.writer.finish(PATIENCE));
+    assert_eq!(
+        led.taken.text(),
+        "1\nsatorom: 2 lines of the log are missing here\n4\n"
+    );
     Ok(())
 }
 

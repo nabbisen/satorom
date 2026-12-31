@@ -5,12 +5,13 @@
 //! section 6). A line is handed to the writer, which holds a bounded number of
 //! them; a thread of its own writes them to the stream. Handing a line over
 //! never waits. A line that finds the writer full, or that the stream does not
-//! take, is lost and counted, and the writer says how many were lost when the
-//! stream takes a line again.
+//! take, is lost and counted, and the log says how many lines are missing, at
+//! the place where they are missing.
 
 use std::backtrace::{Backtrace, BacktraceStatus};
 use std::collections::VecDeque;
 use std::io::{self, Write};
+use std::mem;
 use std::panic;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -28,15 +29,27 @@ pub(crate) const HELD: usize = 1024;
 /// How long the end of the program waits for the lines that are held.
 pub(crate) const END: Duration = Duration::from_secs(2);
 
+/// A line that waits to be written.
+#[derive(Debug)]
+struct Held {
+    /// How many lines found the writer full since the line before it was
+    /// taken: they are missing just before this one.
+    missing_before: u64,
+    bytes: Vec<u8>,
+}
+
 /// What the writer holds and has to say.
 #[derive(Debug, Default)]
 struct State {
     /// The lines that wait, the oldest first.
-    lines: VecDeque<Vec<u8>>,
+    lines: VecDeque<Held>,
     /// Whether a line has been taken from them and is being written.
     writing: bool,
-    /// The lines that are lost and of which the stream has not been told.
-    lost: u64,
+    /// How many lines have found the writer full since the last line that it
+    /// took: they are missing after the lines that wait.
+    refused: u64,
+    /// The end of the program waits: what is still to be said is said now.
+    ending: bool,
 }
 
 #[derive(Debug)]
@@ -44,7 +57,7 @@ struct Shared {
     /// Never locked while the stream is written, so that whoever hands a line
     /// over does not wait for the stream.
     state: Mutex<State>,
-    /// A line has come, or one has been dealt with.
+    /// A line has come, the end has begun, or everything has been dealt with.
     changed: Condvar,
     held: usize,
 }
@@ -57,36 +70,52 @@ impl Shared {
 
     /// Writes the lines as they come, for as long as the program runs.
     fn write_lines(&self, mut stream: impl Write) {
+        // Lines that are missing before whatever is written next.
+        let mut missing = 0;
+        // Whether the end has had its one try at a notice that no line follows.
+        let mut tried_at_end = false;
+        let mut state = self.state();
         loop {
-            let mut state = self.state();
-            let line = loop {
-                if let Some(line) = state.lines.pop_front() {
-                    break line;
+            let line = if let Some(held) = state.lines.pop_front() {
+                missing += held.missing_before;
+                Some(held.bytes)
+            } else if state.refused > 0 {
+                // No line follows those that found the writer full: their
+                // notice is written by itself.
+                missing += mem::take(&mut state.refused);
+                None
+            } else if state.ending && missing > 0 && !tried_at_end {
+                tried_at_end = true;
+                None
+            } else {
+                if state.ending {
+                    state.ending = false;
+                    tried_at_end = false;
+                    self.changed.notify_all();
                 }
                 state = self
                     .changed
                     .wait(state)
                     .unwrap_or_else(PoisonError::into_inner);
+                continue;
             };
-            state.writing = true;
-            let lost = state.lost;
+            state.writing = line.is_some();
             drop(state);
 
-            // First what is lost. Where the stream does not take that, it
-            // takes nothing: the line is lost too, and the count stays.
-            let told = lost == 0 || put(&mut stream, lost_lines(lost).as_bytes());
-            let written = told && put(&mut stream, &line);
-
-            let mut state = self.state();
+            // First what is missing. Where the stream does not take that, it
+            // takes nothing: the line is missing too, and the count stays.
+            let told = missing == 0 || put(&mut stream, missing_lines(missing).as_bytes());
             if told {
-                state.lost -= lost;
+                missing = 0;
             }
-            if !written {
-                state.lost += 1;
+            if let Some(line) = line
+                && !(told && put(&mut stream, &line))
+            {
+                missing += 1;
             }
+
+            state = self.state();
             state.writing = false;
-            drop(state);
-            self.changed.notify_all();
         }
     }
 }
@@ -96,14 +125,14 @@ fn put(stream: &mut impl Write, line: &[u8]) -> bool {
     stream.write_all(line).and_then(|()| stream.flush()).is_ok()
 }
 
-/// The line that says how many lines were lost.
-fn lost_lines(lost: u64) -> String {
-    let lines = if lost == 1 {
-        "line of the log was"
+/// The line that stands where lines are missing.
+fn missing_lines(missing: u64) -> String {
+    let lines = if missing == 1 {
+        "line of the log is"
     } else {
-        "lines of the log were"
+        "lines of the log are"
     };
-    format!("satorom: {lost} {lines} lost\n")
+    format!("satorom: {missing} {lines} missing here\n")
 }
 
 /// The log of the program: each line of it is handed to the writer.
@@ -161,24 +190,29 @@ impl LogWriter {
     pub(crate) fn hand_over(&self, line: Vec<u8>) {
         let mut state = self.0.state();
         if state.lines.len() + usize::from(state.writing) >= self.0.held {
-            state.lost += 1;
+            state.refused += 1;
         } else {
-            state.lines.push_back(line);
-            drop(state);
-            self.0.changed.notify_all();
+            let missing_before = mem::take(&mut state.refused);
+            state.lines.push_back(Held {
+                missing_before,
+                bytes: line,
+            });
         }
+        drop(state);
+        self.0.changed.notify_all();
     }
 
-    /// Waits until every line that is held has been dealt with, for `limit` at
-    /// the most. Returns whether that was so within the limit.
+    /// Waits until every line that is held has been dealt with, and a notice
+    /// that is still to be written with them, for `limit` at the most. Returns
+    /// whether that was so within the limit.
     pub(crate) fn finish(&self, limit: Duration) -> bool {
-        let state = self.0.state();
+        let mut state = self.0.state();
+        state.ending = true;
+        self.0.changed.notify_all();
         let (_state, waited) = self
             .0
             .changed
-            .wait_timeout_while(state, limit, |state| {
-                state.writing || !state.lines.is_empty()
-            })
+            .wait_timeout_while(state, limit, |state| state.ending)
             .unwrap_or_else(PoisonError::into_inner);
         !waited.timed_out()
     }
@@ -237,7 +271,7 @@ impl Write for Line {
 impl Drop for Line {
     fn drop(&mut self) {
         if !self.bytes.is_empty() {
-            self.writer.hand_over(std::mem::take(&mut self.bytes));
+            self.writer.hand_over(mem::take(&mut self.bytes));
         }
     }
 }

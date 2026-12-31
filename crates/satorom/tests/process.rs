@@ -15,7 +15,7 @@ mod program;
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::process::{Child, Command, ExitStatus, Output, Stdio};
+use std::process::{Child, ChildStderr, Command, ExitStatus, Output, Stdio};
 use std::sync::mpsc::{self, Receiver};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -167,6 +167,23 @@ fn free_port() -> io::Result<u16> {
     Ok(TcpListener::bind("127.0.0.1:0")?.local_addr()?.port())
 }
 
+/// The lines of what a program writes, as it writes them.
+fn lines_of(errors: Option<ChildStderr>) -> Receiver<String> {
+    let (sender, lines) = mpsc::channel();
+    thread::spawn(move || {
+        for line in errors
+            .into_iter()
+            .flat_map(|errors| BufReader::new(errors).lines())
+            .map_while(Result::ok)
+        {
+            if sender.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    lines
+}
+
 /// A program that serves at a port, and the lines of its log as it writes
 /// them.
 struct Served {
@@ -184,19 +201,7 @@ impl Served {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(|error| format!("the program cannot be started: {error}"))?;
-        let errors = child.stderr.take();
-        let (sender, log) = mpsc::channel();
-        thread::spawn(move || {
-            for line in errors
-                .into_iter()
-                .flat_map(|errors| BufReader::new(errors).lines())
-                .map_while(Result::ok)
-            {
-                if sender.send(line).is_err() {
-                    break;
-                }
-            }
-        });
+        let log = lines_of(child.stderr.take());
         let served = Self { child, port, log };
         let deadline = Instant::now() + PATIENCE;
         while TcpStream::connect(("127.0.0.1", port)).is_err() {
@@ -652,6 +657,69 @@ fn a_server_whose_log_nobody_reads_goes_on_and_ends_with_success() -> io::Result
         }
         let status = served.end().expect("a program that stops");
         assert!(status.success(), "{status}");
+    })
+}
+
+/// How many lines a line of the log says are missing where it stands.
+fn missing_at(line: &str) -> Option<usize> {
+    let said = line.strip_prefix("satorom: ")?;
+    let (number, rest) = said.split_once(' ')?;
+    rest.ends_with("missing here")
+        .then(|| number.parse().ok())
+        .flatten()
+}
+
+/// Where the writer was full, the notice stands after the lines that it held
+/// and before those that came later.
+#[test]
+fn the_log_marks_the_place_where_lines_are_missing() -> io::Result<()> {
+    again_if_stopped(async || {
+        let (mut served, _directory) = demonstration_with_log(Stdio::piped()).expect("a server");
+        for request in 1..=2000 {
+            answers(&served).unwrap_or_else(|error| panic!("request {request}: {error}"));
+        }
+
+        // Now the log is read on, until it says what is missing.
+        let log = lines_of(served.child.stderr.take());
+        let mut before = Vec::new();
+        let missing = loop {
+            let line = log
+                .recv_timeout(PATIENCE)
+                .expect("a line that says what is missing");
+            if let Some(missing) = missing_at(&line) {
+                break missing;
+            }
+            before.push(line);
+        };
+        // Five more requests, for another page than those before.
+        for _ in 0..5 {
+            let mut connection = served.connect().expect("a connection");
+            let answer = Served::ask(
+                &mut connection,
+                "GET /ja/ HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n",
+            )
+            .expect("an answer");
+            assert!(answer.starts_with("HTTP/1.1 200 "), "{answer}");
+        }
+        served.log = log;
+        let after = served.stop().expect("a program that stops");
+
+        let requests = |lines: &[String]| {
+            lines
+                .iter()
+                .filter(|line| line.contains("request method=GET"))
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        let later = requests(&after);
+        assert_eq!(later.len(), 5, "{after:#?}");
+        assert!(
+            later.iter().all(|line| !line.contains("/healthz")),
+            "a line of an earlier request after the notice: {later:#?}"
+        );
+        assert_eq!(after.iter().filter_map(|line| missing_at(line)).count(), 0);
+        assert!(missing > 0);
+        assert_eq!(requests(&before).len() + missing, 2000);
     })
 }
 
