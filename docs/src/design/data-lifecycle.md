@@ -21,7 +21,7 @@ site collects personal data.
 | **E. Personal data** | About a person who can be identified | A way to sign in; which contributions are whose; what a helper entered for whom; text under review | No (M4) |
 | **F. Special care-required** | Information that a person has a disability, and the like | | **Never as a profile.** See below |
 | **G. Operational** | Produced by running a site | Logs, metrics, records set aside, the audit trail | A log without personal data |
-| **H. Secrets** | Whoever has them can act as the system | The password of a database role; later, the credentials for sending mail | The program keeps none. The address of the database, with a password, is the operator's to keep, and reaches the program through the environment |
+| **H. Secrets** | Whoever has them can act as the system | The password of a database role; later, the credentials for sending mail | The program keeps none. A site that is installed by the guide has no secret at all: each role is used by the system user of its name, without a password. Where an operator gives an address of the database with a password, it is the operator's to keep, and reaches the program through the environment |
 
 **About class F.** The platform does not collect information about a
 person's disability and has no field for it
@@ -231,4 +231,4 @@ For the release that is being built, this is all the data there is.
 | The projection of what is imported | C | The database, schema `pub`. Made again from the records by every import | No |
 | The log | G | Standard error of the program | No |
 | The record of the changes of the tables that were applied | G | The database, schema `meta` | No |
-| The address of the database, with the password of a role | H | With the operator. Given to the program through the environment; the program neither stores nor shows it | No |
+| The address of the database, with the password of a role, where an operator gives one | H | With the operator. Given to the program through the environment; the program neither stores nor shows it. A site that sets nothing has none | No |

@@ -14,7 +14,7 @@ built is written here or into the RFC.
 
 | Unit | Title | Built by | Needs | State |
 |---|---|---|---|---|
-| [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | **Ready to be built** |
+| [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | On `main` at `8f5020b`. Round 1, 2026-12-31: **conditionally approved**. Everything asked for is built and every gate passes. Five changes are asked, two of them for faults of the unit's file: the line to type did not carry the setting through `sudo`, and an argument that begins with `=` was changed by one shell |
 | 02 | Reading again, and sources: the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
 | 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | File not written yet |
 | 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
@@ -54,9 +54,9 @@ Added for this RFC:
    words for something that the program has to say, that is a question.
 2. **What is said to an operator** says what is wrong, then what to do, and
    gives the line to type where there is one. It never shows the database's
-   own words alone, never a password, and never a text that came from
-   outside without making its control characters harmless, as `output`
-   does today.
+   own words alone, and never a password. A text that came from outside is
+   shown between quotation marks, with every character that could move or
+   hide text on a screen written out, and nothing of it dropped.
 3. **The first migration is not touched.** `0001_schema.sql` stays byte for
    byte what it is. Only unit 02 adds a migration.
 4. **No unit changes a workflow of the build server** but unit 06, and what
@@ -66,7 +66,10 @@ Added for this RFC:
 6. **A fault that somebody could use against a site** is written in the
    review request only. It is named in no commit message, no committed file
    and no question of this handoff before it is corrected.
-7. **Each rule is broken on purpose once.** For every required test, the
+7. **No test listens where other machines can reach.** Not for a moment,
+   and not with invented data. What a unit has to show about such an
+   address is shown without a listener.
+8. **Each rule is broken on purpose once.** For every required test, the
    review request names how the rule was broken and that the test failed
    then.
 

@@ -71,8 +71,12 @@ came from. The argument parser no longer reads the environment.
   ```
 
   The last two hold for each of the three variables, with its name. The
-  value is shown as `output` shows a text from outside, and at most its
-  first 64 characters, followed by `…` when it is longer. `yes` and `no`
+  value is shown between quotation marks, with every character that could
+  move or hide text on a screen written out, as in `\r` or `\u{1b}`, and at
+  most its first 64 characters, followed by `…` when it is longer. Nothing
+  of it is dropped: a value is named as it was given. (This sentence said
+  "as `output` shows a text from outside" until the first review. `output`
+  does no such thing; the unit was wrong, and the builder's way is right.) `yes` and `no`
   are taken in small letters only.
 - **`--help` names each variable** in the help of its argument, as words of
   the help: "Also taken from SATOROM_LISTEN."
@@ -402,3 +406,111 @@ QR-S7 and FR-704 on the page of requirements, and what else you find.
 - A rule of this file cannot hold together with a test of today that the
   unit is not meant to change.
 - You find that something outside this unit has to change.
+
+## After the first review (2026-12-31)
+
+Round 1, on `8f5020b`: **conditionally approved.** Everything that the unit
+asked for is built, every gate passes, and every message was brought about
+again by the reviewer. Five things change. Two of them are faults of this
+file, found by the builder's own questions and by reading each printed line
+back through two shells. Where this section and the text above differ, this
+section holds.
+
+### 1. The line to type, when the setting is given
+
+`sudo` hands no variable on. Tried on 2026-12-31 on Debian 13, `sudo`
+1.9.16: without more, the command that the line runs does not see
+`SATOROM_DATABASE_URL`, and goes to the socket of the system and the
+database `satorom`, which is another database or none. With
+`--preserve-env=SATOROM_DATABASE_URL` it sees it, also for an operator who
+is a member of the group `sudo`.
+
+- Where `SATOROM_DATABASE_URL` is set, the line is
+  `sudo -u ROLE --preserve-env=SATOROM_DATABASE_URL satorom …`.
+- Where it is not set, the line is as before.
+- The address itself is never printed, as before.
+
+The store says whether the address came from the setting; the program
+makes the line.
+
+### 2. The first text also where the address names the role of the command
+
+At a local socket the database goes by the name of the system user,
+whoever chose the role. Today an address that names the role of the
+command, refused at a socket, shows the database's own words. It gets the
+first text of part 5, with the line of point 1. An address that names
+another role than the command's keeps today's words: the cure there is the
+setting.
+
+### 3. What may be repeated in the line
+
+Two faults of the rule in part 5:
+
+- **An argument that begins with `=`** was written as it is, and `zsh`
+  replaces such a word by the path of a command: `=ls` became
+  `/usr/bin/ls`. An argument that begins with `=` is written between single
+  quotes. `=` inside an argument stays plain.
+- **A character that reorders or hides text**, such as U+202E, was repeated
+  between quotes. It can run nothing, and the line on the screen can still
+  read as another line than it is. The line is made from the arguments only
+  when none of them holds a control character or a character of
+  bidirectional formatting. The rule for the second is the one of
+  `clean_line` in `satorom-domain`: make that one function public there,
+  and change nothing else in that crate. There is one rule, in one place.
+
+### 4. A connection that is lost, on a site that sets nothing
+
+`StoreError::Connect` says "cannot connect to the database that
+SATOROM_DATABASE_URL names". A site that sets nothing reads these words in
+its log when the database goes away, and looks for a setting that it never
+made. Where the address is the one without a setting, every failure to
+connect, the first and each later one, has the fourth text of part 5.
+
+### 5. No test listens where other machines can reach
+
+The handoff of RFC 001 (unit 09) forbids such a test, and tests 8 and 9 of
+this file asked for one. The fault is this file's. The rule stands, for
+every unit, and is now in the README of this handoff. The two tests
+(`with_the_argument_…`, `the_variable_yes_…`) are replaced:
+
+- That the setting is heard by the program as a process is shown without
+  listening. The checks of a start run in a fixed order: reachable, `root`,
+  files. So a process that may open 60 files, at `0.0.0.0` with the
+  argument, is refused **for the files** and not for the address; the same
+  with the variable `yes`; and with `no` it is refused for the address.
+- That the warning of a reachable address is written when the program may
+  listen there is shown from `Start` and `at_start`, without a listener.
+
+### Also
+
+- `Cargo.toml`: take the feature `env` from `clap`. It is yours for this
+  one line. A parser that reads the environment then no longer builds.
+- The page of settings gains a section with the four texts of part 5 and
+  when each is said, and the test of the page holds them too.
+
+### Required tests of this round
+
+21. An argument that begins with `=` is between single quotes.
+22. Every line of test 18, and of 21, is read back by `sh`: what the shell
+    hands on is what was given, argument for argument.
+23. An argument with a character of bidirectional formatting gives the
+    form of the command.
+24. With the setting, the line has `--preserve-env=SATOROM_DATABASE_URL`;
+    without it, it has not. In neither is a part of the address.
+25. In the kinds of failure: a socket, the role of the command named by the
+    address, a refused sign-in: the first text. Another role named: today's
+    words.
+26. Without a setting, a connection that cannot be had after the first has
+    the fourth text; with a setting, today's words.
+27. The three refusals of point 5, as processes; and no test of the
+    workspace starts the program at an address that is no loopback address
+    without a limit of files that refuses it.
+28. The page of settings quotes the four texts of part 5 as the program
+    says them.
+
+Each is broken on purpose once, as before.
+
+### Answers to the questions
+
+They are in `questions.md`: 1, your way is right; 2, point 1 above; 3 (a),
+point 4 above; 3 (b) stays as it is.

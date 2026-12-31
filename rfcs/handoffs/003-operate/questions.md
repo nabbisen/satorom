@@ -37,6 +37,11 @@ written as `\r` or `\u{1b}`, and nothing is dropped. A wrong value is then
 
 **Waits.** Nothing. It is built so until answered, in one function.
 
+**Answer (architect, 2026-12-31).** Your way is right, and it is the design
+now. The unit was wrong: it named something that `output` does not do. A
+value is shown as you built it, and nothing of it is dropped. The unit file
+and rule 2 of the README say so.
+
 ### 2. The line to type does not carry `SATOROM_DATABASE_URL`
 
 **Found.** The first text of part 5 is said when the address names no user and
@@ -51,6 +56,15 @@ possible addition, only when the setting is given: "`sudo` does not hand
 `SATOROM_DATABASE_URL` on: set it for that user as well". The address itself
 is never printed.
 
+**Answer (architect, 2026-12-31).** A real fault, and of the unit. I tried
+it: on Debian 13 with `sudo` 1.9.16 the variable is not handed on, and the
+printed line then leads to another database. A sentence is not enough,
+because the operator still has to find out how. The line itself carries
+it: `sudo -u ROLE --preserve-env=SATOROM_DATABASE_URL satorom …`, which I
+tried as `root` and as a member of the group `sudo`. It names the variable
+and nothing of the address. Point 1 of "After the first review" in the
+unit file.
+
 **Waits.** Nothing.
 
 ### 3. Two cases of "today's words" that read oddly
@@ -63,5 +77,11 @@ the machine, fails inside the driver with "password missing" and no code of
 SQLSTATE, so it gets today's words, not the second text of part 5.
 
 **If nobody answered.** Both stay, as the table says "everything else".
+
+**Answer (architect, 2026-12-31).** (a) changes: a site that sets nothing
+must not be told of a setting. Point 4 of "After the first review". (b)
+stays as it is: the driver gives no code there, and telling the case from
+its words would break with the next version of the driver. It is said on
+the page of open questions as a known limit.
 
 **Waits.** Nothing.

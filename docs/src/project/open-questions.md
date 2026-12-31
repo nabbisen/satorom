@@ -154,13 +154,11 @@ the people concerned.
 - No gate tries the program behind a proxy. It was tried once by hand, on
   2026-12-31, for the design of M3
   ([ADR 0014](../adr/0014-one-machine-and-no-password.md)).
-- The program serves at an address that other machines can reach, after a
-  warning. RFC 003 designs that it refuses without an explicit setting.
-- The program holds at most 256 connections. Where it may open fewer files
-  than that, the bound does not protect it: connections that say nothing
-  can use the files up for 15 seconds at a time, and the log says that it
-  cannot accept. RFC 003 designs that the program fits its bound to the
-  files that it may open.
-- A wrong value of a setting is refused with a message that names the
-  argument, `--log` or `--listen`, also when the value came from the
-  environment. RFC 003 designs that a setting is named as it was given.
+- An address of the database that names no user and no password, reached
+  over the network of the machine, fails with the words "cannot connect to
+  the database that SATOROM_DATABASE_URL names" and not with what to do.
+- Where the program cannot read how many files it may open, it holds 256
+  connections and says so; the bound then does not protect it where fewer
+  files are allowed.
+- The program looks at the user that runs it, and refuses `root`. It does
+  not look at rights that a process can be given otherwise.
