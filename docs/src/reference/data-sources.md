@@ -105,6 +105,15 @@ credit and its license on every page, in the three languages. Importing the
 same file again changed no page, and neither did making the publication
 again from the records.
 
+On 2026-12-31 the same was done again with the program as it is after its
+second reading (RFC 001, unit 09), with the file as it was published that
+day: 191 places, none set aside. Every one of the 646 addresses that the
+pages lead to answered, 191 pages of a place in each language among them,
+and a page of a place showed the credit and the license. Importing the same
+file again, the program reported that nothing that is published had
+changed; the publication was made again from the records, with 191 places.
+The pages were not compared with those of 2026-12-28.
+
 The trial also showed what a page inherits from a file. The site shows a
 publisher's words as the publisher wrote them, and it does not correct
 them: a correction of ours would be a statement that nobody made.

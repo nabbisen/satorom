@@ -22,20 +22,22 @@ The plan behind it, with the work of each milestone, the dependencies, the
 risks and the decisions, is in the book:
 [Implementation plan](./docs/src/project/implementation-plan.md).
 
-## Where the project stands (2026-12-29)
+## Where the project stands (2026-12-31)
 
-- **Milestone M1 Foundation is built, and is being checked before its
-  release.** Eight units are complete. With the seventh, the store, the list of public toilets of a
-  real municipality was imported into a database and served in three
-  languages. With the eighth, every kind of page is checked in a real
-  browser by every change. Of the six conditions below, the second to
-  the fifth are met. The first is met for units 07 and 08 only: units 01
-  to 06 were built by the architect and nobody else has reviewed them.
-  On 2026-12-30 the owner decided that a ninth unit comes before the
-  first release: it gives those six units a second reader, makes the
-  program say when other machines can reach it, and keeps a released
-  change of the tables as it was released. The sixth condition, the
-  owner's approval of release 0.1.0, follows that unit.
+- **Milestone M1 Foundation is built and reviewed, and waits for the
+  owner's approval of its release.** Nine units are complete. The ninth
+  gave the six units that the architect had built a second reader: the
+  development team broke 92 of their rules on purpose, followed the
+  guide and used the program wrongly, broke every gate, and read the
+  code. That brought 33 findings, and their correction three more. All
+  are corrected, each with a test. The gravest: a list could be read so
+  that the site stated what its publisher had not; and a connection, and
+  later the program's own log, could hold the program without end.
+  After the corrections the list of public toilets of a real
+  municipality was imported and served again. Of the six conditions
+  below, the first five are met. The sixth is the owner's approval of
+  release 0.1.0. One limit of the first condition is stated: of the
+  book, the second reader read the guide on running and no other page.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs
@@ -123,7 +125,7 @@ Design: [RFC 001](./rfcs/accepted/001-foundation.md). Work:
 | 06 | Documentation, RFC process, decision records | Built |
 | 07 | Store: PostgreSQL, the published projection, database roles | Built |
 | 08 | Checks of rendered pages in a browser | Built |
-| 09 | Before the first release: a second reading of units 01 to 06, and two safeguards | Handed over |
+| 09 | Before the first release: a second reading of units 01 to 06, and two safeguards | Built |
 
 ### M2 Experience
 
