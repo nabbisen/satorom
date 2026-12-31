@@ -1301,7 +1301,7 @@ checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
 name = "satorom"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "anyhow",
  "axum",
@@ -1322,7 +1322,7 @@ dependencies = [
 
 [[package]]
 name = "satorom-domain"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "proptest",
  "serde",
@@ -1335,7 +1335,7 @@ dependencies = [
 
 [[package]]
 name = "satorom-e2e"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "axum",
  "http-body-util",
@@ -1353,7 +1353,7 @@ dependencies = [
 
 [[package]]
 name = "satorom-import"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "csv",
  "encoding_rs",
@@ -1368,7 +1368,7 @@ dependencies = [
 
 [[package]]
 name = "satorom-store"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "deadpool-postgres",
  "postgres-types",
@@ -1386,14 +1386,14 @@ dependencies = [
 
 [[package]]
 name = "satorom-test-support"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "tokio",
 ]
 
 [[package]]
 name = "satorom-web"
-version = "0.1.0"
+version = "0.2.0-dev"
 dependencies = [
  "axum",
  "fluent-bundle",
