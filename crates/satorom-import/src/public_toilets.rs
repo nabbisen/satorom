@@ -127,9 +127,9 @@ struct Columns {
     name_english: Option<usize>,
     /// Where each of [`AREA_PAIRS`] is: its code and its name.
     areas: [(Option<usize>, Option<usize>); 3],
-    address: Option<usize>,
-    address_parts: Vec<usize>,
-    building: Option<usize>,
+    address: Option<(usize, &'static str)>,
+    address_parts: Vec<(usize, &'static str)>,
+    building: Option<(usize, &'static str)>,
     whereabouts: Option<usize>,
     latitude: Option<usize>,
     longitude: Option<usize>,
@@ -170,12 +170,12 @@ impl Columns {
             name_kana: one(NAME_KANA),
             name_english: one(NAME_ENGLISH),
             areas: AREA_PAIRS.map(|(code, name)| (one(code), one(name))),
-            address: first(&ADDRESS).map(|(index, _)| index),
+            address: first(&ADDRESS),
             address_parts: ADDRESS_PARTS
                 .iter()
-                .filter_map(|header| one(header))
+                .filter_map(|header| one(header).map(|index| (index, *header)))
                 .collect(),
-            building: first(&BUILDING).map(|(index, _)| index),
+            building: first(&BUILDING),
             whereabouts: one(WHEREABOUTS),
             latitude: one(LATITUDE),
             longitude: one(LONGITUDE),
@@ -366,14 +366,21 @@ fn facts(
     if blank(cell(columns.name)) {
         return Err(missing(NAME));
     }
-    let name = PlaceName::new(
-        cell(columns.name),
-        Some(optional(columns.name_kana)),
-        Some(optional(columns.name_english)),
-    )
-    .map_err(|error| text_problem(NAME, &error))?;
+    let (kana, english) = (optional(columns.name_kana), optional(columns.name_english));
+    let name = PlaceName::new(cell(columns.name), Some(kana), Some(english)).map_err(|error| {
+        // The name is looked at first, then the reading, then the English
+        // name.
+        let column = if PlaceName::new(cell(columns.name), None, None).is_err() {
+            NAME
+        } else if clean_optional_line(kana, PlaceName::MAX_CHARS).is_err() {
+            NAME_KANA
+        } else {
+            NAME_ENGLISH
+        };
+        text_problem(column, &error)
+    })?;
 
-    let address = address(columns, row).map_err(|error| text_problem(ADDRESS[0], &error))?;
+    let address = address(columns, row)?;
     let whereabouts = match said(optional(columns.whereabouts)) {
         text if blank(text) => None,
         text => Some(Whereabouts::new(text).map_err(|error| text_problem(WHEREABOUTS, &error))?),
@@ -414,27 +421,39 @@ fn facts(
 }
 
 /// The address: the joined form when the file has one, else its parts put
-/// together, and then the name of the building.
-fn address(columns: &Columns, row: &StringRecord) -> Result<Option<Address>, TextError> {
-    let cell = |index: usize| row.get(index).unwrap_or("");
-    let mut text = said(columns.address.map_or_default(cell)).trim().to_owned();
-    if text.is_empty() {
-        text = columns
-            .address_parts
-            .iter()
-            .map(|index| said(cell(*index)).trim())
-            .collect();
+/// together, and then the name of the building. A refusal names every column
+/// of the file from which the text was taken.
+fn address(columns: &Columns, row: &StringRecord) -> Result<Option<Address>, RejectionReason> {
+    let cell = |index: usize| said(row.get(index).unwrap_or("")).trim();
+    let mut from = Vec::new();
+    let mut text = String::new();
+    let mut take = |column: (usize, &'static str), text: &mut String| {
+        let part = cell(column.0);
+        if !part.is_empty() {
+            text.push_str(part);
+            from.push(column.1);
+        }
+    };
+    if let Some(joined) = columns.address {
+        take(joined, &mut text);
     }
-    if let Some(building) = columns.building.map(cell).map(said)
-        && !blank(building)
+    if text.is_empty() {
+        for part in &columns.address_parts {
+            take(*part, &mut text);
+        }
+    }
+    if let Some((index, header)) = columns.building
+        && !cell(index).is_empty()
     {
         text.push(' ');
-        text.push_str(building);
+        take((index, header), &mut text);
     }
     if blank(&text) {
         Ok(None)
     } else {
-        Address::new(&text).map(Some)
+        Address::new(&text)
+            .map(Some)
+            .map_err(|error| text_problem(&from.join(" + "), &error))
     }
 }
 

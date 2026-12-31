@@ -1,5 +1,6 @@
 use satorom_domain::area::{Area, LocalGovernmentCode};
 use satorom_domain::ingest::{RecordFacts, Rejection, RejectionReason};
+use satorom_domain::place::{Address, PlaceName};
 use satorom_domain::value::{AttributeValue, ValueType};
 use satorom_domain::vocabulary::{AttributeKey, PlaceKindKey, Vocabulary};
 
@@ -908,4 +909,70 @@ fn a_sign_is_no_name_of_an_area_and_no_answer() {
             "{reasons:?}"
         );
     }
+}
+
+/// Why the one record that has these cells under these headers is set aside.
+fn refusal_under(headers: &str, cells: &str) -> String {
+    let text = format!("ID,名称,{headers}\r\n1,公園,{cells}\r\n");
+    let (records, rejections) = read(&text, None).unwrap();
+    assert_eq!(records, vec![]);
+    rejections
+        .iter()
+        .map(|rejection| rejection.reason.to_string())
+        .collect()
+}
+
+fn too_long(column: &str, found: usize, max: usize) -> String {
+    format!(
+        "the field `{column}` cannot be read: the text has {found} characters, \
+         more than the {max} allowed"
+    )
+}
+
+#[test]
+fn a_reading_that_is_refused_is_reported_under_its_column() {
+    let long = "あ".repeat(PlaceName::MAX_CHARS + 1);
+    assert_eq!(
+        refusal_under("名称_カナ,名称_英語", &format!("{long},Park")),
+        too_long("名称_カナ", PlaceName::MAX_CHARS + 1, PlaceName::MAX_CHARS)
+    );
+}
+
+#[test]
+fn an_english_name_that_is_refused_is_reported_under_its_column() {
+    let long = "a".repeat(PlaceName::MAX_CHARS + 1);
+    assert_eq!(
+        refusal_under("名称_カナ,名称_英語", &format!("こうえん,{long}")),
+        too_long("名称_英語", PlaceName::MAX_CHARS + 1, PlaceName::MAX_CHARS)
+    );
+}
+
+#[test]
+fn an_address_that_is_refused_is_reported_under_the_columns_it_came_from() {
+    let max = Address::MAX_CHARS;
+    let long = "北".repeat(max + 1);
+    // Read from one column, under whichever header the file has for it.
+    assert_eq!(refusal_under("住所", &long), too_long("住所", max + 1, max));
+    assert_eq!(
+        refusal_under("所在地_連結表記,所在地_町字", &format!("{long},南")),
+        too_long("所在地_連結表記", max + 1, max)
+    );
+    // Put together with a building.
+    assert_eq!(
+        refusal_under("所在地_連結表記,方書", &format!("{long},駅ビル")),
+        too_long("所在地_連結表記 + 方書", max + 5, max)
+    );
+    // Put together from its parts. An empty one gives nothing, and is not
+    // named.
+    assert_eq!(
+        refusal_under(
+            "所在地_連結表記,所在地_都道府県,所在地_市区町村,所在地_町字,建物名等(方書)",
+            &format!(",架空県,－,{long},駅ビル"),
+        ),
+        too_long(
+            "所在地_都道府県 + 所在地_町字 + 建物名等(方書)",
+            max + 8,
+            max
+        )
+    );
 }
