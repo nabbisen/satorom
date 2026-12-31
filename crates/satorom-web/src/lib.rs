@@ -22,6 +22,8 @@ mod view;
 
 #[cfg(test)]
 mod audit;
+#[cfg(test)]
+mod logged;
 
 pub use app::{Mode, Site, router};
 pub use clock::Clock;

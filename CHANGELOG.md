@@ -29,6 +29,9 @@ Nothing to set: unit 003/01 of
 - A variable that is not understood, `SATOROM_LOG` or `SATOROM_LISTEN`, is
   refused with its own name and other words than before, and ends the program
   with code 1 instead of 2.
+- The line of the log of a site that cannot read its catalog says the cause
+  in words, in the field `cause`, and no longer has the field `error`.
+  `/readyz` says the cause as the pages do.
 - A command without `SATOROM_DATABASE_URL` no longer ends with "is not set":
   it goes to the local socket in `/var/run/postgresql`, to the database
   `satorom`.

@@ -2,13 +2,28 @@
 //! lists them (unit 003/01).
 
 use std::ffi::OsString;
+use std::future::{Future, ready};
+use std::io;
 use std::net::SocketAddr;
+use std::sync::{Arc, Mutex};
+
+use axum::body::Body;
+use axum::http::Request;
+use hyper::service::Service as _;
+use hyper_util::service::TowerToHyperService;
+use satorom_domain::catalog::{
+    AreaCount, Catalog, CatalogError, PlaceDetail, PlacePage, PlaceQuery, SourceListing,
+};
+use satorom_domain::place::PlaceId;
+use satorom_domain::vocabulary::Vocabulary;
+use satorom_store::StoreError;
+use satorom_web::{Clock, Mode, Site, router};
+use time::Date;
 
 use super::{
     Listening, LogLevel, Taken, database, listen, listening, log, no_color, reachable, shown,
 };
 use crate::{database, serving};
-use satorom_store::StoreError;
 
 /// An environment that holds only what is given.
 fn environment<'a>(set: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<OsString> + 'a {
@@ -184,7 +199,100 @@ fn messages() -> Vec<String> {
             .map(str::to_owned)
             .collect::<Vec<_>>()
     }))
+    .chain([line_of_a_served_site()])
     .collect()
+}
+
+/// A catalog of a site that sets nothing, whose database is stopped.
+#[derive(Debug, Clone, Copy)]
+struct Stopped;
+
+/// The failure as the store gives it: its own words, over those of the driver,
+/// over those of the system.
+fn stopped<T>() -> Result<T, CatalogError> {
+    // The system's error 2: there is no such file, which the socket is here.
+    let driver =
+        anyhow::Error::from(io::Error::from_raw_os_error(2)).context("error connecting to server");
+    Err(CatalogError::new(StoreError::NotAtTheSocket(driver.into())))
+}
+
+impl Catalog for Stopped {
+    fn areas(&self) -> impl Future<Output = Result<Vec<AreaCount>, CatalogError>> + Send {
+        ready(stopped())
+    }
+
+    fn places(
+        &self,
+        _query: &PlaceQuery,
+    ) -> impl Future<Output = Result<PlacePage, CatalogError>> + Send {
+        ready(stopped())
+    }
+
+    fn place(
+        &self,
+        _id: PlaceId,
+    ) -> impl Future<Output = Result<Option<PlaceDetail>, CatalogError>> + Send {
+        ready(stopped())
+    }
+
+    fn sources(&self) -> impl Future<Output = Result<Vec<SourceListing>, CatalogError>> + Send {
+        ready(stopped())
+    }
+}
+
+/// What is written to the log, kept for the test.
+#[derive(Debug, Clone, Default)]
+struct Written(Arc<Mutex<Vec<u8>>>);
+
+impl io::Write for Written {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.0.lock().expect("the log").extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+/// The line of the log of a served site whose database is stopped, as the site
+/// writes it, without its time.
+fn line_of_a_served_site() -> String {
+    let written = Written::default();
+    let writer = written.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(move || writer.clone())
+        .with_ansi(false)
+        .without_time()
+        .finish();
+    let site = router(Site {
+        catalog: Stopped,
+        vocabulary: Vocabulary::builtin().expect("a valid vocabulary"),
+        clock: Clock::Fixed(Date::MIN),
+        mode: Mode::Live,
+    })
+    .expect("a site that can be made");
+    let request = Request::builder()
+        .uri("/readyz")
+        .body(Body::empty())
+        .expect("a request");
+    // The site bounds the time of a request.
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .expect("a runtime");
+    tracing::subscriber::with_default(subscriber, || {
+        runtime
+            .block_on(TowerToHyperService::new(site).call(request))
+            .expect("an answer");
+    });
+    let log = String::from_utf8(written.0.lock().expect("the log").clone()).expect("text");
+    // The line of the request itself is not the one that the page shows.
+    log.lines()
+        .filter(|line| line.contains("cannot be read"))
+        .map(str::trim)
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 #[cfg(unix)]

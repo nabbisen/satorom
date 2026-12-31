@@ -284,7 +284,10 @@ satorom serve
 It listens and logs like the demonstration, with the same settings
 `--listen`, `--reachable-from-other-machines` and `--log`. When the database cannot be reached, the pages say
 that the site cannot answer, `/readyz` says not ready, and the program
-carries on: it serves again when the database is back.
+carries on: it serves again when the database is back. The log says the
+cause, in the line that the
+[page of settings](../reference/settings.md#a-database-that-is-not-reached)
+shows.
 
 ## Connections and stopping
 

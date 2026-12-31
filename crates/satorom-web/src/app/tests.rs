@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::future::{Future, ready};
+use std::io;
 use std::num::NonZeroU32;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -36,6 +37,7 @@ use super::{Mode, Site, router};
 use crate::audit::{Finding, audit};
 use crate::clock::Clock;
 use crate::locale::Locale;
+use crate::logged::{listen, logged};
 use crate::ruby::is_kanji;
 
 /// The day on which the tests read the site.
@@ -1267,4 +1269,74 @@ async fn a_failure_is_reported_to_the_visitor_without_its_cause() {
         (ready.status, ready.body.as_str()),
         (StatusCode::SERVICE_UNAVAILABLE, "not ready\n")
     );
+}
+
+/// What a store says that cannot be reached: a failure with another under it,
+/// whose words come from outside and could move text on a screen.
+#[derive(Debug, thiserror::Error)]
+#[error("the store says where it looked")]
+struct NotReached(#[source] io::Error);
+
+/// A catalog that cannot be read, for a cause that has a cause under it.
+#[derive(Debug, Clone, Copy)]
+struct Lost;
+
+fn lost<T>() -> Result<T, CatalogError> {
+    let below = io::Error::other("gone\u{1b}[2J\r\n\u{202e}away");
+    Err(CatalogError::new(NotReached(below)))
+}
+
+impl Catalog for Lost {
+    fn areas(&self) -> impl Future<Output = Result<Vec<AreaCount>, CatalogError>> + Send {
+        ready(lost())
+    }
+
+    fn places(
+        &self,
+        _query: &PlaceQuery,
+    ) -> impl Future<Output = Result<PlacePage, CatalogError>> + Send {
+        ready(lost())
+    }
+
+    fn place(
+        &self,
+        _id: PlaceId,
+    ) -> impl Future<Output = Result<Option<PlaceDetail>, CatalogError>> + Send {
+        ready(lost())
+    }
+
+    fn sources(&self) -> impl Future<Output = Result<Vec<SourceListing>, CatalogError>> + Send {
+        ready(lost())
+    }
+}
+
+/// The line says the cause in words, with each cause under it, and what came
+/// from outside in it cannot act on a terminal. A page and `/readyz` write the
+/// same line.
+#[tokio::test]
+async fn the_log_says_the_cause_of_a_catalog_that_cannot_be_read_in_words() {
+    let site = site(Lost, Mode::Live);
+    for path in ["/en/places", "/readyz"] {
+        listen();
+        assert_eq!(
+            get(&site, path).await.status,
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+
+        let log = logged();
+        let said: Vec<&str> = log
+            .lines()
+            .filter(|line| line.contains("cannot be read"))
+            // The time of a line stands before the first space.
+            .filter_map(|line| line.split_once(' ').map(|(_, said)| said.trim_start()))
+            .collect();
+        assert_eq!(
+            said,
+            [concat!(
+                "ERROR satorom_web::app: the catalog cannot be read ",
+                r#"cause="the store says where it looked: gone\u{1b}[2J\r\n\u{202e}away""#
+            )],
+            "{path}: {log}"
+        );
+    }
 }

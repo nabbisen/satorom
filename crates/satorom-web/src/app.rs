@@ -1,6 +1,8 @@
 //! The site: its addresses and what answers at each of them.
 
+use std::error::Error as _;
 use std::future::{Future, ready};
+use std::iter::successors;
 use std::sync::Arc;
 
 use axum::Router;
@@ -141,9 +143,21 @@ impl<C> Shared<C> {
     /// The page that says that the catalog cannot be read. The cause goes to
     /// the log and not to the visitor.
     fn unreadable(&self, locale: Locale, error: &CatalogError) -> Response {
-        tracing::error!(error = %error, cause = ?std::error::Error::source(error), "the catalog cannot be read");
+        log_unreadable(error);
         self.trouble(locale, Trouble::Unavailable)
     }
+}
+
+/// Writes to the log why the catalog cannot be read: the cause, and each cause
+/// under it. The last of them are words of the database or of the system, so
+/// the whole is a text from outside: it is shown between quotation marks, with
+/// every character that could move or hide text written out.
+fn log_unreadable(error: &CatalogError) {
+    let cause = successors(error.source(), |&cause| cause.source())
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(": ");
+    tracing::error!(?cause, "the catalog cannot be read");
 }
 
 /// A page with its status.
@@ -356,7 +370,7 @@ async fn readyz<C: Catalog>(State(app): State<App<C>>) -> Response {
     match app.site.catalog.sources().await {
         Ok(_) => (StatusCode::OK, "ready\n").into_response(),
         Err(error) => {
-            tracing::error!(error = %error, "the catalog cannot be read");
+            log_unreadable(&error);
             (StatusCode::SERVICE_UNAVAILABLE, "not ready\n").into_response()
         }
     }

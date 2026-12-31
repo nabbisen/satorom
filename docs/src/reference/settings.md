@@ -111,7 +111,7 @@ satorom: this process may open only 60 files at a time, and the program needs 64
 ## A database that is not reached
 
 A command that cannot open a way into the database says what to do. What the
-database itself said is in the log at the level `debug`.
+database itself said, it writes to the log at the level `debug`.
 
 Refused over a local socket, where the command signs in as its own role: run
 it as the system user of that name, with the line that is printed. Where
@@ -148,8 +148,18 @@ a command starts, or later in one that runs:
 satorom: cannot connect to the database at the local socket in /var/run/postgresql. Is PostgreSQL installed, and does it run? Where the database of the site is somewhere else, SATOROM_DATABASE_URL names it
 ```
 
-A site that is being served does not write these words when it loses the
-database. Its log says `the catalog cannot be read`, with the cause as the
-program holds it.
+A site that is being served goes on when it loses the database: a visitor is
+told that the page cannot be shown now, and the log says why. Without the
+setting, where the database is stopped, the line is this, after its time:
+
+```text
+ERROR satorom_web::app: the catalog cannot be read cause="cannot connect to the database at the local socket in /var/run/postgresql. Is PostgreSQL installed, and does it run? Where the database of the site is somewhere else, SATOROM_DATABASE_URL names it: error connecting to server: No such file or directory (os error 2)"
+```
+
+`cause` holds what went wrong and each cause under it, with `: ` between them.
+Where the setting is given, it begins with `cannot connect to the database that
+SATOROM_DATABASE_URL names`. It ends in words of the database or of the system,
+so the whole stands between quotation marks, with every character that could
+move or hide text on a screen written out. `/readyz` writes the same line.
 
 Every other failure says what the database or the program says of it.
