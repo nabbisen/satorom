@@ -454,16 +454,40 @@ this unit holds for it: no wait without a limit.
 - A line that finds the writer full, or that the stream does not take,
   is lost and counted. The site goes on: a request is answered, and the
   program starts and ends, whether or not a line of the log could be
-  written. When the stream takes a line again, the writer first writes
-  one line that says how many were lost.
+  written.
+- **The log says how many lines are missing, at the place where they are
+  missing** (changed on 2026-12-31, after the sixth round: the rule
+  first put the notice before the next line that the stream takes,
+  wherever the loss was). Lines that the stream did not take are missing
+  before the next line that it takes, and the notice stands there. Lines
+  that found the writer full are missing after the lines that the writer
+  held then: the notice stands before the first line that was handed
+  over after them, and where none follows, after the last line that was
+  held. A notice in another place would mark a gap where there is none
+  and leave the gap unmarked. The notice is one line,
+  `satorom: 386 lines of the log are missing here`, at every level of
+  the log.
 - At its end the program waits at most 2 seconds for the lines that the
-  writer holds, and then ends with the code that it would have ended
-  with.
+  writer holds and for a notice that is still to be written, and then
+  ends with the code that it would have ended with. Told to stop, the
+  program so ends after 22 seconds at the most: 20 for the requests
+  that are under way, and 2 for its log where the stream does not take
+  it.
+- The message of a panic is a line like any other, and goes through the
+  writer.
 - The logging library's own report of a line that it could not write is
   switched off: it writes to the same stream.
 
 A constant and no setting, as the other limits are. The writer is built
 from the standard library; no package is added.
+
+**What the sixth round changed in the design (2026-12-31).** Beside the
+place of the notice, above: **a reason names the column that holds what
+it refuses.** A reading or an English name that is refused was reported
+under the column of the name, and an address under a column that the
+file may not have. The reason of a record that is set aside names the
+column of the file from which the text was read, and for an address
+that was put together, every column from which it was.
 
 ## 7. Data, state and lifecycle
 
