@@ -15,21 +15,21 @@ built is written here or into the RFC.
 | Unit | Title | Built by | Needs | State |
 |---|---|---|---|---|
 | [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | **Ready to be built** |
-| 02 | Reading again, and sources: the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0 | Waits for the release. File not written |
-| 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | Waits. File not written |
-| 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0 | Waits for the release. File not written |
-| 05 | The service, the proxy, and the gate `install` | Development team | Units 01 to 03 | Waits. File not written |
+| 02 | Reading again, and sources: the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
+| 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | File not written yet |
+| 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
+| 05 | The service, the proxy, and the gate `install` | Development team | Units 01 to 03 | File not written yet |
 | [06](./06-releases-that-can-be-trusted.md) | Releases that can be trusted: the archives, the list of contents, the workflow of a release, a rehearsal | Development team | Nothing | **Ready to be built**, after unit 01 |
 | 07 | Capacity: the size of a page as a test, the times measured | Development team | Unit 06: what is measured is the program as a release builds it | File not written yet |
 | 08 | The operator's guide in English and Japanese; the threat model of the deployment | Architect | Unit 05, side by side | Not begun |
 | 09 | The trial by somebody who did not write the guide; then the release | Architect, with a person whom the owner finds | Units 01 to 08 | Not begun |
 
-**Order.** One unit at a time. Unit 01 first. Then unit 06 and after it
-unit 07, which need nothing that waits. Units 02 to 05 follow in the order of their
-numbers once release 0.1.0 exists: the second change of the tables needs a
-first that is released, the check reads what that change adds, and the gate
-`install` runs the check. A unit starts when the owner says so, from the
-newest commit of `main`.
+**Order.** One unit at a time, unit 01 first. Release 0.1.0 exists since
+2026-12-31, so nothing waits for it any more, and the order is that of the
+numbers. A unit is never begun without its file: where the file of the
+next unit is not written yet, a later unit that has its file and needs
+nothing of the missing ones is built first. Today that is unit 06. A unit
+starts when the owner says so, from the newest commit of `main`.
 
 The file of a unit is written by the architect before the unit is given
 out, and not earlier than it can be exact: a unit file names messages word
