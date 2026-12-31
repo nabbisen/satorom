@@ -222,6 +222,22 @@ impl Served {
         Ok(String::from_utf8_lossy(&answer).into_owned())
     }
 
+    /// Asks for the health of the site over a connection that stays open, and
+    /// reads the answer to its end.
+    fn ask_and_stay(connection: &mut TcpStream) -> io::Result<String> {
+        connection.write_all(b"GET /healthz HTTP/1.1\r\nHost: x\r\n\r\n")?;
+        let mut answer = Vec::new();
+        let mut part = [0; 1024];
+        while !answer.ends_with(b"\r\n\r\nok\n") {
+            let read = connection.read(&mut part)?;
+            if read == 0 {
+                break;
+            }
+            answer.extend_from_slice(part.get(..read).unwrap_or_default());
+        }
+        Ok(String::from_utf8_lossy(&answer).into_owned())
+    }
+
     /// Tells the program to stop and returns what it wrote.
     fn stop(mut self) -> Result<Vec<String>, String> {
         self.told_to_stop()?;
@@ -280,6 +296,13 @@ fn log_of_a_demonstration(mut command: Command, port: u16) -> Result<Vec<String>
         .map(|_| served.connect())
         .collect::<io::Result<Vec<_>>>()
         .map_err(failed)?;
+    // Once each of them has been answered and stays, the program holds all of
+    // them and is full. Nothing else shows that it has taken them, and they do
+    // not all arrive in the order in which they were made. A connection that
+    // is closed before that would leave the program never full.
+    for connection in &mut held {
+        answered(Served::ask_and_stay(connection).map_err(failed)?)?;
+    }
     // Waits behind the others, and is answered when one of them is closed.
     let mut next = served.connect().map_err(failed)?;
     if let Some(one) = held.pop() {
