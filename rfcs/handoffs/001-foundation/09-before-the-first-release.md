@@ -7,6 +7,106 @@ and sections 8, 14 and 15.
 unit, for the six that never had one. Part 3 prepares FR-705.
 **Depends on.** Units 01 to 08, which are on `main`.
 
+## After the sixth review (2026-12-31)
+
+**The three steps of the sixth round are approved**, on `main` at
+`b4b3404`, and so is the correction of the test that failed on the
+build server.
+
+**What the fault of the fifth request was**, now that it is corrected:
+the program wrote each line of its log inside the request, with a write
+that waits. When the log could no longer be written, every request was
+closed without an answer. When nobody read the log any more, the program
+answered some hundred requests, then none, and could not be told to
+stop. The architect ran both cases against the program of `b4b3404`: it
+answers 3000 of 3000 requests with nobody reading its log, and ends with
+success.
+
+**The unit is not complete.** The review found one thing in the
+architect's own design of the sixth round, and took one of yours. Both
+are small, and they are the seventh round. The design changed first: RFC
+001, section 6, "What the fifth round changed in the design" (the place
+of the notice) and "What the sixth round changed in the design".
+
+### The seventh round
+
+**Step 1. The notice stands where the lines are missing**
+(`satorom`, `log_writer.rs`). You built what the unit said, and said in
+your request where the notice then stands. The unit was wrong. In the
+architect's run the notice stood before 1023 lines that were older than
+the loss: it marked a gap where there was none, and the gap itself was
+not marked.
+
+- Lines that the stream did not take: the notice stands before the next
+  line that the stream takes. As now.
+- Lines that found the writer full: the notice stands before the first
+  line that was handed over after them. Where no line follows, it is
+  written after the last line that the writer held, by itself.
+- Where both kinds are missing at one place, one notice gives their sum.
+- The end of the program waits for a notice that is still to be written,
+  within its 2 seconds.
+- The words: `satorom: 386 lines of the log are missing here`, and
+  `satorom: 1 line of the log is missing here`.
+
+Tests, each failing without the change. The stream of the tests lets one
+line through at a time, so that nothing depends on time:
+
+- the writer is full and lines are lost; the stream goes on; a line is
+  handed over after the held ones are written: the stream holds the held
+  lines, then the notice with the number lost, then the new line;
+- the same, and the new line is handed over while held lines are still
+  to be written: it is written after them, and the notice directly
+  before it;
+- the same, and no line follows: the notice is the last line, and the
+  end has waited for it;
+- your test of a stream that does not take a line stays, with the new
+  words;
+- `a_server_whose_log_nobody_reads_goes_on_and_ends_with_success`, or a
+  test beside it: after the requests the log is read on, and five more
+  requests are made. After the notice stand the lines of those five and
+  no line of an earlier request. The lines of requests that were read
+  and the number in the notice are together the number of requests.
+
+**Step 2. A reason names the column that holds what it refuses**
+(`satorom-import`). Your point 8, taken, and one more of the same kind
+that the architect ran: an address of 400 letters with a building was
+refused as `所在地_連結表記` with "404 characters", in a file that may
+not have that column.
+
+- A reading that is refused is reported under `名称_カナ`, an English
+  name under `名称_英語`.
+- An address that is refused is reported under the column of the file
+  from which it was read; where it was put together, with a building or
+  from its parts, under every column from which it was, joined by
+  ` + `.
+- Tests: one for each of the three, failing before the change.
+
+**Step 3. The book and the change log.** `running.md`: where the notice
+stands, and its words. `CHANGELOG.md`.
+
+**Evidence that the seventh request owes:** `stalled.py` run again,
+before and after, with the place of the notice counted; every gate; the
+run of the build server.
+
+**Answered, of what you asked in the sixth request:**
+
+1. The message of a panic through the writer: right, and the RFC says
+   so now.
+2. The words of the notice: changed, above, since the notice now stands
+   at the place. Without time and level, at every level: as you chose.
+3. Where the notice stands: step 1.
+4. A part of a line that a failing stream took stays, and a notice can
+   follow on that line: accepted. Lines that are missing at the very
+   end are told where the stream takes the notice within the 2 seconds,
+   by step 1; otherwise they are lost with the program.
+5. A thread that cannot be started ends the program: right. A program
+   that cannot start a thread cannot start what serves either.
+6. The 22 seconds: the architect's pages say so now.
+7. A sign in a column of codes, of degrees or of answers sets the record
+   aside: it stays so. A dash there can mean "none" or "not known", and
+   the program does not choose. Recorded as a known limit.
+8. Step 2.
+
 ## After the fifth review (2026-12-30)
 
 **The seven steps of the fifth round are approved**, on `main` at
