@@ -85,3 +85,41 @@ its words would break with the next version of the driver. It is said on
 the page of open questions as a known limit.
 
 **Waits.** Nothing.
+
+### 4. The reset on the build server: the cause is not found
+
+**Found.** What the message of run 52942301695 does not hold is the step and
+the log of the server, so it cannot say what happened. Tried on 2026-12-31
+against the program of that commit:
+
+- The lead. "no request" was sent in one piece 3,000 times, with 64 KiB of
+  further bytes behind it 200 times, and in two pieces 100 times. No
+  connection was reset: each got its answer and was closed.
+- The steps of the failed test, with 100 files and 52 held connections, 200
+  times: no failure.
+- A weakness of the helper. `free_port` releases the port before the program
+  binds it, and `Served::start` takes whatever accepts there as its own.
+  Where another server has the port, the program of the test ends with status
+  1, the helper does not notice, and every step goes to the other server. A
+  connection that waits in the queue of that server when it stops gets
+  exactly `Connection reset by peer (os error 104)`. Each part was shown by
+  hand. **Not shown:** that two tests met at one port in that run, which
+  should be rare.
+
+Something else, seen while trying. Twice the process tests did not end:
+`each_of_the_four_words_of_the_log_is_accepted_and_says_how_much_is_written`
+was still running after more than 12 minutes, and 40 times alone it passed in
+about 9 s. The cause is not known. It was a copy of the tests as they were,
+with a helper that names its steps, on 4 cores, while the guard paused the
+runs now and then. The gates have not hung. A look at the stuck threads needs
+a run under a debugger, which was not allowed on this computer.
+
+**If nobody answered.** The helper stays as it is, because the unit asks for
+the cause before anything changes. What I would do: each step of
+`log_of_a_demonstration` puts its name and the log of the server into the
+message of a failure, so that the next one says what happened; and after the
+first answer it looks that its own program still runs, and starts again at
+another port where it does not. The second narrows the weakness and does not
+close it.
+
+**Waits.** Point 6 of "After the first review".
