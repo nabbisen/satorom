@@ -99,6 +99,8 @@ milestones come first.
 | FR-705 | A site of every released version can be upgraded with its data | BR-11 | Proposed |
 | FR-706 | A reference configuration of the proxy gives TLS, limits on requests and the headers, and is started in a test | BR-11, BR-12 | Proposed |
 | FR-707 | The operator's guide exists in English and in Japanese | BR-11 | Proposed |
+| FR-708 | An operator takes a source off the public pages with one command, and puts it back with another. The record keeps everything, and the reason | BR-11, BR-12 | Proposed |
+| FR-709 | A release that reads a file differently can read a file that is on record again, and the program names every source that waits for it | BR-11, BR-12 | Proposed |
 
 ### M4 Contribute
 
@@ -179,6 +181,7 @@ person with the stated role; "gate" means a check that every change passes.
 | QR-S4 | Dependencies have no known vulnerability, come from the public registry, and carry a listed license | Built | Gate: `deny` |
 | QR-S5 | The web server cannot read the records, by the rights of its database role | Built | Gate `db`: `satorom-store`: `owner/tests.rs`; `satorom`: `tests/db.rs`, which gives the website rights that it must not have and asserts that `serve` does not start |
 | QR-S6 | The threat model is reviewed at every release, and a review by somebody outside the project precedes a public pilot | Built for the review at a release: the first is recorded in the threat model, for 0.1.0. The review from outside is Proposed (M7) | [Threat model](../design/security.md), "Record of reviews" |
+| QR-S7 | The program does not listen where other machines can reach it, unless it is told that they may | Proposed (M3). Today it warns | |
 
 ### Reliability and performance
 

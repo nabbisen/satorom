@@ -139,8 +139,9 @@ three failures that the platform exists to avoid, so the end is planned:
 
 ## What the program must offer for this (requirements of M3 and M7)
 
-Listed here so that they are not forgotten. FR-501 and FR-701 to FR-707
-are the requirements of M3; the RFCs of M3 and M7 settle the rest.
+Listed here so that they are not forgotten. FR-501 and FR-701 to FR-709
+are the requirements of M3. RFC 003, which is proposed and not accepted
+yet, designs them; the RFC of M7 settles the rest.
 
 - Withdrawing a batch or a whole source from publication, with one command.
 - Rebuilding the projection from the records. *Built:

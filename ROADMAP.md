@@ -38,6 +38,9 @@ risks and the decisions, is in the book:
   below, the first five are met. The sixth is the owner's approval of
   release 0.1.0. One limit of the first condition is stated: of the
   book, the second reader read the guide on running and no other page.
+- **The designs of M2 Experience and M3 Operate are proposed**, as RFC 002
+  and RFC 003, since 2026-12-31. They wait for the owner, and nothing of
+  them is built.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs

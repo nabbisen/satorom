@@ -26,6 +26,8 @@ listed under [Open questions and decisions](../project/open-questions.md).
 | [0011](0011-languages-and-easy-japanese.md) | Languages and Easy Japanese | Yes |
 | [0012](0012-no-third-party-runtime-services.md) | No third-party runtime services | Yes |
 | [0013](0013-a-batch-is-a-file-with-its-manifest.md) | A batch is a file with its manifest | In the domain and the import; the store is designed |
+| [0014](0014-one-machine-and-no-password.md) | One machine, system users for the roles, and no password | No. **Proposed** with RFC 003, not accepted yet |
+| [0015](0015-a-batch-names-its-reading.md) | A batch names the reading that read it | No. **Proposed** with RFC 003, not accepted yet |
 
 ## Writing one
 

@@ -139,7 +139,8 @@ pass every one of these checks and still be hard to use.
 - How screen readers read furigana.
 
 Which devices,
-browsers and assistive technologies the platform supports, how the
+browsers and assistive technologies the platform supports is proposed on
+the page [Environments of use](environments.md). That list, how the
 interface is built from patterns, and how accessibility is tested and by
 whom, is the work of milestone M2 *Experience*, which also brings users of
 assistive technology and readers of Easy Japanese to the pages. That needs

@@ -70,6 +70,9 @@ recommendation for each; none is settled.
 | 15 | Whether a read-only site with open data opens to the public after M2 and M3, who operates it, and whether the project runs a demonstration site | M3 ends |
 | 16 | Whether the vocabulary (the keys and the names of kinds of place and of attributes) is offered under CC0 1.0 as well as under Apache-2.0, so that open data which uses its terms carries no condition of the software's license | downloads of open data are designed (M6) |
 | 17 | Whether, how and in whose name the project tells a publisher about a fault that it finds in the publisher's file. The first import of a real list found one: [four readings of names](../reference/data-sources.md) | the first conversation with that publisher; no work waits for it |
+| 18 | Release 0.1.0, now that the second reading is done and unit 09 is complete | M1 is closed |
+| 19 | RFC 003 *Operate*, the design of M3, and with it: the system that a site is supported on ([ADR 0014](../adr/0014-one-machine-and-no-password.md)); that the build server may write the draft of a release and signs what it built; how a release is numbered when M3 ends before M2 | M3 starts |
+| 20 | RFC 002 *Experience*, the design of M2, and with it: the [environments of use](../design/environments.md) and their levels; who checks by hand at every release, and with which devices | M2 starts |
 
 ## Open
 
@@ -124,8 +127,8 @@ the people concerned.
   is not known: the three that were tried hold none.
 - A change of how a file is read does not reach a batch that is on
   record: the same file under the same manifest is not read in again.
-  How a site reads its files again after such a change is a question for
-  the design of M3.
+  RFC 003 proposes how a site reads its files again after such a change
+  ([ADR 0015](../adr/0015-a-batch-names-its-reading.md)).
 - There is no search by name. Japanese text needs folding of character
   forms before a search is dependable.
 - The descriptions of sources are assumed to be in Japanese.
@@ -136,15 +139,16 @@ the people concerned.
 - The checks of accessibility that run in the gates read the HTML and the
   stylesheet, and show every kind of page to one browser. They cannot
   replace a test with people.
-- Nothing has been tried behind a proxy.
+- No gate tries the program behind a proxy. It was tried once by hand, on
+  2026-12-31, for the design of M3
+  ([ADR 0014](../adr/0014-one-machine-and-no-password.md)).
 - The program serves at an address that other machines can reach, after a
-  warning. Whether it should refuse without an explicit setting is decided
-  with the proxy, in the design of M3.
+  warning. RFC 003 proposes that it refuses without an explicit setting.
 - The program holds at most 256 connections. Where it may open fewer files
   than that, the bound does not protect it: connections that say nothing
   can use the files up for 15 seconds at a time, and the log says that it
-  cannot accept. The check of an installation, in M3, should look at how
-  many files the program may open.
+  cannot accept. RFC 003 proposes that the program fits its bound to the
+  files that it may open.
 - A wrong value of a setting is refused with a message that names the
   argument, `--log` or `--listen`, also when the value came from the
-  environment. How settings are given and reported is designed in M3.
+  environment. RFC 003 proposes that a setting is named as it was given.

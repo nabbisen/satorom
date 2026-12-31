@@ -33,7 +33,13 @@ never renumbered.
 
 ## Proposed
 
-None.
+Written by the architect on 2026-12-31. The owner accepts them; nothing of
+them is built before that.
+
+| | RFC | Milestone |
+|---|---|---|
+| 002 | [Experience](./proposed/002-experience.md) | M2 |
+| 003 | [Operate](./proposed/003-operate.md) | M3 |
 
 ## Archive
 
@@ -42,13 +48,10 @@ None.
 ## Planned
 
 Not written yet. They follow the roadmap, which the owner approved on
-2026-12-28: M2 and M3 are planned work, and M4 to M7 are the direction, so
-the last four rows may change.
+2026-12-28: M4 to M7 are the direction, so these rows may change.
 
 | RFC | Milestone |
 |---|---|
-| Experience: the environments of use, the patterns and words of the interface, the plan of accessibility | M2 |
-| Operate: deployment, releases, installation, upgrade, backup and restore | M3 |
 | Contributions: accounts, observations by people, review, withdrawal | M4 |
 | Issues: referral, answers, organizations | M5 |
 | Evidence: overviews, downloads of open data, material on paper | M6 |

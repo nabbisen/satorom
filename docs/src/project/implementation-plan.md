@@ -34,7 +34,7 @@ work, the dependencies, the decisions and the risks.
 |---|---|---|---|
 | M1 | **Foundation** | Open data of a real municipality, stored and served as accessible pages in three languages | FR-101 to FR-114 |
 | M2 | **Experience** | The environments of use, the patterns and words of the interface, and the plan of accessibility, each tried with the people concerned | FR-601 to FR-606 |
-| M3 | **Operate** | A site that somebody who is not a developer can install, run, update and restore | FR-501, FR-701 to FR-707 |
+| M3 | **Operate** | A site that somebody who is not a developer can install, run, update and restore | FR-501, FR-701 to FR-709 |
 | M4 | **Contribute** | Contributions by people, with review, withdrawal and deletion, on a closed test site | FR-201 to FR-208 |
 | M5 | **Respond** | Issues that are referred, answered and followed up | FR-301 to FR-305 |
 | M6 | **Understand** | Overviews by area, downloads of open data, material on paper | FR-401 to FR-404 |

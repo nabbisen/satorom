@@ -27,6 +27,7 @@
 - [Threat model](design/security.md)
 - [Privacy](design/privacy.md)
 - [Accessibility](design/accessibility.md)
+- [Environments of use](design/environments.md)
 - [Testing strategy](design/testing-strategy.md)
 - [Decision records](adr/README.md)
   - [0001 Modular monolith](adr/0001-modular-monolith.md)
@@ -42,6 +43,8 @@
   - [0011 Languages and Easy Japanese](adr/0011-languages-and-easy-japanese.md)
   - [0012 No third-party runtime services](adr/0012-no-third-party-runtime-services.md)
   - [0013 A batch is a file with its manifest](adr/0013-a-batch-is-a-file-with-its-manifest.md)
+  - [0014 One machine, system users for the roles, and no password](adr/0014-one-machine-and-no-password.md)
+  - [0015 A batch names the reading that read it](adr/0015-a-batch-names-its-reading.md)
 
 # For contributors
 
