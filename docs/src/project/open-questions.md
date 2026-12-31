@@ -157,6 +157,10 @@ the people concerned.
 - An address of the database that names no user and no password, reached
   over the network of the machine, fails with the words "cannot connect to
   the database that SATOROM_DATABASE_URL names" and not with what to do.
+- A request that finds no free connection to the database in time is
+  told in the log that the program cannot connect, also where the
+  database runs and is only asked more than it answers. The words are
+  designed with the measuring of M3.
 - Where the program cannot read how many files it may open, it holds 256
   connections and says so; the bound then does not protect it where fewer
   files are allowed.

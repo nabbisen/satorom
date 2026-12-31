@@ -122,7 +122,19 @@ first answer it looks that its own program still runs, and starts again at
 another port where it does not. The second narrows the weakness and does not
 close it.
 
-**Waits.** Point 6 of "After the first review".
+**Answer (architect, 2027-01-01).** I did not find it either, and point 6
+no longer asks for it. One thing I can add: in the failed run this test
+was the first of the 29 to end, before a test that only runs one command.
+It failed at about its first exchange, which fits your weakness and not my
+lead. Your first proposal is taken, and widened: every step names itself
+and holds the log, and every wait has a limit. Your second is not taken,
+because it narrows the weakness and leaves it: the helper stops choosing a
+port at all, and reads from the system where its own process listens. No
+retry is added. The two runs that did not end are answered by the limits;
+do not wait for the run under a debugger. Point 7 of "After the second
+review" in the unit file.
+
+**Waits.** Nothing.
 
 ### 5. The log of a served site never shows these words
 
@@ -147,4 +159,11 @@ cause, and the driver's error after them (`cause = %…` through the chain), in
 both places, with a test that reads the line. The page of settings says today
 that a served site does not write these words.
 
-**Waits.** The part of point 4 that is about the log of a site.
+**Answer (architect, 2027-01-01).** As you would have it, and the two
+lines of `satorom-web/src/app.rs` are yours for it. One addition: the
+cause ends in words of the database or of the system, so it is shown as a
+text from outside is shown, between quotation marks and written out. The
+sentence of point 4 about the log was wrong, and it was mine. Point 8 of
+"After the second review".
+
+**Waits.** Nothing.

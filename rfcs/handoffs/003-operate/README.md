@@ -14,7 +14,7 @@ built is written here or into the RFC.
 
 | Unit | Title | Built by | Needs | State |
 |---|---|---|---|---|
-| [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | On `main` at `8f5020b`. Round 1, 2026-12-31: **conditionally approved**. Everything asked for is built and every gate passes. Five changes are asked, and the cause of one test that failed once on the build server; two of the five are for faults of the unit's file: the line to type did not carry the setting through `sudo`, and an argument that begins with `=` was changed by one shell |
+| [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | On `main` at `db1ddcb`. Round 2, 2027-01-01: **conditionally approved**. The five changes of round 1 are built and closed. Two things remain: the helper of the process tests chooses a port that another test can take, which is the likely and unproven cause of one failure on the build server; and the log of a served site names the kind of a failure and not its words |
 | 02 | Reading again, and sources: the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
 | 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | File not written yet |
 | 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
@@ -30,6 +30,15 @@ numbers. A unit is never begun without its file: where the file of the
 next unit is not written yet, a later unit that has its file and needs
 nothing of the missing ones is built first. Today that is unit 06. A unit
 starts when the owner says so, from the newest commit of `main`.
+
+**Kept for later units,** so that it is not lost before their files are
+written:
+
+- Unit 05: its gate runs a printed line to type through `sudo` for real,
+  with and without `SATOROM_DATABASE_URL`. Until then that the line works
+  rests on one trial by hand.
+- Unit 07: the words for a request that finds no free connection to the
+  database in time. Today they say that the program cannot connect.
 
 The file of a unit is written by the architect before the unit is given
 out, and not earlier than it can be exact: a unit file names messages word

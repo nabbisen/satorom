@@ -536,3 +536,123 @@ Each is broken on purpose once, as before.
 
 They are in `questions.md`: 1, your way is right; 2, point 1 above; 3 (a),
 point 4 above; 3 (b) stays as it is.
+
+## After the second review (2027-01-01)
+
+Round 2, on `db1ddcb`: **conditionally approved.** Points 1 to 5 and
+"Also" are built as asked, and are closed: every gate passes on the
+reviewer's computer, and the new lines were read back through `bash` and
+`zsh` again, with and without the setting. Two things remain. Both are the
+answers to questions 4 and 5, and neither is in what the program does for
+an operator at a terminal. Where this section and those above differ, this
+section holds.
+
+### 7. Point 6 is replaced: no test chooses a port, and a failure says where
+
+The cause of the reset is proven by nobody, not by the builder and not by
+the reviewer. Point 6 asked for the cause before anything changes. It no
+longer does.
+
+What the reviewer adds to the builder's evidence. In run 52942301695 the
+test that failed was the **first of the 29 to end**, before a test that
+only runs one command to its end. So it failed at about its first
+exchange, within about one start of the program, and not while it held 52
+connections. That fits the weakness that the builder found: a listener
+that is already there answers before the test's own program is up. It
+does not fit the reviewer's lead, which the builder tried 3,000 times.
+How often two tests can meet is an estimate of the reviewer and no
+measurement: the system gives such a port at random out of some
+thousands, so it is seldom, perhaps some runs in a thousand. Once in the
+dozens of runs so far is then not strange, and is no proof either.
+
+So the weakness is taken away where it begins, and the next failure of
+these tests has to say what happened:
+
+- **No test chooses a port.** `free_port` goes. The helper itself tells
+  the program `--listen 127.0.0.1:0`, and reads from the system where its
+  own process listens: the sockets of the process, each a link
+  `socket:[N]` in `/proc/PID/fd`, and the row of `/proc/net/tcp` that has
+  this N as its inode and the state `0A`, which is listening. Tried by the
+  reviewer on 2027-01-01 with the program at the level `error`, where it
+  writes nothing. Until the row is there the helper waits, with a limit.
+  Where the program ends first, the failure says how it ended and what it
+  wrote.
+- **Every failure of a helper names its step**, and holds what the program
+  has written so far and whether it still runs, or how it ended.
+- **Every wait of a helper has a limit:** connecting, writing, and reading
+  the log after the program was told to stop. A test that cannot end
+  becomes a test that fails and says where.
+- **Nothing is run again** because of any of this. A test is run again
+  only where the guard had stopped its process, as today.
+
+The helper then reads `/proc`, and since this unit what the program says
+at a start depends on `/proc` as well. The file says that its tests need a
+Unix system: it says Linux now, and its `cfg` says the same for the whole
+file.
+
+**The two runs that did not end.** They were seen in a copy of the tests
+with another helper, while the guard paused the runs. A test whose process
+was stopped during a run is run again, up to 30 times, and this test takes
+about 9 s a run without the pauses: 12 minutes can pass so, and nothing is
+stuck. So it is not shown that a test of the repository can hang, and not
+shown that it cannot. The limits above answer both: after them no wait of
+a helper is without an end. The run under a debugger is not needed for
+this unit. Do not wait for it.
+
+### 8. The log of a served site says the cause in words
+
+Question 5. The builder was right to stop at the border of the crate.
+These two lines of `satorom-web/src/app.rs` belong to the unit now:
+`unreadable` and `readyz`.
+
+Both write the same line, made in one place: the message
+`the catalog cannot be read`, and a field `cause` with the words of the
+cause and of each cause under it, joined by `: `. The last parts are words
+of the database or of the system, so the whole is shown as rule 2 of the
+README shows a text from outside: between quotation marks, with every
+character that could move or hide text written out. For a site that sets
+nothing, whose database is stopped:
+
+```text
+ERROR satorom_web::app: the catalog cannot be read cause="cannot connect to the database at the local socket in /var/run/postgresql. Is PostgreSQL installed, and does it run? Where the database of the site is somewhere else, SATOROM_DATABASE_URL names it: error connecting to server: No such file or directory (os error 2)"
+```
+
+The field `error` of today goes: it repeated the message. The page of
+settings says this line where it says today that a served site does not
+write these words.
+
+Point 4 said that a site read the words of `StoreError::Connect` in its
+log. It never did: the fault is this file's, and the builder found it.
+
+### Required tests of this round
+
+29. `Served::start` of a program that does not start, because it may open
+    60 files: the failure holds the program's own words and how it ended,
+    and comes within the limit of a step.
+30. A step that fails names itself and holds the log: shown with a program
+    that is ended under the helper.
+31. The line of point 8, read by a test in `satorom-web`: from a page and
+    from `/readyz`, with a cause that has a cause under it, and with a
+    control character in the lowest one, which is written out.
+32. The page of settings holds the line as the program writes it.
+
+Each is broken on purpose once. And say in the review request that a
+search finds no place left where a test takes a port and lets go of it
+before a program has it.
+
+### Evidence that the review request owes for this round
+
+The two sites of the builder's own evidence of round 2 again, with the
+server stopped while they serve: the two lines of the log.
+
+### Not for this unit
+
+A request that waits longer for a free connection of the pool than the
+pool waits is told today that the program "cannot connect", with or
+without a setting, and the database runs. The words for it are designed
+with unit 07, which measures the site under more requests than it
+answers. It is on the page of open questions as a known limit.
+
+### Answers to the questions
+
+They are in `questions.md`: 4, point 7 above; 5, point 8 above.
