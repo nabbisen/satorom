@@ -7,6 +7,51 @@ and sections 8, 14 and 15.
 unit, for the six that never had one. Part 3 prepares FR-705.
 **Depends on.** Units 01 to 08, which are on `main`.
 
+## After the seventh review (2026-12-31)
+
+**The unit is complete.** The three steps of the seventh round are
+approved, on `main` at `5238f48`. Nothing is left to do in this unit.
+
+The architect ran the cases again against that program. With nobody
+reading the log, 3000 of 3000 requests are answered; read on, the log
+holds one notice, `satorom: 1384 lines of the log are missing here`,
+after the 1616 lines that are older than the loss and before the lines
+of the five requests that came later. Where no line follows, the notice
+is the last line. A reading, an English name and an address that are
+refused are reported under their own columns. The three published lists
+are read as before.
+
+**What the unit did**, in seven rounds from 2026-12-30 to 2026-12-31:
+
+| | |
+|---|---|
+| Part 1, the second reading of units 01 to 06 | 92 rules broken on purpose, of which 10 failed no test; the guide followed, and used wrongly; every gate broken; the code read. 33 findings, F1 to F33: all accepted, all corrected, each with a test that fails without the correction |
+| Brought to light by the corrections | The site stopped with its log (found by the team in round 5); the notice of missing lines stood in the wrong place (a fault of the architect's design of round 5, found in round 6); a reason named the wrong column (found by the team in round 6). All corrected |
+| Part 2 | The program warns at start when other machines can reach its address |
+| Part 3 | A migration that was released stays as it was released: the list is in place, and empty until the commit of the first release enters `0001` |
+| Also | The program is built without what it does not use: three packages left the lock file |
+
+**Limits that were accepted, and where they are recorded.** On the page
+of open questions, under the known limits: a wrong setting is reported
+by the name of its argument also when it came from the environment;
+where the program may open fewer files than it holds connections, its
+bound on connections does not protect it; a change of how a file is
+read does not reach a batch that is on record; a dash where an answer,
+a number, a code or a position is expected sets the record aside. In
+the reviews: a part of a line that a failing stream took stays in the
+log; lines that are missing at the very end of the program are lost
+with it where the stream does not take their notice in time; a
+quotation mark inside a quoted cell that is not doubled is read as the
+library reads it.
+
+**Not tried by anybody:** the program behind a proxy; a disk that is
+really full; a screen reader; the Japanese of the messages read by a
+native reader.
+
+**What follows** is not work of this unit: the release 0.1.0 is the
+owner's to approve, and the architect's to make (the quality plan, "How
+a release is made").
+
 ## After the sixth review (2026-12-31)
 
 **The three steps of the sixth round are approved**, on `main` at

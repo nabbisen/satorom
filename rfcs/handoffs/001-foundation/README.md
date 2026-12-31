@@ -14,15 +14,15 @@ or into the RFC, not kept in a note beside the work.
 
 | Unit | Title | Built by | State | Review |
 |---|---|---|---|---|
-| 01 | Workspace, lints, gates, build server | Architect | On `main` | Not reviewed by a second person |
-| 02 | `satorom-domain` | Architect | On `main` | Not reviewed by a second person |
-| 03 | `satorom-import` | Architect | On `main` | Not reviewed by a second person. Tried with three real files |
-| 04 | `satorom-web` | Architect | On `main` | Not reviewed by a second person. Looked at once in a browser |
-| 05 | `satorom` (the program) | Architect | On `main` | Not reviewed by a second person |
-| 06 | The book, the RFC process, the decision records | Architect | On `main` | Not reviewed by a second person |
+| 01 | Workspace, lints, gates, build server | Architect | On `main` | Second reading in unit 09: every gate broken on purpose, the two scripts read |
+| 02 | `satorom-domain` | Architect | On `main` | Second reading in unit 09: its rules broken on purpose, its code read |
+| 03 | `satorom-import` | Architect | On `main` | Second reading in unit 09: its rules broken on purpose, its code read, used wrongly. Tried with three real files, again after the corrections |
+| 04 | `satorom-web` | Architect | On `main` | Second reading in unit 09: its rules broken on purpose, its code and its messages read. Every kind of page is checked in a browser by unit 08 |
+| 05 | `satorom` (the program) | Architect | On `main` | Second reading in unit 09: its code read, run from a fresh checkout by the guide, used wrongly |
+| 06 | The book, the RFC process, the decision records | Architect | On `main` | Second reading in unit 09 of the guide on running, which was followed from a fresh checkout. **The other pages of the book have had no second reader** |
 | [07](./07-store.md) | `satorom-store`: PostgreSQL, the projection, database roles | Development team | **Complete.** On `main` at `6424ca1` (2026-12-29) | Round 1, 2026-12-28, on `6212488`: conditionally approved. Round 2, 2026-12-28, on `5618f0a`: **conditionally approved**. Both conditions of round 1 are met: the website can change nothing, and the list of a real municipality was imported and served. One condition was left, on the tests (findings F3 and F4). Round 3, 2026-12-29, on `6424ca1`: **approved**. No stop of the test run fails a test, and what a test changes on the server is taken back when it fails |
 | [08](./08-rendered-pages.md) | Checks of rendered pages in a browser | Development team | **Complete.** On `main` at `8f2754f` (2026-12-29) | Round 1, 2026-12-29, on `1eddaf8`: conditionally approved. Round 2, 2026-12-29, on `3bed063`: conditionally approved. Round 3, 2026-12-29, on `8f2754f`: **approved**. The end of a browser looks again until nothing of it is left, and nothing was left after stops of minutes |
-| [09](./09-before-the-first-release.md) | Before the first release: a second reading of units 01 to 06; a line at start when other machines can reach the program; released migrations kept | Development team | Parts 2 and 3 are on `main`. Part 1, the second reading, is done: 33 findings, all corrected, and one fault more that the corrections brought to light, corrected on `main` at `b4b3404`. A seventh round is left, of two small steps. Not complete | Rounds 1 to 5, 2026-12-30: parts 2 and 3 approved; 33 findings accepted and their corrections approved. Round 6, 2026-12-31, on `b4b3404`: the program does not wait for its log, **approved**; the place of one notice was wrong in the design and is corrected in a seventh round |
+| [09](./09-before-the-first-release.md) | Before the first release: a second reading of units 01 to 06; a line at start when other machines can reach the program; released migrations kept | Development team | **Complete.** On `main` at `5238f48` (2026-12-31). The second reading brought 33 findings and its corrections three more; all are corrected | Seven rounds, 2026-12-30 to 2026-12-31. Round 7, on `5238f48`: **approved**, and the unit with it |
 
 Units 01 to 06 have no file of their own: they were built together as the
 foundation, and the book, the change log and the code describe them. The
