@@ -22,13 +22,14 @@ One foundation serves two needs:
 - **For the town.** What people observe is collected, checked, brought to
   whoever can act on it, and followed up.
 
-**State of the project (2026-12-31): the first milestone is built and
-reviewed, and not yet released.** The
+**State of the project (2026-12-31): the first milestone is released, as
+0.1.0, for trying.** The
 program reads the list of public toilets that a Japanese municipality
 publishes as open data, checks it, stores it in a database, and serves it
 as a website in Japanese, Easy Japanese (やさしい日本語) and English. It also
-serves a demonstration with invented data that needs no database. Nothing
-has been released. Contributions by people, referral of issues, and what an
+serves a demonstration with invented data that needs no database. Release
+0.1.0 is the source alone, and it is not ready to run a public site.
+Contributions by people, referral of issues, and what an
 operator needs to run a public site are designed or planned, not built. See
 the [roadmap](./ROADMAP.md).
 

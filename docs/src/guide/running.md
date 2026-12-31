@@ -1,9 +1,10 @@
 # Running satorom
 
 The program serves a demonstration, checks whether it can read a dataset,
-stores datasets in a database, and serves what is stored. Nothing has been
-released yet, and what an operator of a public site needs besides, from
-backups to limits of the rate of requests, is planned and not built: see
+stores datasets in a database, and serves what is stored. Release 0.1.0 is
+the source alone, for trying: the program is built from it, as below. What
+an operator of a public site needs besides, from backups to limits of the
+rate of requests, is designed and not built: see
 [Operations](operations.md).
 
 ## Build
@@ -16,6 +17,10 @@ git clone https://github.com/nabbisen/satorom
 cd satorom
 cargo build --release -p satorom
 ```
+
+This builds the trunk as it is today, which calls itself by the next
+version with `-dev`. To build a release, check out its tag before you
+build: `git checkout 0.1.0`.
 
 The program is `target/release/satorom`. It is one file. The demonstration
 and the check of a dataset need nothing else; the other commands need a

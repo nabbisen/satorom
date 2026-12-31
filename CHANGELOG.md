@@ -7,8 +7,18 @@ letter before the number.
 
 ## Unreleased
 
-The foundation, units 01 to 09 of [RFC 001](./rfcs/accepted/001-foundation.md).
-Nothing has been released yet.
+Nothing yet.
+
+## 0.1.0 - 2026-12-31
+
+The foundation, units 01 to 09 of [RFC 001](./rfcs/done/001-foundation.md).
+The first release. It is a release of the source, for trying: it is not
+ready to run a public site, and no built program comes with it.
+
+What it promises: a database that this version made is brought to every
+later version by `satorom db migrate`. Commands, settings, the addresses of
+pages and the formats that an operator writes may still change, and this
+file names each such change.
 
 ### Added
 
@@ -125,7 +135,7 @@ Nothing has been released yet.
   It serves as before.
 - A test holds the changes of the tables against the list of those that have
   been released, and fails when a released one is missing, renamed or changed.
-  Nothing has been released, so the list is empty.
+  This release enters the first, `0001_schema`.
 - Every wait on a connection has a limit: 15 seconds for the head of a
   request, 30 seconds from its beginning until the client has taken the
   answer. At most 256 connections are held at a time, and further ones wait.

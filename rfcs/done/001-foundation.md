@@ -1,6 +1,6 @@
 # RFC 001 — Foundation
 
-**Status.** Accepted (2026-12-28)
+**Status.** Implemented (0.1.0)
 **Tracks.** Milestone M1 of the roadmap: requirements FR-101 to FR-114 and the quality requirements that name M1 ([Requirements](../../docs/src/project/requirements.md)).
 **Touches.** The whole repository: the workspace, four crates and a fifth to come, the gates, the build server, the book, and this RFC process.
 

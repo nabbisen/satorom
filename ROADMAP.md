@@ -24,8 +24,8 @@ risks and the decisions, is in the book:
 
 ## Where the project stands (2026-12-31)
 
-- **Milestone M1 Foundation is built and reviewed, and waits for the
-  owner's approval of its release.** Nine units are complete. The ninth
+- **Milestone M1 Foundation is complete, and released as 0.1.0 on
+  2026-12-31.** Nine units are complete. The ninth
   gave the six units that the architect had built a second reader: the
   development team broke 92 of their rules on purpose, followed the
   guide and used the program wrongly, broke every gate, and read the
@@ -34,21 +34,22 @@ risks and the decisions, is in the book:
   that the site stated what its publisher had not; and a connection, and
   later the program's own log, could hold the program without end.
   After the corrections the list of public toilets of a real
-  municipality was imported and served again. Of the six conditions
-  below, the first five are met. The sixth is the owner's approval of
-  release 0.1.0. One limit of the first condition is stated: of the
-  book, the second reader read the guide on running and no other page.
+  municipality was imported and served again. The six conditions below
+  are met: the owner approved release 0.1.0 on 2026-12-31. One limit of
+  the first condition is stated: of the book, the second reader read the
+  guide on running and no other page.
 - **The designs of M2 Experience and M3 Operate are accepted**, as RFC 002
   and RFC 003, by the owner on 2026-12-31. Nothing of them is built. RFC
   002 is accepted for its design and its building; who checks by hand, and
   the sessions with people, wait for the co-design group. Four of the nine
-  units of M3 need release 0.1.0 to exist.
+  units of M3 needed release 0.1.0 to exist, and can be built now.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs
   no database. Behind both: it derives what is known about each place from
   dated statements, without a score.
-- Nothing has been released. People cannot contribute yet, and the program
+- Release 0.1.0 is a release of the source, for trying, and not for a
+  public site. People cannot contribute yet, and the program
   has nothing yet for running a public site over time.
 - The gates pass on the developer's machine and on the build server.
 
@@ -123,7 +124,9 @@ More than one layout of data. A review by people.
 6. the owner approves release 0.1.0. It is a release for trying, not for a
    public site.
 
-Design: [RFC 001](./rfcs/accepted/001-foundation.md). Work:
+All six are met, and release 0.1.0 was made on 2026-12-31.
+
+Design: [RFC 001](./rfcs/done/001-foundation.md). Work:
 [its handoff](./rfcs/handoffs/001-foundation/README.md).
 
 | Unit | Work | State |
@@ -421,7 +424,6 @@ coverage of the whole country. See the non-goals of the
 | Needed before | Decision |
 |---|---|
 | The first conversation with a partner | A working wording of the name and the tagline in Japanese |
-| M1 is released | The risks that are left at release 0.1.0 |
 | M2 can end | The co-design group, and how its work is paid |
 | M3 ends | Documents in Japanese for operators; whether the project runs a demonstration site, and where |
 | M4 starts | What M4 to M7 contain, defined again after M2 |

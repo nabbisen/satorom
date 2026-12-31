@@ -1,6 +1,6 @@
 # Unit 001/09 — Before the first release
 
-**RFC.** [RFC 001](../../accepted/001-foundation.md), section 6 "Unit 09",
+**RFC.** [RFC 001](../../done/001-foundation.md), section 6 "Unit 09",
 and sections 8, 14 and 15.
 **Requirements.** None new. Part 1 is the review that the
 [quality plan](../../../docs/src/project/quality-plan.md) asks of every

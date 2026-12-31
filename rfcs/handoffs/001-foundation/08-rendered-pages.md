@@ -1,6 +1,6 @@
 # Unit 001/08 — Checks of rendered pages
 
-**RFC.** [RFC 001](../../accepted/001-foundation.md), sections 6 and 11.
+**RFC.** [RFC 001](../../done/001-foundation.md), sections 6 and 11.
 **Requirements.** QR-A3; adds evidence at level 3 for QR-A1 and QR-A5.
 **Depends on.** Units 01 to 06. Not on unit 07.
 

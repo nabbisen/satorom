@@ -73,7 +73,7 @@ build server. A gate is never switched off to let a change pass.
    points;
 6. the architect has approved it.
 
-### A release is made when (proposed; first use with 0.1.0)
+### A release is made when (proposed; used for 0.1.0 on 2026-12-31)
 
 1. every unit of the milestone is approved and on `main`;
 2. the gates pass on the build server for the commit of the release;
@@ -90,7 +90,7 @@ build server. A gate is never switched off to let a change pass.
 8. an upgrade from the previous release has been tried with data;
 9. the owner approves.
 
-### How a release is made (authorized by the owner on 2026-12-30; first use with 0.1.0)
+### How a release is made (authorized by the owner on 2026-12-30; used for 0.1.0 on 2026-12-31)
 
 1. **One commit of the release**, on `main`. In it the change log's
    "Unreleased" becomes the version with its date, and a new, empty

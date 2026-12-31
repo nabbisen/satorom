@@ -105,6 +105,8 @@ was added on 2026-12-30, before the first release.
    been brought up to date;
 6. the owner has approved release 0.1.0.
 
+All six hold, and release 0.1.0 was made on 2026-12-31.
+
 ### M2 Experience
 
 | Work | Who | Needs |
@@ -182,7 +184,6 @@ engineering. If they begin late, the engineering waits finished.
 | Needed before | Decision of the owner | Otherwise |
 |---|---|---|
 | The first conversation with a partner | A working wording of the name and the tagline in Japanese | Partners meet a wording that changes afterwards |
-| M1 is released | The risks that are left at release 0.1.0 | M1 is built and not released |
 | M2 can end | The co-design group, and how its work is paid | The interface is designed without the people it is for |
 | M3 ends | Documents in Japanese for operators; whether the project runs a demonstration site, and where | The guide exists in English only |
 | M4 starts | What M4 to M7 contain, defined again after M2 | M4 is designed from a description that M2 may have overtaken |

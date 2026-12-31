@@ -1,8 +1,12 @@
 # Handoff of RFC 001 — Foundation
 
-The companion of [RFC 001](../../accepted/001-foundation.md): how its design
+The companion of [RFC 001](../../done/001-foundation.md): how its design
 is built and verified, unit by unit. The RFC decides; this handoff carries
 out. Where the two disagree, the RFC is right and this handoff has a defect.
+
+**RFC 001 is built and released**, as 0.1.0 on 2026-12-31. This page is kept
+as the record of how it was built, and its rules for every unit are those
+that the handoffs of the later RFCs point to.
 
 **This handoff is the assignment.** Whoever builds a unit works from three
 things as they stand on `main`: the RFC, this page, and the file of the

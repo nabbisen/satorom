@@ -40,6 +40,7 @@ below, from which these have left.
 | # | Decision |
 |---|---|
 | 19 | **RFC 003 *Operate*, the design of M3, is accepted**, and with it: a site is supported on the stable release of Debian, on x86-64 and 64-bit ARM ([ADR 0014](../adr/0014-one-machine-and-no-password.md)); a release gets the next number when it is made, whichever milestone it closes; the build server may write the draft of a release and signs what it built, and a person publishes; the operator's guide is written in Japanese as well, and a native reader reads it before the release (this settles 12 for the guide, and for nothing else); a demonstration site is not needed for M3 (15 stays open for later) |
+| 14, 18 | **Release 0.1.0 is approved, and was made on 2026-12-31**, with the [risks that are left](../design/security.md#risks-that-are-left) as the threat model lists them. On 2026-12-30 the owner had decided that they are reduced first, by one more unit: the second reading of the foundation (unit 09). The release is of the source, for trying, and is marked as not ready for production |
 | 20 | **RFC 002 *Experience*, the design of M2, is accepted for its eight units of design and building**, and with it the [environments of use](../design/environments.md) and their three levels. Who checks by hand at every release, with which devices, and the contact for reporting a barrier (8) stay open, and are decided with the co-design group (6) |
 
 After the acceptance, the owner asked that each point be held against what
@@ -81,11 +82,9 @@ recommendation for each; none is settled.
 | 11 | Whether photographs are accepted, and when | after contributions work without them |
 | 12 | Documents in Japanese for partners, and for operators beyond the guide of M3, beside the English ones. The guide itself is decided (19) | the first document that a partner is given |
 | 13 | A code of conduct, and how the project says that it is developed with the help of AI models | contributions from outside |
-| 14 | The [risks that are left](../design/security.md#risks-that-are-left) when M1 is released: accepted, or reduced first | release 0.1.0 |
 | 15 | Whether a read-only site with open data opens to the public after M2 and M3, who operates it, and whether the project runs a demonstration site | M3 ends |
 | 16 | Whether the vocabulary (the keys and the names of kinds of place and of attributes) is offered under CC0 1.0 as well as under Apache-2.0, so that open data which uses its terms carries no condition of the software's license | downloads of open data are designed (M6) |
 | 17 | Whether, how and in whose name the project tells a publisher about a fault that it finds in the publisher's file. The first import of a real list found one: [four readings of names](../reference/data-sources.md) | the first conversation with that publisher; no work waits for it |
-| 18 | Release 0.1.0, now that the second reading is done and unit 09 is complete | M1 is closed |
 
 ## Open
 

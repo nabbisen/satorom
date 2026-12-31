@@ -1,6 +1,6 @@
 # Unit 001/07 — The store
 
-**RFC.** [RFC 001](../../accepted/001-foundation.md), sections 5 to 11.
+**RFC.** [RFC 001](../../done/001-foundation.md), sections 5 to 11.
 **Requirements.** FR-113, FR-114, QR-S5; completes FR-106.
 **Depends on.** Units 01 to 06, which are on `main`.
 

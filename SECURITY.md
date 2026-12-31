@@ -30,8 +30,8 @@ cause is in this code, tell us as well.
 
 ## Supported versions
 
-Nothing has been released yet. From the first release on, the newest release
-gets security fixes.
+The newest release gets security fixes. That is 0.1.0, a release of the
+source for trying: it is not ready to run a public site.
 
 ## What the project does for security
 

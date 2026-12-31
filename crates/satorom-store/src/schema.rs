@@ -58,26 +58,22 @@ pub(crate) struct ReleasedMigration {
     pub(crate) checksum: &'static str,
 }
 
-/// Every migration that a release has shipped, in order. It is empty because
-/// nothing has been released.
+/// Every migration that a release has shipped, in order.
 ///
 /// The commit that makes a release adds here one entry for each migration of
-/// [`MIGRATIONS`] that no earlier release shipped:
-///
-/// ```text
-/// ReleasedMigration {
-///     release: "0.1.0",
-///     version: 1,
-///     name: "schema",
-///     checksum: "the 64 hexadecimal digits that `Migration::checksum` gives",
-/// },
-/// ```
+/// [`MIGRATIONS`] that no earlier release shipped, with the 64 hexadecimal
+/// digits that [`Migration::checksum`] gives as its checksum.
 ///
 /// An entry is never changed or removed afterwards. A database that a release
 /// has made holds the checksum, and the program refuses a database whose
 /// checksum differs from its own.
 #[cfg(test)]
-pub(crate) const RELEASED: &[ReleasedMigration] = &[];
+pub(crate) const RELEASED: &[ReleasedMigration] = &[ReleasedMigration {
+    release: "0.1.0",
+    version: 1,
+    name: "schema",
+    checksum: "22c8bb84bdcea7279e43c80c53d0f28c9a33bbc7cf49ca30a043a7c141de8beb",
+}];
 
 /// What a program's migrations have not kept of those that were released: one
 /// sentence for each released migration that is missing, or has another name,

@@ -23,7 +23,6 @@ never renumbered.
 
 | | RFC | Milestone | Handoff |
 |---|---|---|---|
-| 001 | [Foundation](./accepted/001-foundation.md) | M1 | [handoffs/001-foundation](./handoffs/001-foundation/README.md) |
 | 002 | [Experience](./accepted/002-experience.md) | M2 | [handoffs/002-experience](./handoffs/002-experience/README.md) |
 | 003 | [Operate](./accepted/003-operate.md) | M3 | [handoffs/003-operate](./handoffs/003-operate/README.md) |
 
@@ -36,6 +35,7 @@ people wait for the co-design group.
 | | RFC | Since |
 |---|---|---|
 | 000 | [RFC lifecycle policy](./done/000-rfc-lifecycle-policy.md) | 2026-12-28, with the foundation |
+| 001 | [Foundation](./done/001-foundation.md), milestone M1. Its [handoff](./handoffs/001-foundation/README.md) is kept as the record of how it was built | Release 0.1.0, 2026-12-31 |
 
 ## Proposed
 

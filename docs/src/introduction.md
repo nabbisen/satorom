@@ -38,7 +38,7 @@ Behind all of them is the same code: it keeps the license and the credit of each
 source, and it derives what is known about a place from the observations of
 it, by rules that a reader can follow, without a score.
 
-**Nothing has been released, and it is not ready to run a public site.** Not
+**Release 0.1.0 is for trying, and it is not ready to run a public site.** Not
 built yet: what an operator needs to run one, contributions by people,
 review and moderation, referral of issues to those who can act, and what
 follows from them. The [roadmap](https://github.com/nabbisen/satorom/blob/main/ROADMAP.md)

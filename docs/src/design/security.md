@@ -157,7 +157,10 @@ above are too low.
 
 ## Risks that are left
 
-For the owner to accept or to have reduced, at the release of M1:
+For the owner to accept or to have reduced, at the release of M1. On
+2026-12-30 the owner had them reduced first, by a second reading of the
+foundation (unit 09), and on 2026-12-31 approved release 0.1.0 with these
+left:
 
 | Risk | From | Could be reduced by |
 |---|---|---|
