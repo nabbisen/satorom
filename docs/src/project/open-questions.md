@@ -1,7 +1,7 @@
 # Open questions and decisions
 
 This page keeps apart what was decided, what was assumed, and what is open.
-It is as of 2026-12-30.
+It is as of 2026-12-31.
 
 ## Decided, and by whom
 
@@ -117,6 +117,11 @@ the people concerned.
 ## Known limits of the program today
 
 - One dataset layout is read, and from it not the opening hours.
+- A dash, or another sign alone, in a column of answers, of numbers, of
+  codes or of positions sets the record aside: it can mean "none" or "not
+  known", and the program does not choose. In a text that may be left out
+  it is read as an empty cell. Whether published lists write such cells
+  is not known: the three that were tried hold none.
 - A change of how a file is read does not reach a batch that is on
   record: the same file under the same manifest is not read in again.
   How a site reads its files again after such a change is a question for

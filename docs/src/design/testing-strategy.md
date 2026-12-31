@@ -109,17 +109,17 @@ counts cannot come from a second run. See
 
 ## The numbers today
 
-As of 2026-12-30: 491 tests. 428 of them need nothing but the repository;
+As of 2026-12-31: 503 tests. 440 of them need nothing but the repository;
 37 need a database, which the gate `db` starts; 26 need a browser, which
 the gate `e2e` drives, and are the tests of level 3.
 
 | Crate | Tests |
 |---|---|
 | `satorom-domain` | 152 |
-| `satorom-import` | 65 |
+| `satorom-import` | 67 |
 | `satorom-web` | 142 |
 | `satorom-store` | 35, of which 23 need a database |
-| `satorom` | 56, of which 14 need a database |
+| `satorom` | 66, of which 14 need a database |
 | `satorom-e2e` | 37, of which 26 need a browser |
 | `satorom-test-support` | 4 |
 
