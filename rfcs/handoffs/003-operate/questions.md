@@ -123,3 +123,28 @@ another port where it does not. The second narrows the weakness and does not
 close it.
 
 **Waits.** Point 6 of "After the first review".
+
+### 5. The log of a served site never shows these words
+
+**Found.** By hand, with the database stopped while `serve` ran, after the
+commits of the round. `satorom-web/src/app.rs` logs the cause of a catalog
+that cannot be read with `cause = ?…`, the debug form, so the line has the
+name of the kind and the driver's error and not the words:
+
+```text
+ERROR satorom_web::app: the catalog cannot be read error=the catalog cannot be read cause=Some(NotAtTheSocket(Error { kind: Connect, … }))
+```
+
+With the setting it has `cause=Some(Connect(…))`. So the words that point 4
+names, those of `StoreError::Connect`, were never in the log of a site: the
+sentence of the unit about them is not so. Point 4 holds for the error of the
+store and for what a command prints. The tests check the error, and could not
+see this. `/readyz` logs no cause at all.
+
+**If nobody answered.** Nothing in `satorom-web` changes: the unit does not
+name it, and it is a line of the log. I would have it log the words of the
+cause, and the driver's error after them (`cause = %…` through the chain), in
+both places, with a test that reads the line. The page of settings says today
+that a served site does not write these words.
+
+**Waits.** The part of point 4 that is about the log of a site.

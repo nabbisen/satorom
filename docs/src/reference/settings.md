@@ -142,10 +142,14 @@ satorom: the database server has no database named satorom. An installation by t
 ```
 
 Without the setting, where no connection can be had for another reason, when
-a command starts or later, while the site is served:
+a command starts, or later in one that runs:
 
 ```text
 satorom: cannot connect to the database at the local socket in /var/run/postgresql. Is PostgreSQL installed, and does it run? Where the database of the site is somewhere else, SATOROM_DATABASE_URL names it
 ```
+
+A site that is being served does not write these words when it loses the
+database. Its log says `the catalog cannot be read`, with the cause as the
+program holds it.
 
 Every other failure says what the database or the program says of it.
