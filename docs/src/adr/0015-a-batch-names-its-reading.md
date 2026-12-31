@@ -1,6 +1,6 @@
 # ADR 0015: A batch names the reading that read it
 
-**Status.** Proposed on 2026-12-31 by the architect, with RFC 003 (*Operate*). It is accepted when the owner accepts that RFC. It adds to [ADR 0013](0013-a-batch-is-a-file-with-its-manifest.md) and takes nothing of it back.
+**Status.** Accepted on 2026-12-31 by the owner, with RFC 003 (*Operate*). It adds to [ADR 0013](0013-a-batch-is-a-file-with-its-manifest.md) and takes nothing of it back.
 **Built.** No
 
 ## Context

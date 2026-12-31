@@ -1,0 +1,390 @@
+# Unit 003/01 — Nothing to set
+
+**RFC.** RFC 003 (`rfcs/accepted/003-operate.md`), sections 5 ("Nothing to set"), 6 ("Settings"), 8 and 9; ADR 0014
+**Requirements.** FR-704, QR-S7
+**Depends on.** Nothing. It starts when the owner says so.
+
+## Purpose
+
+When the unit is done, a site that is installed by the guide sets nothing:
+the program finds the database at the local socket of the system and
+connects as the role of the command that was run. Whoever runs a command as
+the wrong user is told which user, with the line to type. A wrong setting
+is named as it was given. The program no longer listens where other
+machines reach it unless it is told that they may, and it never listens as
+`root`. It holds no more connections than it may open files for. One page
+of the book lists every setting.
+
+It matters because every setting that an operator has to get right is a
+place where a site is set up by guessing, and because three of the known
+limits of release 0.1.0 are faults that an operator meets on the first day.
+
+## Background
+
+Read in the code, as it stands today:
+
+- `crates/satorom/src/main.rs`: the arguments, with `env = "SATOROM_LOG"`
+  and `env = "SATOROM_LISTEN"` given to the argument parser. A wrong value
+  from the environment is therefore refused with the name of the argument.
+- `crates/satorom/src/database.rs`, `address()`: the program ends when
+  `SATOROM_DATABASE_URL` is not set.
+- `crates/satorom-store/src/address.rs` and `connect.rs`: the address, the
+  rule that it names this machine, and the check that the connection is as
+  the role that the command needs.
+- `crates/satorom/src/serving.rs`: `LIMITS.connections` is 256, whatever
+  the process may open; `at_start` warns at an address that is no loopback
+  address, and serves there.
+
+Tried by hand on 2026-12-31 (ADR 0014, "What was tried"): on Debian 13 with
+its PostgreSQL 17 as it is packaged, a system user named like a role is let
+in over the local socket as that role, without a password, and another user
+is refused.
+
+## What changes
+
+### 1. Settings are read in one place
+
+A new module `crates/satorom/src/settings.rs` turns the arguments and the
+environment into the settings of the program, and keeps for each where it
+came from. The argument parser no longer reads the environment.
+
+| Setting | Argument | Variable | Takes | Without it |
+|---|---|---|---|---|
+| Where to listen | `--listen ADDRESS` | `SATOROM_LISTEN` | An IP address and a port | `127.0.0.1:8080` |
+| That other machines may reach the program | `--reachable-from-other-machines` | `SATOROM_REACHABLE_FROM_OTHER_MACHINES` | The argument takes no value. The variable takes `yes` or `no` | They may not |
+| How much is logged | `--log LEVEL` | `SATOROM_LOG` | `error`, `warn`, `info`, `debug` | `info` |
+| The database | none, as today | `SATOROM_DATABASE_URL` | An address of a database on this machine | The local socket (part 5) |
+
+- **An argument goes before its variable.** The variable is read only when
+  the argument is not given, as today.
+- **A wrong value of an argument** is refused by the argument parser, in
+  its own words, as today.
+- **A wrong value of a variable** is refused with the name of the variable.
+  The program ends with a failure before it does anything else. The words:
+
+  ```text
+  satorom: SATOROM_LOG is set to "verbose", which is not understood: it takes error, warn, info or debug
+  satorom: SATOROM_LISTEN is set to "localhost:8080", which is not understood: an IP address and a port are needed, as in 127.0.0.1:8080; a name such as localhost is not taken
+  satorom: SATOROM_REACHABLE_FROM_OTHER_MACHINES is set to "true", which is not understood: it takes yes or no
+  satorom: SATOROM_LOG is set and empty: give it a value, or unset it
+  satorom: SATOROM_LOG is not text
+  ```
+
+  The last two hold for each of the three variables, with its name. The
+  value is shown as `output` shows a text from outside, and at most its
+  first 64 characters, followed by `…` when it is longer. `yes` and `no`
+  are taken in small letters only.
+- **`--help` names each variable** in the help of its argument, as words of
+  the help: "Also taken from SATOROM_LISTEN."
+
+### 2. No listening where other machines reach the program
+
+`serve` and `demo`. The address is judged as `at_start` judges it today: it
+can be reached from other machines unless it is a loopback address, and an
+IPv4 address that is written inside IPv6 is judged as that address.
+
+- Without the setting, at such an address, the program does not start:
+
+  ```text
+  satorom: 0.0.0.0:8080 can be reached from other machines, and the program does not listen there unless it is told that they may. It speaks plain HTTP and does not limit requests: a site that others use needs a proxy with TLS in front of it on the same machine, and then the program listens at 127.0.0.1. If other machines are meant to reach the program itself, say so with --reachable-from-other-machines or with SATOROM_REACHABLE_FROM_OTHER_MACHINES=yes
+  ```
+
+- With the setting, at such an address, it starts and writes the warning of
+  today, unchanged.
+- At a loopback address the setting changes nothing, and nothing is said
+  about it.
+
+### 3. No listening as `root`
+
+`serve` and `demo` do not start when the effective user of the process is
+`root`. There is no setting that allows it.
+
+```text
+satorom: the program does not listen as the user root: a fault in a website would then have every right of the machine. Run it as a user that has no rights of its own. An installation by the guide runs it as satorom_web
+```
+
+The effective user is read from `/proc/self/status`: the second number of
+the line `Uid:`. Where that cannot be read, the program starts and writes
+one warning:
+
+```text
+could not look whether the program runs as the user root: /proc/self/status cannot be read
+```
+
+### 4. The bound of connections fits the files that the process may open
+
+`serve` and `demo`. The soft limit is read from `/proc/self/limits`, line
+`Max open files`. 48 files are kept for everything that is not a
+connection of a visitor: the eight connections to the database, the
+listener, the three standard streams, what the runtime needs, and a margin.
+
+| The process may open | The program |
+|---|---|
+| 304 files or more, or `unlimited` | holds 256 connections, and says nothing |
+| 64 to 303 | holds that number less 48, and writes the warning below |
+| fewer than 64 | does not start |
+| cannot be read | holds 256, and writes the second warning below |
+
+```text
+this process may open 100 files at a time, so the program holds 52 connections at a time and not 256. To hold 256 it has to be allowed 304 files or more: ulimit -n in a shell, LimitNOFILE= in a unit of systemd
+could not read how many files this process may open, so the program holds 256 connections at a time. Where the process may open fewer than 304 files, connections that say nothing can use them up
+```
+
+```text
+satorom: this process may open only 60 files at a time, and the program needs 64 to hold the fewest connections that it starts with, which is 16. Raise the limit: ulimit -n 1024 in a shell, LimitNOFILE=1024 in a unit of systemd
+```
+
+### 5. The database is found without a setting
+
+- **Without `SATOROM_DATABASE_URL`** the address is: the local socket in
+  the folder `/var/run/postgresql`, the database `satorom`, and as user the
+  role of the command. The folder and the name of the database are
+  constants of `satorom-store`, each named in one place.
+- **With `SATOROM_DATABASE_URL` and no user in it**, the user is the role
+  of the command.
+- **With a user in it**, the address is taken as it is, as today, and a
+  command still refuses a role that is not its own, in today's words.
+
+The role of a command: `serve` is `satorom_web`; `import apply` and
+`publication rebuild` are `satorom_keeper`; `db status` and `db migrate`
+are `satorom_owner`.
+
+What is said when the connection fails. "The role came from the command"
+means: the address named no user.
+
+| When | Words |
+|---|---|
+| The role came from the command, and the database refuses the sign-in (an error of the class 28 of SQLSTATE) | The first text below |
+| The address is the one without a setting, and the server says that there is no such database (3D000) | The second |
+| The address is the one without a setting, and no connection can be had for another reason | The third |
+| Everything else | Today's words, unchanged |
+
+```text
+satorom: the database did not let this command in as the role satorom_keeper. Run the command as the system user of that name:
+  sudo -u satorom_keeper satorom import apply manifest.toml toilets.csv
+If the database refuses that user as well, the role or the user is not there yet: an installation by the guide creates both
+```
+
+```text
+satorom: the database server has no database named satorom. An installation by the guide creates it. Where the database of the site has another name, SATOROM_DATABASE_URL names it
+```
+
+```text
+satorom: cannot connect to the database at the local socket in /var/run/postgresql. Is PostgreSQL installed, and does it run? Where the database of the site is somewhere else, SATOROM_DATABASE_URL names it
+```
+
+**The line to type** in the first text is `sudo -u`, the role, `satorom`,
+and the arguments of the program as they were given, in their order:
+
+- an argument that holds only letters and digits of ASCII and the signs
+  `_ @ % + = : , . / -` is written as it is;
+- any other argument is written between single quotes, and a single quote
+  inside it as `'\''`;
+- when an argument holds a control character or is not text, the line is
+  not made from the arguments. It is then the form of the command with the
+  words of its help: `sudo -u satorom_keeper satorom import apply MANIFEST DATA`.
+
+One sentence of today's messages becomes untrue and is changed. `NotReady`
+ends today with ", and then give a password to each role that they create".
+It becomes, after the statements, on a line of its own:
+
+```text
+A role needs a password only where SATOROM_DATABASE_URL gives one: by the guide, each role is used by the system user of its name and has none
+```
+
+### 6. The page of settings
+
+A new page of the book, `docs/src/reference/settings.md`, entered in
+`docs/src/SUMMARY.md` under the reference: every setting with its argument,
+its variable, what it takes and what holds without it; the role of each
+command; and every message of this unit that refuses a setting, word for
+word. A test holds the page against the program: each message of parts 1 to
+4 that the page quotes is one that the program can say. How the test finds
+the texts on the page is yours to decide; it must fail when a message
+changes in the program and not on the page.
+
+## What does not change
+
+- The words of the argument parser for a wrong argument.
+- The warning at an address that other machines reach.
+- The rule that the database is on this machine, and its messages.
+- The check of the role after a connection, and its message.
+- That the address of the database has no argument: a command line can be
+  seen by other users of the machine.
+- `satorom-web`, `satorom-domain`, `satorom-import`.
+- The first migration.
+
+## Required tests
+
+Each is a sentence of this file. Tests of the program as a process go where
+those of today are; the others beside their module.
+
+**Settings**
+
+1. For each of the three variables: a value that is not understood ends the
+   program with a failure and the words of part 1, and nothing is served.
+2. A variable that is set and empty, and one that is not text, likewise.
+3. A wrong value of an argument is refused with the name of the argument.
+4. With the argument given, a wrong value of its variable is not read: the
+   program starts.
+5. `--help` names each of the three variables, and `SATOROM_DATABASE_URL`
+   where a command needs the database.
+6. A value of a variable that holds a control character is shown harmless,
+   and one of 200 characters is cut.
+
+**Reachable**
+
+7. `demo` and `serve` at `0.0.0.0` and at `[::]`, without the setting: the
+   words of part 2, a failure, and nothing listens at the port.
+8. With the argument: it starts, and the warning of today is written.
+9. With the variable `yes`: it starts. With `no`: it refuses.
+10. At `[::ffff:127.0.0.1]`: it starts without the setting, and without a
+    warning.
+
+**`root`, and the files**
+
+11. From the text of a `status` file: the user 0 is refused; another user
+    is not; a text without the line, and no file, give the warning.
+12. From the text of a `limits` file, for 1024, 304, 303, 64, 63,
+    `unlimited`, and a text without the line: the bound, the warning or the
+    refusal of part 4.
+13. As a process whose limit was lowered to 100 before it started: the
+    warning with 100 and 52. Lowered to 60: the refusal.
+14. The bound that was found is the bound that holds: the tests of today's
+    bound pass with a bound of 52.
+
+**The database**
+
+15. Without the variable, for each command: the address is the socket in
+    `/var/run/postgresql`, the database `satorom`, the user the role of the
+    command.
+16. In the gate `db`: an address without a user connects as the role of the
+    command, and the command does its work.
+17. In the gate `db`: an address without a user, with the password of
+    another role, gives the first text of part 5, with the line to type.
+18. The line to type, from arguments: plain ones as they are; one with a
+    space; one with a single quote; one with a control character gives the
+    form of the command.
+19. The second and the third text of part 5, each from the failure that
+    brings it about. A failure of another kind gives today's words.
+20. No message of this unit holds the address of the database or a part of
+    it, but the name of the folder of the socket, which is a constant.
+
+**Not tested in this unit, and said in the review request:** a system user
+that the database lets in without a password, the wrong system user, and
+the program started as `root`. They need the three users, and are tests of
+the gate `install` (unit 05).
+
+## Required documentation
+
+- `docs/src/reference/settings.md`, as part 6 says.
+- `docs/src/guide/running.md`: the table of settings; that a command finds
+  the database without a setting, and where; the new refusals. Every
+  sentence there that this unit makes untrue.
+- `README.md`, where it shows a command that would now be refused.
+- `CHANGELOG.md`, under "Unreleased", **first** what can stop a site that
+  ran before: the program no longer listens where other machines reach it
+  without the setting, and no longer as `root`. Then the rest.
+- The help of each command.
+
+The pages under `docs/src/project/` and `docs/src/design/` are the
+architect's. Name in your review request each sentence there that the unit
+made untrue: the known limits on the page of open questions, the states of
+QR-S7 and FR-704 on the page of requirements, and what else you find.
+
+## Acceptance criteria
+
+1. Every required test exists, passes, and fails when its rule is broken.
+2. Every gate passes on the commit that is handed in, on the developer's
+   machine and on the build server.
+3. Every message of this file can be brought about by hand, with the
+   command that the review request gives for it.
+4. The page of settings lists every setting and every refusal, and the test
+   holds it.
+5. With `SATOROM_DATABASE_URL` set as before this unit, every command does
+   what it did.
+
+## Prohibited shortcuts
+
+- Reading the environment anywhere but in the module of the settings.
+- Judging "reachable" by anything but the rule of today.
+- A setting, an argument or a variable that allows listening as `root`, or
+  that switches a refusal of this unit off.
+- A new dependency, or code that is not safe Rust, to learn the user or the
+  limit. Where `/proc` does not say it, the program says that it could not
+  look.
+- Showing the database's own words to the operator in the place of the
+  words of part 5. They belong in the log, at the level `debug`, without
+  the address.
+- Running `sudo`, or anything else, from the program. The program prints
+  the line; the operator types it.
+- Changing a test of today so that it passes, but for the tests that state
+  the behavior which this unit changes on purpose: name each of those in
+  the review request.
+
+## Boundaries in the code
+
+- `crates/satorom/src/settings.rs` and `settings/tests.rs`: new.
+- `crates/satorom/src/main.rs`, `database.rs`, `serving.rs`, `demo.rs`:
+  what the parts above need.
+- `crates/satorom-store/src/address.rs`, `connect.rs`, `error.rs`, and
+  `owner.rs` for the one sentence: the address without a setting, the user
+  from the role, the kinds of failure. The store goes on knowing nothing of
+  arguments: the line to type is made by the program.
+- `crates/satorom/tests/`: the tests of the program as a process.
+- The pages that "Required documentation" names.
+
+## Compatibility
+
+- Whoever ran `serve` or `demo` at an address that other machines reach
+  has to add the setting. The change log says so first.
+- Whoever ran the program as `root` has to run it as another user.
+- Whoever set `SATOROM_DATABASE_URL` changes nothing.
+- A command without `SATOROM_DATABASE_URL` no longer ends with "is not
+  set". It tries the local socket.
+- The words of a wrong value from the environment change.
+
+## Security
+
+- The line to type is made from what the operator typed. It is printed to
+  that operator, and it must be safe to paste: this is why an argument with
+  a control character is not repeated, and why the quoting is tested.
+- A value of a variable that is shown is cut and made harmless.
+- The address of the database is never shown, as today.
+- The refusal at a reachable address is decided before anything listens.
+  A test holds that nothing listens at the port.
+- The check for `root` and the reading of the limit trust `/proc`. Where it
+  cannot be read, the program says so and goes on; it does not guess.
+
+## Known risks, and what was not tried
+
+- Whether the driver of the database gives the class of the failure for a
+  refused sign-in, and for a database that does not exist, in a form that
+  the store can tell apart, was not tried. Try it first.
+- Whether a process test can lower the limit of open files for the program
+  alone, on the build server as on a developer's machine, was not tried.
+- The local socket is where Debian puts it. On another system it is
+  elsewhere, and the setting names it. That is as ADR 0014 decides.
+- A reserve of 48 files is a judgment, not a measurement. Say in the review
+  request how many files the program really holds open when it serves
+  without visitors, as `/proc` shows it.
+
+## Evidence that the review request owes
+
+- The commit, and for each gate what was run and how it ended.
+- For each required test: its name, and how its rule was broken to see it
+  fail.
+- For each message of this file: the command that brings it about, and the
+  output as it was printed.
+- The tests of today that were changed, each with the reason.
+- The number of files that the program holds open, as the last risk asks.
+- What was not run.
+
+## When to stop and ask
+
+- The driver does not let the store tell the failures of part 5 apart.
+- The argument parser cannot do what part 1 needs without a second parser.
+- A message of this file reads wrongly when you see it in a terminal.
+- A rule of this file cannot hold together with a test of today that the
+  unit is not meant to change.
+- You find that something outside this unit has to change.

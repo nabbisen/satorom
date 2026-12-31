@@ -32,6 +32,21 @@ below, from which these have left.
 The municipality of the pilot is not decided: it is agreed with that
 municipality, before M7 starts.
 
+### Decided by the owner on 2026-12-31
+
+Each as the architect recommended. The numbers are those of the list
+below, from which these have left.
+
+| # | Decision |
+|---|---|
+| 19 | **RFC 003 *Operate*, the design of M3, is accepted**, and with it: a site is supported on the stable release of Debian, on x86-64 and 64-bit ARM ([ADR 0014](../adr/0014-one-machine-and-no-password.md)); a release gets the next number when it is made, whichever milestone it closes; the build server may write the draft of a release and signs what it built, and a person publishes; the operator's guide is written in Japanese as well, and a native reader reads it before the release (this settles 12 for the guide, and for nothing else); a demonstration site is not needed for M3 (15 stays open for later) |
+| 20 | **RFC 002 *Experience*, the design of M2, is accepted for its eight units of design and building**, and with it the [environments of use](../design/environments.md) and their three levels. Who checks by hand at every release, with which devices, and the contact for reporting a barrier (8) stay open, and are decided with the co-design group (6) |
+
+After the acceptance, the owner asked that each point be held against what
+the project wants of a design. Twelve points did not hold, and both RFCs
+were corrected before anything was built; each lists its corrections in its
+section 13.
+
 ## Assumed
 
 These were taken as given to get started. If one is wrong, tell us: some of
@@ -64,15 +79,13 @@ recommendation for each; none is settled.
 | 9 | Where a public site is hosted | the pilot |
 | 10 | Whether people under 16 can have an account | the design of accounts |
 | 11 | Whether photographs are accepted, and when | after contributions work without them |
-| 12 | Documents in Japanese for operators and partners, beside the English ones | M3 ends: the operator's guide |
+| 12 | Documents in Japanese for partners, and for operators beyond the guide of M3, beside the English ones. The guide itself is decided (19) | the first document that a partner is given |
 | 13 | A code of conduct, and how the project says that it is developed with the help of AI models | contributions from outside |
 | 14 | The [risks that are left](../design/security.md#risks-that-are-left) when M1 is released: accepted, or reduced first | release 0.1.0 |
 | 15 | Whether a read-only site with open data opens to the public after M2 and M3, who operates it, and whether the project runs a demonstration site | M3 ends |
 | 16 | Whether the vocabulary (the keys and the names of kinds of place and of attributes) is offered under CC0 1.0 as well as under Apache-2.0, so that open data which uses its terms carries no condition of the software's license | downloads of open data are designed (M6) |
 | 17 | Whether, how and in whose name the project tells a publisher about a fault that it finds in the publisher's file. The first import of a real list found one: [four readings of names](../reference/data-sources.md) | the first conversation with that publisher; no work waits for it |
 | 18 | Release 0.1.0, now that the second reading is done and unit 09 is complete | M1 is closed |
-| 19 | RFC 003 *Operate*, the design of M3, and with it: the system that a site is supported on ([ADR 0014](../adr/0014-one-machine-and-no-password.md)); that the build server may write the draft of a release and signs what it built; how a release is numbered when M3 ends before M2 | M3 starts |
-| 20 | RFC 002 *Experience*, the design of M2, and with it: the [environments of use](../design/environments.md) and their levels; who checks by hand at every release, and with which devices | M2 starts |
 
 ## Open
 
@@ -127,7 +140,7 @@ the people concerned.
   is not known: the three that were tried hold none.
 - A change of how a file is read does not reach a batch that is on
   record: the same file under the same manifest is not read in again.
-  RFC 003 proposes how a site reads its files again after such a change
+  RFC 003 designs how a site reads its files again after such a change
   ([ADR 0015](../adr/0015-a-batch-names-its-reading.md)).
 - There is no search by name. Japanese text needs folding of character
   forms before a search is dependable.
@@ -143,12 +156,12 @@ the people concerned.
   2026-12-31, for the design of M3
   ([ADR 0014](../adr/0014-one-machine-and-no-password.md)).
 - The program serves at an address that other machines can reach, after a
-  warning. RFC 003 proposes that it refuses without an explicit setting.
+  warning. RFC 003 designs that it refuses without an explicit setting.
 - The program holds at most 256 connections. Where it may open fewer files
   than that, the bound does not protect it: connections that say nothing
   can use the files up for 15 seconds at a time, and the log says that it
-  cannot accept. RFC 003 proposes that the program fits its bound to the
+  cannot accept. RFC 003 designs that the program fits its bound to the
   files that it may open.
 - A wrong value of a setting is refused with a message that names the
   argument, `--log` or `--listen`, also when the value came from the
-  environment. RFC 003 proposes that a setting is named as it was given.
+  environment. RFC 003 designs that a setting is named as it was given.

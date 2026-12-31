@@ -1,13 +1,17 @@
 # RFC 002 — Experience
 
-**Status.** Proposed (2026-12-31)
+**Status.** Accepted (2026-12-31)
 **Tracks.** Milestone M2 of the roadmap: requirements FR-601 to FR-606 and QR-A6 ([Requirements](../../docs/src/project/requirements.md)).
 **Touches.** Four pages of the book that are new, and the page on accessibility; the checks in a browser; the demonstration, which gains pages of patterns; the pages of M1; the site's own page on accessibility.
 
-**Who accepts it.** The owner. What the owner is asked to decide with it is
-listed in section 13. Eight of its eleven units are design and building,
-and can begin when it is accepted; two of them need a reader or a contact
-to be finished. The milestone cannot end without the people of section 13.
+**Accepted** by the owner on 2026-12-31, for its eight units of design and
+building (units 01 to 08), and with them the environments of use as their
+page lists them. Two of the eight need a reader or a contact to be
+finished. The three points of section 13 that concern people are decided
+with the co-design group, and units 09 to 11 wait for it. The milestone
+cannot end without them. The owner asked that each point be held against
+what the project wants of a design before anything is built: three points
+did not hold, and section 13 lists them.
 
 ## 1. Problem and motivation
 
@@ -85,7 +89,8 @@ tell about a barrier, with a way that does not need the web.
 **A person who tries the demonstration** finds a section of patterns: each
 pattern as a page that can be used, in the three languages. A form can be
 filled in wrongly and says what is wrong; a step can be confirmed; a state
-changes. Nothing that is typed is kept after the answer.
+changes. Nothing that is typed is kept after the answer, and every page of
+the section says so, and says that it is a demonstration.
 
 **A reader of the book** finds four new pages: the environments, the
 interface, the glossary, and the plan of accessibility.
@@ -101,7 +106,7 @@ interface, the glossary, and the plan of accessibility.
 | A mistake | Where it is said, in which words, how the focus gets there without script, what stays filled in |
 | A confirmation | What was done, what happens next, how to take it back |
 | A state that changes | How a page says that something is waiting, answered or closed, and since when |
-| Signing in | By a link that is sent, without a password; what a person sees at each step; the one cookie that this needs, and what is said about it |
+| Signing in | Without a password, by something that is sent to the person: a link or a short code. The pattern shows both, and what a person sees at each step; which of them a site uses, and how it is kept safe, is decided by the RFC of M4, after people have tried both. The one cookie that signing in needs, and what is said about it |
 | A time limit | When there is one, how it is said beforehand, and how more time is asked for without script |
 | An error of the site | Not found, cannot answer, too many requests |
 | A map | When one helps, and what stands beside it for those who cannot use one |
@@ -125,8 +130,15 @@ that is not a page there does not exist.
 
 - A form of the demonstration is sent and answered by the program. It
   reads at most a few kilobytes, of a form and nothing else, and keeps
-  nothing after its answer. What a later page has to know travels in the
-  address.
+  nothing after its answer.
+- **What a person types never travels in an address.** An address stays in
+  the history of a browser, in what a person copies to somebody else, and
+  in the log of a proxy. A form is sent in the body of a request. A mistake
+  is answered at once, with the form as it was filled in. Where a later
+  step needs an earlier answer, the page carries it in the form and sends
+  it again. The page that confirms repeats nothing that was typed.
+- Every page of patterns says at its top that it is a demonstration and
+  that nothing typed there is kept or sent on, in the language of the page.
 - The pattern of signing in shows every step and sends nothing.
 - No pattern needs a script. Where a script would add comfort, the pattern
   says what the page does without it, and M2 adds no script.
@@ -182,8 +194,10 @@ in writing.
   bounded size, keep nothing, and what they show of it is text and never
   markup (T-05, QR-S2). The threat model gains this entry, with the rule
   that `serve` has no such address.
-- **What travels in an address** is shown back to the visitor. It is
-  checked like any query, and nothing in it is trusted.
+- **What a person types** is shown back to that person in the answer to
+  the same request, as text, and goes nowhere else: not into an address,
+  not into the log, which names the kind of page and nothing of a request,
+  and not into a later request unless the person sends it again.
 - **The pattern of signing in** sets no cookie and sends no mail in M2. It
   states what M4 will have to hold: one cookie, for the session only, that
   script cannot read.
@@ -224,15 +238,28 @@ every release from now on, and section 13 asks who bears it.
 
 ## 13. Risks and unresolved questions
 
-**For the owner to decide with this RFC:**
+**Decided by the owner with this RFC, on 2026-12-31:** the environments
+and their levels, as the page of environments lists them; and that the
+eight units of design and building begin.
+
+**Still the owner's, decided with the co-design group:**
 
 | | Proposed |
 |---|---|
-| The environments and their levels | As the page of environments lists them |
 | Who does the checks by hand, at every release | People of the co-design group, paid for it, with the owner as the fallback for what the owner can do. Without somebody, level 2 is empty and the page of environments has to say so |
 | The devices and the license that level 2 needs | A license of PC-Talker, or a participant who has one; an iPhone and an Android telephone |
 | The co-design group, and how its work is paid (D6) | As recommended before: a small paid group and one partner organization. Units 09 to 11 wait for it |
 | A contact for reporting a barrier (D8) | A role address for mail now, named on the site's page on accessibility; a way without the web with the operator of a site |
+
+**Corrected on 2026-12-31, after the acceptance and before anything was
+built.** The owner asked for each point to be held against what the
+project wants of a design. These did not hold:
+
+| | What did not hold | Now |
+|---|---|---|
+| 1 | "What a later page has to know travels in the address." What a person types would then stay in the history of the browser, in a copied link and in the log of a proxy. The patterns are the model for the forms of M4, where what is typed is personal | What a person types never travels in an address (section 6) |
+| 2 | A person who tries a form of the demonstration could believe that what they type is sent somewhere | Every page of patterns says that it is a demonstration and that nothing is kept |
+| 3 | The pattern of signing in named one way, a link that is sent, in a cell of a table. That is a decision about security and about what people can use, taken without either | The pattern shows a link and a code. The RFC of M4 decides, after people have tried both |
 
 **Risks:**
 

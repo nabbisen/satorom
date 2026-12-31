@@ -199,8 +199,9 @@ each, are with the owner. What was decided and what is open is on the page
 
 ## Releases
 
-- One release for each milestone: 0.1.0 to 0.7.0. A tag has no letter before
-  the number.
+- One release for each milestone. Release 0.1.0 closes M1; a later release
+  gets the next number when it is made, whichever milestone it closes. A
+  tag has no letter before the number.
 - A release for a defect (0.1.1) is made when a released version needs it,
   with the owner's confirmation.
 - Version 1.0.0 is a decision of the owner. Nothing in this plan implies it:

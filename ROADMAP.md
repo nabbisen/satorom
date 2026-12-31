@@ -38,9 +38,11 @@ risks and the decisions, is in the book:
   below, the first five are met. The sixth is the owner's approval of
   release 0.1.0. One limit of the first condition is stated: of the
   book, the second reader read the guide on running and no other page.
-- **The designs of M2 Experience and M3 Operate are proposed**, as RFC 002
-  and RFC 003, since 2026-12-31. They wait for the owner, and nothing of
-  them is built.
+- **The designs of M2 Experience and M3 Operate are accepted**, as RFC 002
+  and RFC 003, by the owner on 2026-12-31. Nothing of them is built. RFC
+  002 is accepted for its design and its building; who checks by hand, and
+  the sessions with people, wait for the co-design group. Four of the nine
+  units of M3 need release 0.1.0 to exist.
 - The program reads a municipality's list of public toilets, checks it,
   stores it in a database, and serves it as accessible pages in three
   languages. It also serves a demonstration with invented data that needs
@@ -55,12 +57,12 @@ risks and the decisions, is in the book:
 | | Milestone | In one sentence | Release |
 |---|---|---|---|
 | **M1** | **Foundation** | Open data of a municipality is read, stored and served as accessible pages in three languages | 0.1.0 |
-| **M2** | **Experience** | It is settled for whom the interface is, on which devices and with which assistive technology it must work, how its pages and words are built, and how its accessibility is proven | 0.2.0 |
-| **M3** | **Operate** | Somebody who is not a developer can install a site, run it, update it and bring it back from a backup | 0.3.0 |
-| **M4** | **Contribute** | People state what they observed, and what they state is reviewed, can be taken back and can be deleted | 0.4.0 |
-| **M5** | **Respond** | A barrier that should change is brought to whoever can act on it, and the answer and what follows are public | 0.5.0 |
-| **M6** | **Understand** | What is known becomes evidence: overviews by area, open data to download, material on paper | 0.6.0 |
-| **M7** | **Pilot readiness** | A site with contributions can be run for the public: legal texts, the handling of people's data and of abuse, reviews from outside | 0.7.0 |
+| **M2** | **Experience** | It is settled for whom the interface is, on which devices and with which assistive technology it must work, how its pages and words are built, and how its accessibility is proven | The next number |
+| **M3** | **Operate** | Somebody who is not a developer can install a site, run it, update it and bring it back from a backup | The next number |
+| **M4** | **Contribute** | People state what they observed, and what they state is reviewed, can be taken back and can be deleted | The next number |
+| **M5** | **Respond** | A barrier that should change is brought to whoever can act on it, and the answer and what follows are public | The next number |
+| **M6** | **Understand** | What is known becomes evidence: overviews by area, open data to download, material on paper | The next number |
+| **M7** | **Pilot readiness** | A site with contributions can be run for the public: legal texts, the handling of people's data and of abuse, reviews from outside | The next number |
 | | *Pilot* | A public pilot in one area with its partners | |
 
 ```text
@@ -68,6 +70,12 @@ risks and the decisions, is in the book:
                  │                    ├──▶ M4 Contribute ──▶ M5 Respond ──▶ M6 Understand ──▶ M7 Pilot readiness ──▶ Pilot
                  └──▶ M3 Operate ─────┘
 ```
+
+Each milestone ends with a release. Release 0.1.0 closes M1. A later
+release gets the next number when it is made, whichever milestone it
+closes: a version has to rise with time, and M3 may end before M2. An
+earlier form of this table gave each milestone a number, 0.2.0 to 0.7.0;
+the owner decided this on 2026-12-31, with RFC 003.
 
 M2 and M3 do not depend on each other and can be worked on side by side:
 M2 is mostly design and work with people, M3 is mostly engineering.
@@ -186,7 +194,7 @@ Parts 2 and 5 need the co-design group, which is the owner's to convene.
 4. sessions with people have taken place for every group of people that
    part 2 names, and every finding has an answer on record;
 5. the pages of M1 follow the patterns;
-6. the owner approves release 0.2.0.
+6. the owner approves the release.
 
 ### M3 Operate
 
@@ -239,7 +247,7 @@ M7, because there is none before M4.
 4. the threat model covers the deployment, and the owner has decided the
    risks that are left;
 5. the capacity targets are measured, and met or changed by a decision;
-6. the owner approves release 0.3.0.
+6. the owner approves the release.
 
 ### M4 Contribute
 
@@ -278,7 +286,7 @@ open questions of law, and a privacy impact assessment has been reviewed.
    every finding has an answer on record;
 4. the threat model and the page on privacy are true for accounts and
    contributions, and the findings of the impact assessment are handled;
-5. the owner approves release 0.4.0.
+5. the owner approves the release.
 
 ### M5 Respond
 
@@ -308,7 +316,7 @@ and to answer issues in a test.
 2. in a test with a real partner, an issue has gone the whole course, and
    an improvement was confirmed by a new observation;
 3. the threat model covers organizations and their representatives;
-4. the owner approves release 0.5.0.
+4. the owner approves the release.
 
 ### M6 Understand
 
@@ -337,7 +345,7 @@ persons.
    threshold is published, each shown by a test;
 3. a partner has used a summary or a printed form for a real purpose, and
    what they found is on record;
-4. the owner approves release 0.6.0.
+4. the owner approves the release.
 
 ### M7 Pilot readiness
 
@@ -369,7 +377,7 @@ agreed, and the operator is in place.
 3. an incident and a request about personal data have been rehearsed on a
    site that was installed as M3 describes;
 4. the operator, the partners and the owner agree that the site may open;
-5. the owner approves release 0.7.0.
+5. the owner approves the release.
 
 ### Pilot
 

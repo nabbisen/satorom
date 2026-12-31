@@ -1,11 +1,13 @@
 # RFC 003 — Operate
 
-**Status.** Proposed (2026-12-31)
+**Status.** Accepted (2026-12-31)
 **Tracks.** Milestone M3 of the roadmap: requirements FR-501, FR-701 to FR-709, QR-R3 to QR-R5 and QR-S7 ([Requirements](../../docs/src/project/requirements.md)).
 **Touches.** The program and the store; a new gate; the build server, which gains a workflow that builds a release; the guides of the book; two decision records.
 
-**Who accepts it.** The owner. Nothing of it is built before that. What the
-owner is asked to decide with it is listed in section 13.
+**Accepted** by the owner on 2026-12-31, as proposed, with the five points
+of section 13. The owner asked that each point be held against what the
+project wants of a design before anything is built. Nine points did not
+hold, and are corrected in this text: section 13 lists them.
 
 ## 1. Problem and motivation
 
@@ -60,8 +62,8 @@ architect's.
 
 | Unit | Delivers | Requirements |
 |---|---|---|
-| 01 | Nothing to set: the database found at the local socket, the role taken from the command, plain words when the wrong user runs a command; a wrong setting named as it was given; no listening where other machines reach the program unless it is told so; the bound of connections fitted to the files it may open; the reference of settings | FR-704, QR-S7 |
-| 02 | Reading again, and sources: the number of a reading, the first change of the tables after a release, `satorom source list`, `withdraw` and `restore` | FR-708, FR-709 |
+| 01 | Nothing to set: the database found at the local socket, the role taken from the command, plain words when the wrong user runs a command; a wrong setting named as it was given; no listening where other machines reach the program unless it is told so, and none as `root`; the bound of connections fitted to the files it may open; the reference of settings | FR-704, QR-S7 |
+| 02 | Reading again, and sources: the number of a reading, the first change of the tables after a release, what is published names the release that made it; `satorom source list`, `withdraw` and `republish` | FR-708, FR-709 |
 | 03 | Knowing the state: `satorom check`, `satorom publication status`, and `db status` that says what a waiting change does | FR-703 |
 | 04 | Two releases of PostgreSQL in the gate `db`; the upgrade from every released version as a part of that gate | FR-705 |
 | 05 | The service and the proxy: the unit, the configuration of the proxy and of the log, the pages that the proxy answers with; a gate `install` that follows the guide on the supported system, through to a restored backup | FR-701, FR-706, QR-R5 |
@@ -72,7 +74,7 @@ architect's.
 
 Units 02 and 04 need release 0.1.0 to exist: the first change of the tables
 after a release, and the upgrade from one, cannot be built before there is
-one. Unit 01 needs nothing.
+one. Units 03 and 05 need unit 02. Units 01, 06 and 07 need nothing.
 
 ## 5. Behavior that people see
 
@@ -103,7 +105,7 @@ a certificate for a real name, is marked as such in the guide.
 | Setting | Given as | Without it |
 |---|---|---|
 | Where to listen | `--listen`, `SATOROM_LISTEN` | `127.0.0.1:8080` |
-| That other machines may reach the program | `--reachable-from-other-machines`, `SATOROM_REACHABLE_FROM_OTHER_MACHINES=yes` | They may not |
+| That other machines may reach the program | `--reachable-from-other-machines`, `SATOROM_REACHABLE_FROM_OTHER_MACHINES` with `yes` or `no` | They may not |
 | How much is logged | `--log`, `SATOROM_LOG` | `info` |
 | The database | `SATOROM_DATABASE_URL` | The local socket in `/var/run/postgresql`, the database `satorom` |
 
@@ -120,7 +122,11 @@ a certificate for a real name, is marked as such in the guide.
 - **Where other machines can reach the address, the program does not
   start**, unless it is told that they may. The message says why, and names
   the setting. With the setting it starts with the warning of today. This
-  holds for `serve` and for `demo`.
+  holds for `serve` and for `demo`. The variable takes `yes` or `no` and
+  nothing else: another value is refused, and is not read as either.
+- **The program does not listen as `root`.** `serve` and `demo` do not
+  start as that user, and say which user to run them as. There is no
+  setting that allows it.
 - **The program holds as many connections as it may open files for**, 256
   at most. When the limit of the system leaves room for fewer, it says so
   at start, with the number. When it leaves room for fewer than 16, the
@@ -131,36 +137,56 @@ a certificate for a real name, is marked as such in the guide.
 ### Knowing the state
 
 `satorom check` looks at an installation and prints one line for each
-thing: `ok`, or `WRONG` with what to do in plain words, with the line to
-type where there is one. It is run as the user of the website.
+thing, with one of three words: `ok`; `WRONG`, with what to do in plain
+words and the line to type where there is one; or `not checked`, with the
+reason. It is run as the user of the website.
 
 ```text
 Program
-  ok     satorom 0.3.0
+  ok           satorom 0.2.0, run as the user satorom_web
 Settings
-  ok     listens at 127.0.0.1:8080, which only this machine reaches
-  ok     the database is the local socket in /var/run/postgresql
+  ok           listens at 127.0.0.1:8080, which only this machine reaches
+  ok           the database is the local socket in /var/run/postgresql
 Database
-  ok     reached, as the role satorom_web
-  ok     PostgreSQL 17.12 with PostGIS 3.5.2
-  ok     the three roles are there, and the website's role can read the
-         public places and nothing else
-  ok     the tables are those of this program: 2 changes applied, none waits
+  ok           reached, as the role satorom_web
+  ok           PostgreSQL 17.12 with PostGIS 3.5.2
+  ok           the three roles are there, and the website's role can read
+               the public places and nothing else
+  ok           the tables are those of this program: 2 changes applied,
+               none waits
 What is published
-  ok     2 sources, 226 places
-  WRONG  1 source speaks through a file that an older release read:
-           koto-city-public-toilets (file 9a0b17…)
-         Import its file again:
-           sudo -u satorom_keeper satorom import apply MANIFEST DATA
+  ok           2 sources, 226 places, made by satorom 0.2.0
+  WRONG        1 source speaks through a file that an older release read:
+                 koto-city-public-toilets (file 9a0b17…)
+               Import its file again:
+                 sudo -u satorom_keeper satorom import apply MANIFEST DATA
 The website
-  ok     answers at http://127.0.0.1:8080/
+  ok           answers at http://127.0.0.1:8080/
+The backup
+  not checked  there is no folder /var/backups/satorom. A backup that is
+               made another way is not looked at.
 
-1 thing is wrong.
+1 thing is wrong. 1 thing was not checked.
+
+This command does not look at the proxy, at the certificate, or at whether
+a copy of the backup is kept in a second place. The guide says how.
 ```
 
-- It ends with 0 only when everything was looked at and nothing is wrong.
-- What it could not look at is `WRONG` as well, with the reason: an
-  installation that was not shown to be right is not reported as right.
+- It ends with 0 only when every line says `ok`.
+- **What it could not look at is `not checked`, and never `ok`.** It is not
+  `WRONG` either: the platform does not show "not known" as "no" on its
+  pages, and its own check does not send an operator after a fault that
+  nobody saw. When the database is not reached, that one line is `WRONG`,
+  and every line that needed the database is `not checked` and says so.
+- A server of PostgreSQL that is newer than those the release was tried
+  with is `not checked`, with the releases that were tried.
+- It says each time what it never looks at, so that "nothing is wrong" is
+  not read as "the public reaches the site".
+- It looks at the folder of the backups and says of when the newest is. A
+  newest backup that is older than two days is `WRONG`.
+- It says which release made what is published. When that is not the
+  release that runs, an upgrade has left out a step, and the line is
+  `WRONG` with the command that makes the publication again.
 - It changes nothing, and it prints no secret.
 
 `satorom publication status` says what is published: the sources, the
@@ -176,17 +202,25 @@ sentence that the change itself carries.
 ```sh
 satorom source list
 satorom source withdraw SLUG --reason TEXT
-satorom source restore SLUG
+satorom source republish SLUG --reason TEXT
 ```
 
 - `list` names every source: through which edition it speaks, which reading
-  read that edition, and whether it is withdrawn. A source whose file an
-  older reading read is marked, with the fingerprint of the file.
+  read that edition, and whether it is withdrawn, since when and for which
+  reason. A source whose file an older reading read is marked, with the
+  fingerprint of the file.
 - `withdraw` takes everything of a source off the public pages at once. Its
   places answer like places that do not exist. The record keeps all of it,
   and the reason. While a source is withdrawn, importing an edition of it
   stores the edition and publishes nothing, and the command says so.
-- `restore` publishes the source again, as its newest edition describes it.
+- `republish` ends the withdrawal: the source is published again, as its
+  newest edition describes it. The word is not "restore", which in the
+  guide means bringing a backup back.
+- Both need a reason, and the record keeps it for good. It is not shown on
+  the public pages. The help of the commands says not to name a person in
+  it.
+- A source that is withdrawn already, or published already, is left as it
+  is: the command says so, records nothing, and ends with success.
 - `import apply` reads a file in again, as a new batch, when the batch on
   record was read by an older reading
   ([ADR 0015](../../docs/src/adr/0015-a-batch-names-its-reading.md)).
@@ -196,12 +230,15 @@ satorom source restore SLUG
 A release has, for each kind of machine, one archive:
 
 ```text
-satorom-0.3.0-linux-x86_64.tar.gz
-satorom-0.3.0-linux-aarch64.tar.gz
+satorom-0.2.0-linux-x86_64.tar.gz
+satorom-0.2.0-linux-aarch64.tar.gz
 SHA256SUMS
-satorom-0.3.0-linux-x86_64.spdx.json
-satorom-0.3.0-linux-aarch64.spdx.json
+satorom-0.2.0-linux-x86_64.spdx.json
+satorom-0.2.0-linux-aarch64.spdx.json
 ```
+
+The number in these names is an example: a release gets the next number
+when it is made (section 13).
 
 An archive holds the program, the license of the project, the licenses of
 everything that the program is built from, the unit of the service, the
@@ -218,14 +255,19 @@ repository from the commit of the tag.
 
 Stop the service; make a backup; put the new program in place; `db
 migrate`; `publication rebuild`; start the service; `check`. The check
-names every file that has to be imported again. A change of the tables only
-goes forward: going back is restoring the backup.
+names every file that has to be imported again, and it says so when the
+publication was not made again. A change of the tables only goes forward:
+going back is restoring the backup.
 
 ### A backup
 
 The system's own tools make it: `pg_dump` of the one database, once a day,
-by a timer of the system, kept for 35 days, and copied to a second place
-by the operator's means. Restoring is the steps of an installation with
+by a timer of the system, into one folder that only the owner of the
+database can read, kept for 35 days, and copied to a second place by the
+operator's means. The check says of when the newest backup is. Nothing
+tells an operator that a backup failed unless somebody runs the check: the
+guide says to run it every week, and a site of M3 has no other alarm.
+Restoring is the steps of an installation with
 `pg_restore` in the place of creating the tables and importing.
 `publication status` shows the same fingerprint on both.
 
@@ -254,9 +296,11 @@ changes and the number does not, the test fails and says to raise it.
 
 **The state of an installation (unit 03).** The checks are a list in the
 program, each with a name, what it looks at, and the words for its result.
-`check` runs them in order and never stops at the first that fails. The
+`check` runs them in order and never stops at the first that fails; a
+check that needs what an earlier one did not find is `not checked`. The
 fingerprint of the publication is a SHA-256 over every published row, in an
-order and a form that are fixed in one place and tested.
+order and a form that are fixed in one place and tested. Which release
+made the publication is not a part of it.
 
 **Two releases of PostgreSQL (unit 04).** The gate `db` runs once against
 PostgreSQL 17 with PostGIS 3.5, which the supported system ships, and once
@@ -270,6 +314,10 @@ of today's program, makes the publication again, and compares what is
 published with what today's program publishes from the same files. A
 difference is either a fault or a change of the reading, and then the
 number of the reading has risen.
+
+**Which release made the publication (units 02 and 03).** Whatever makes
+the publication as a whole writes the version of the program beside it. The
+website's role can read that, and nothing but the check uses it.
 
 **The reference files (unit 05).** They live in the repository, under one
 folder, and the archive takes them from there. The unit of the service runs
@@ -292,7 +340,11 @@ made of them.
 **Release builds (unit 06).** A workflow starts when a tag of a version is
 pushed. It refuses to build unless the tag is on `main`, names the version
 of the workspace, carries a signature that GitHub has verified, and the
-gates have passed for its commit. It builds on a machine of each kind,
+gates have passed for its commit. It has two parts that are kept apart. The
+part that builds runs the build tool, and with it code of everything that
+the program is built from: it may read the repository and nothing else. The
+part that signs and writes the draft runs no code of the build, and takes
+only the finished files from it. The build is on a machine of each kind,
 with the paths of the build machine taken out of the program. It makes the
 archives so that the same input gives the same bytes: names in order, one
 time for every file, no owner. It writes the checksums and the lists of
@@ -323,13 +375,15 @@ test.
   ([ADR 0015](../../docs/src/adr/0015-a-batch-names-its-reading.md)). The
   change of the tables gives 1 to every batch on record.
 - **Withdrawing is recorded, and never changes a record.** A new table of
-  the records holds each withdrawal and each restoration of a source, with
-  its reason and its time, in an order that the store counts. What was
+  the records holds each withdrawal of a source and each time that it was
+  published again, with its reason and its time, in an order that the store counts. What was
   recorded last holds. The publication leaves out a source that is
   withdrawn.
 - **What is published of a source gains two facts**: the number of the
   reading, and the fingerprint of the file. Both are public already in what
   an import prints. The check reads as the website, and has to name them.
+- **The publication names the release that made it**, in a place that the
+  website's role can read.
 - This is the first change of the tables after a release. It is a second
   migration; the first stays as it was released, and the gate holds that.
 - A backup holds the database, and the database holds everything of a site.
@@ -368,8 +422,9 @@ test.
   commit, the release cannot be changed once it is published, and the
   guide's command of verification names the repository.
 - **New: the workflow that builds a release is changed.** It can write a
-  draft of a release, which no other workflow can. It uses no secret. A
-  change to it is reviewed like a change to the gates, and the signed
+  draft of a release, which no other workflow can. It uses no secret. The
+  part of it that may write runs no code of the build, so a package that
+  the program is built from cannot write a release. A change to it is reviewed like a change to the gates, and the signed
   statement names the file and the commit of the workflow that built.
 - **New: a system user is used for another's work.** The three users have
   no password and no shell. Who may use `sudo` on the machine may do
@@ -380,6 +435,9 @@ test.
 - **New: withdrawing.** Whoever may run a command as the keeper can take a
   source off the site. That is the right of the keeper already: an import
   can take places away too.
+- **New: the program runs as `root`.** A fault in the website would then be
+  a fault with every right of the machine. The program does not listen as
+  that user, and the unit of the service names the user of the website.
 - The licenses of everything in the program are in the archive, which a
   release of source did not need.
 
@@ -396,7 +454,7 @@ the site answers, which something outside the machine asks of a page.
 | What | How |
 |---|---|
 | Settings, the refusals, the role by command | Tests of the program as a process, as in M1 |
-| A wrong user | The gate `install`, where the three users exist |
+| A wrong user, and `root` | The gate `install`, where the three users exist |
 | Reading again | Tests of the store: an older reading on record, the same file again, what speaks afterwards, what the safeguard refuses |
 | Withdrawing | Tests of the store and of the pages: a withdrawn source is nowhere, its places answer like unknown ones, and it comes back |
 | The check | Each check has an installation that is wrong in that one way, and the test reads the words |
@@ -406,6 +464,7 @@ the site answers, which something outside the machine asks of a page.
 | The release | A rehearsal that builds everything and publishes nothing; the same archive from two builds; no path of the build machine in the program; then the first real one, verified by somebody who did not make it |
 | Capacity | Measured and recorded at each release |
 | The guide | Its commands are those that the gate runs. Then a person follows it (unit 09) |
+| The guide in Japanese | The gate `docs` holds that its commands are those of the English guide, in the same order: a command is never translated |
 
 Each rule is broken on purpose once, as in M1, and the test that holds it
 is named in the request for review.
@@ -427,15 +486,39 @@ Those of the deployment are in ADR 0014, and those of reading again in ADR
 
 ## 13. Risks and unresolved questions
 
-**For the owner to decide with this RFC:**
+**Decided by the owner with this RFC, on 2026-12-31, each as proposed:**
 
-| | Proposed |
+| | Decided |
 |---|---|
 | The supported system | Debian's stable release, x86-64 and 64-bit ARM (ADR 0014) |
-| The number of the release that closes M3 | The roadmap names 0.2.0 for M2 and 0.3.0 for M3. M2 cannot end before people have taken part, so M3 may end first. Proposed: a release gets the next number when it is made, whichever milestone it closes |
-| The build server may write a draft of a release, and signs what it built | Needed for unit 06. It changes what the workflows of the repository may do |
-| The operator's guide in Japanese (D12) | Yes, for the guide and nothing else yet; a native reader reads it before the release |
-| A demonstration site of the project (D15) | Not needed for M3. Decide when the trial of unit 09 has been done |
+| How a release is numbered | A release gets the next number when it is made, whichever milestone it closes. The roadmap had named 0.2.0 for M2 and 0.3.0 for M3; M2 cannot end before people have taken part, so M3 may end first, and a version has to rise with time. The roadmap no longer gives a milestone a number |
+| The build server may write a draft of a release, and signs what it built | Yes, for unit 06. A person publishes |
+| The operator's guide in Japanese (D12) | Yes, for the guide and nothing else yet. The architect writes it, and a native reader reads it before the release |
+| A demonstration site of the project (D15) | Not needed for M3. Decided when the trial of unit 09 has been done |
+
+**Corrected on 2026-12-31, after the acceptance and before anything was
+built.** The owner asked for each point to be held against what the
+project wants of a design: clean, safe and secure, robust, and not to be
+misunderstood. These did not hold:
+
+| | What did not hold | Now |
+|---|---|---|
+| 1 | The check called what it could not look at `WRONG`. That shows "not known" as "no", which the platform never does, and it sends an operator after a fault that nobody saw | A third word, `not checked`. The check ends with 0 only when every line is `ok` |
+| 2 | `source restore` used the word that the guide uses for bringing a backup back | `source republish` |
+| 3 | Section 5 gave `restore` no reason, and section 7 recorded one | Both commands need a reason |
+| 4 | A check that finds nothing wrong could be read as "the public reaches the site". It looks at neither the proxy nor the certificate | It says each time what it does not look at |
+| 5 | A backup that has stopped being made was seen by nothing | The check says of when the newest backup is. That nothing else raises an alarm is said, and is a risk below |
+| 6 | An upgrade that leaves out `publication rebuild` went on showing what the older release derived, and nothing said so | The publication names the release that made it, and the check compares |
+| 7 | The workflow that may write a release also ran the code of every package that the program is built from | Two parts: the one that builds may only read; the one that writes runs no code of the build |
+| 8 | "Running the program as `root`" was only called not supported | The program does not listen as `root` |
+| 9 | The examples named the version 0.3.0, which takes for granted the order that point 2 of the decisions gives up; and the variable that lets other machines in said nothing about a value other than `yes` | The examples name the next number; the variable takes `yes` or `no` and refuses anything else |
+
+Looked at, and kept as proposed: one word, "withdraw", for an edition that
+takes places away, an operator who takes a source away and, later, a person
+who takes back what they gave. It is one thing each time: off the public
+pages, and kept on record. Also kept: `satorom check` beside `satorom
+import check`. "Check" means the same in both: look, report, change
+nothing.
 
 **Risks:**
 
@@ -451,6 +534,8 @@ Those of the deployment are in ADR 0014, and those of reading again in ADR
 | The certificate, and its renewal, cannot be tried in a gate | The guide's step is tried by hand once for the release, with a real name, and the trial of unit 09 does it again |
 | The Japanese of the guide and of the proxy's pages | Written by the architect, read by a native reader before the release |
 | A site of 0.1.0 exists nowhere but in tests | The upgrade is tested from the dump that release 0.1.0 itself made |
+| A backup stops being made, and nobody runs the check | Not solved in M3: a site has no way to send a message. The guide says to run the check every week. Looked at again when the program can send mail (M4) |
+| A visitor who follows a link to a place of a withdrawn source is told that there is no such page, and not that the information was taken off | As for a place that an edition took away (M1). A site of M3 has no place to say more. Looked at again with the pages of M4 |
 
 **Not tried by anybody, and said here:** everything that ADR 0014 lists as
 not tried; the release workflow; the list of contents read by a tool that
@@ -476,9 +561,13 @@ M3 is accepted when the conditions of the roadmap are met:
 
 ## 15. Implementation boundaries
 
-- Units 01 to 07 are built by the development team, one at a time, in the
-  order of their numbers, each from its file in the handoff, which the
-  architect writes when this RFC is accepted.
+- Units 01 to 07 are built by the development team, one at a time, each
+  from its file in the handoff, which the architect writes when this RFC is
+  accepted. The order is that of their numbers, with one exception: units
+  02 to 05 wait until release 0.1.0 exists, because the second change of
+  the tables needs a first that is released, the check reads what that
+  change adds, and the gate `install` runs the check. Units 06 and 07 need
+  none of it and are built while the others wait.
 - The architect writes the guide (unit 08) while unit 05 is built: the
   commands of the guide are the input of the gate, so the two are settled
   together, and the handoff of unit 05 carries the first form of them.

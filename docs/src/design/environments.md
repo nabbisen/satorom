@@ -3,10 +3,10 @@
 With which devices, browsers and assistive technologies people use a site,
 and what the project does to know that it works for each.
 
-**State: Proposed.** This page is the first part of milestone M2
-*Experience* (RFC 002). The owner approves the list; until then nothing
-here is a promise. What is checked today is on the page
-[Accessibility](accessibility.md), under "Evidence" and "Not checked".
+**State: Approved by the owner on 2026-12-31**, with RFC 002, the design
+of milestone M2 *Experience*: the list and its three levels. Most of it is
+not built yet, and each row says its state. What is checked today is on the
+page [Accessibility](accessibility.md), under "Evidence" and "Not checked".
 
 ## Three levels
 
@@ -72,8 +72,9 @@ step. The lists are part of M2.
 
 **Who checks is open.** These checks need a person at a device, with a
 screen reader that the person knows well, and two of the environments need
-a device or a license. Nobody does them today. Who does, and how that work
-is paid, is a decision of the owner, with the co-design group.
+a device or a license. Nobody does them today, so this level is a plan and
+no check has been made. Who does them, and how that work is paid, is a
+decision of the owner, with the co-design group.
 
 ## Level 3: expected to work
 

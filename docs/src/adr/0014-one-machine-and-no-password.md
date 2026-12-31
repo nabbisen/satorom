@@ -1,6 +1,6 @@
 # ADR 0014: One machine, system users for the roles, and no password
 
-**Status.** Proposed on 2026-12-31 by the architect, with RFC 003 (*Operate*). It is accepted when the owner accepts that RFC.
+**Status.** Accepted on 2026-12-31 by the owner, with RFC 003 (*Operate*).
 **Built.** No. Tried by hand on 2026-12-31, as the last section says
 
 ## Context
@@ -35,8 +35,9 @@ certificate, systemd.
   PostgreSQL 17 or 18. The program is one file that needs no library of the
   system, so it starts on any of them.
 - **Not supported:** a database on another machine; several sites on one
-  database server; a system without systemd; running the program as `root`;
-  a site without a proxy; containers as the way to run a public site.
+  database server; a system without systemd; a site without a proxy;
+  containers as the way to run a public site.
+- **Refused by the program:** listening as the user `root`.
 
 **PostgreSQL 17 and 18.** The gates run against the release that the
 supported system ships and against the newest. The program refuses an older

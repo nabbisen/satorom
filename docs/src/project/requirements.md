@@ -31,8 +31,10 @@ The milestones M1 to M7 are those of the roadmap and of the
 [implementation plan](implementation-plan.md), which the owner approved on
 2026-12-28: M1 to M3 as planned work, M4 to M7 as the direction. A
 requirement after M1 stays *Proposed* until the RFC of its milestone
-settles it, and those of M4 to M7 may change when these milestones are
-defined again. The groups FR-6xx and FR-7xx are
+settles it. Those of M2 and M3 are *Designed* since the owner accepted RFC
+002 and RFC 003 on 2026-12-31; three of M2 are not, because they need the
+people concerned (FR-602, FR-606 and QR-A6). Those of M4 to M7 may change
+when these milestones are defined again. The groups FR-6xx and FR-7xx are
 younger than FR-2xx to FR-5xx and stand before them, because their
 milestones come first.
 
@@ -80,27 +82,27 @@ milestones come first.
 
 | | Requirement | From | State |
 |---|---|---|---|
-| FR-601 | The environments of use are defined: the devices, operating systems, browsers, assistive technologies and conditions that the platform supports, each at one of three levels: checked in the gates, checked by hand at every release, expected to work | BR-08 | Proposed |
+| FR-601 | The environments of use are defined: the devices, operating systems, browsers, assistive technologies and conditions that the platform supports, each at one of three levels: checked in the gates, checked by hand at every release, expected to work | BR-08 | Designed (RFC 002) |
 | FR-602 | The people whom the platform is for, and the tasks that each has to be able to finish, are described with the people concerned, and the tasks are used as acceptance tests | BR-06, BR-08 | Proposed |
-| FR-603 | The interface is built from patterns that are defined once: list, detail, form, error, confirmation, a state that changes, signing in. Each pattern is a page of the program that the audit and the browser check | BR-08 | Proposed |
-| FR-604 | One thing has one term in each of the three languages, in a glossary that readers of Japanese and of Easy Japanese have reviewed | BR-06, BR-08 | Proposed |
-| FR-605 | A plan of accessibility names the target, the method of testing, the pages, who tests and what is published. The site has a statement of accessibility and a way to report a barrier of the site itself | BR-08 | Proposed |
+| FR-603 | The interface is built from patterns that are defined once: list, detail, form, error, confirmation, a state that changes, signing in. Each pattern is a page of the program that the audit and the browser check | BR-08 | Designed (RFC 002) |
+| FR-604 | One thing has one term in each of the three languages, in a glossary that readers of Japanese and of Easy Japanese have reviewed | BR-06, BR-08 | Designed (RFC 002) |
+| FR-605 | A plan of accessibility names the target, the method of testing, the pages, who tests and what is published. The site has a statement of accessibility and a way to report a barrier of the site itself | BR-08 | Designed (RFC 002) |
 | FR-606 | Users of assistive technology and readers of Easy Japanese have used the pages, and every finding is fixed or decided on record | BR-06, BR-08 | Proposed |
 
 ### M3 Operate
 
 | | Requirement | From | State |
 |---|---|---|---|
-| FR-501 | An operator can install, back up, restore, upgrade and watch a site by following the documentation | BR-11 | Proposed |
-| FR-701 | One way of running a site is supported and documented as a decision: one machine, the program as a service, the database beside it, a proxy with TLS in front | BR-11 | Proposed |
-| FR-702 | A release is built by the build server for the supported machines, with checksums, a signature and a list of what it contains, and can be verified by somebody who did not make it | BR-10, BR-11 | Proposed |
-| FR-703 | A command checks an installation and says in plain words what is wrong and what to do | BR-11 | Proposed |
-| FR-704 | Every setting is documented in one place, and a wrong setting is refused at start with its name and the reason | BR-11 | Proposed |
-| FR-705 | A site of every released version can be upgraded with its data | BR-11 | Proposed |
-| FR-706 | A reference configuration of the proxy gives TLS, limits on requests and the headers, and is started in a test | BR-11, BR-12 | Proposed |
-| FR-707 | The operator's guide exists in English and in Japanese | BR-11 | Proposed |
-| FR-708 | An operator takes a source off the public pages with one command, and puts it back with another. The record keeps everything, and the reason | BR-11, BR-12 | Proposed |
-| FR-709 | A release that reads a file differently can read a file that is on record again, and the program names every source that waits for it | BR-11, BR-12 | Proposed |
+| FR-501 | An operator can install, back up, restore, upgrade and watch a site by following the documentation | BR-11 | Designed (RFC 003) |
+| FR-701 | One way of running a site is supported and documented as a decision: one machine, the program as a service, the database beside it, a proxy with TLS in front | BR-11 | Designed (RFC 003) |
+| FR-702 | A release is built by the build server for the supported machines, with checksums, a signature and a list of what it contains, and can be verified by somebody who did not make it | BR-10, BR-11 | Designed (RFC 003) |
+| FR-703 | A command checks an installation and says in plain words what is wrong and what to do | BR-11 | Designed (RFC 003) |
+| FR-704 | Every setting is documented in one place, and a wrong setting is refused at start with its name and the reason | BR-11 | Designed (RFC 003) |
+| FR-705 | A site of every released version can be upgraded with its data | BR-11 | Designed (RFC 003) |
+| FR-706 | A reference configuration of the proxy gives TLS, limits on requests and the headers, and is started in a test | BR-11, BR-12 | Designed (RFC 003) |
+| FR-707 | The operator's guide exists in English and in Japanese | BR-11 | Designed (RFC 003) |
+| FR-708 | An operator takes a source off the public pages with one command, and puts it back with another. The record keeps everything, and the reason | BR-11, BR-12 | Designed (RFC 003) |
+| FR-709 | A release that reads a file differently can read a file that is on record again, and the program names every source that waits for it | BR-11, BR-12 | Designed (RFC 003) |
 
 ### M4 Contribute
 
@@ -181,7 +183,7 @@ person with the stated role; "gate" means a check that every change passes.
 | QR-S4 | Dependencies have no known vulnerability, come from the public registry, and carry a listed license | Built | Gate: `deny` |
 | QR-S5 | The web server cannot read the records, by the rights of its database role | Built | Gate `db`: `satorom-store`: `owner/tests.rs`; `satorom`: `tests/db.rs`, which gives the website rights that it must not have and asserts that `serve` does not start |
 | QR-S6 | The threat model is reviewed at every release, and a review by somebody outside the project precedes a public pilot | Built for the review at a release: the first is recorded in the threat model, for 0.1.0. The review from outside is Proposed (M7) | [Threat model](../design/security.md), "Record of reviews" |
-| QR-S7 | The program does not listen where other machines can reach it, unless it is told that they may | Proposed (M3). Today it warns | |
+| QR-S7 | The program does not listen where other machines can reach it, unless it is told that they may | Designed (RFC 003). Today it warns | |
 
 ### Reliability and performance
 
@@ -189,9 +191,9 @@ person with the stated role; "gate" means a check that every change passes.
 |---|---|---|---|
 | QR-R1 | No request runs longer than 15 seconds; a failure gives a page that says so, in the language of the address, without its cause. No connection is waited on without a limit: 15 seconds for the head of a request, 30 until the client has taken the answer, 256 connections at a time, and 20 seconds for the end of the program. The program does not wait for its log: a line that cannot be written is lost and counted, and the site goes on | Built | Gate: `guard/tests.rs`, `app/tests.rs`; `satorom`: `serving/tests.rs`, which holds each kind of connection against its limit; `log_writer/tests.rs` and `tests/process.rs`, which serve with a log that nobody reads |
 | QR-R2 | A failure of the data does not stop the program: it reports not ready, and serves again as soon as the data answers again, without a restart | Built | Gate: `app/tests.rs`; gate `db`: `satorom`: `tests/db.rs`, which takes the database away from a running site and gives it back |
-| QR-R3 | A page of M1 is sent in one response plus one stylesheet, and the HTML of a list page stays below 100 kB | Proposed (M3). Not measured | |
-| QR-R4 | A site with 100,000 places answers a list request within half a second on a machine with two cores and 2 GB | Proposed (M3). Not measured | |
-| QR-R5 | A site can be restored from its backup to another machine; this is tried in the gates, and on a running site at least twice a year | Proposed (M3) | |
+| QR-R3 | A page of M1 is sent in one response plus one stylesheet, and the HTML of a list page stays below 100 kB | Designed (RFC 003). Not measured | |
+| QR-R4 | A site with 100,000 places answers a list request within half a second on a machine with two cores and 2 GB | Designed (RFC 003). Not measured | |
+| QR-R5 | A site can be restored from its backup to another machine; this is tried in the gates, and on a running site at least twice a year | Designed (RFC 003) | |
 
 ### Maintainability and openness
 

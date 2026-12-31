@@ -109,7 +109,7 @@ These periods are proposals. They are decided with the privacy notice.
 | Event | First | Then |
 |---|---|---|
 | The site does not answer | Look at the program, the database, the disk. Restart what stopped | Find the cause from the log; write down what happened |
-| Wrong information is published | Withdraw the batch or the source, which takes it off the public pages at once | Tell the publisher; import a corrected edition; say on the site what was wrong, if people may have relied on it |
+| Wrong information is published | Withdraw the source, which takes it off the public pages at once | Tell the publisher; import a corrected edition; say on the site what was wrong, if people may have relied on it |
 | Personal data may have leaked | Stop the leak: take the site offline if that is what it takes. Keep the evidence | Follow the procedure for a leak, below |
 | A vulnerability is reported | Confirm it, in private | Fix, release, upgrade; then say publicly what it was |
 | A person asks about their data | Confirm who asks | Answer within the time that the law gives; record the request and what was done |
@@ -140,10 +140,12 @@ three failures that the platform exists to avoid, so the end is planned:
 ## What the program must offer for this (requirements of M3 and M7)
 
 Listed here so that they are not forgotten. FR-501 and FR-701 to FR-709
-are the requirements of M3. RFC 003, which is proposed and not accepted
-yet, designs them; the RFC of M7 settles the rest.
+are the requirements of M3. RFC 003, which the owner accepted on
+2026-12-31, designs them, and nothing of it is built yet; the RFC of M7
+settles the rest.
 
-- Withdrawing a batch or a whole source from publication, with one command.
+- Withdrawing a whole source from publication, with one command, and
+  publishing it again with another.
 - Rebuilding the projection from the records. *Built:
   `satorom publication rebuild`.*
 - A command that says what a migration will do before it does it.

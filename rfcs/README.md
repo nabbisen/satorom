@@ -24,6 +24,12 @@ never renumbered.
 | | RFC | Milestone | Handoff |
 |---|---|---|---|
 | 001 | [Foundation](./accepted/001-foundation.md) | M1 | [handoffs/001-foundation](./handoffs/001-foundation/README.md) |
+| 002 | [Experience](./accepted/002-experience.md) | M2 | [handoffs/002-experience](./handoffs/002-experience/README.md) |
+| 003 | [Operate](./accepted/003-operate.md) | M3 | [handoffs/003-operate](./handoffs/003-operate/README.md) |
+
+RFC 002 and RFC 003 were accepted by the owner on 2026-12-31. RFC 002 is
+accepted for its eight units of design and building; its three units with
+people wait for the co-design group.
 
 ## Implemented
 
@@ -33,13 +39,7 @@ never renumbered.
 
 ## Proposed
 
-Written by the architect on 2026-12-31. The owner accepts them; nothing of
-them is built before that.
-
-| | RFC | Milestone |
-|---|---|---|
-| 002 | [Experience](./proposed/002-experience.md) | M2 |
-| 003 | [Operate](./proposed/003-operate.md) | M3 |
+None.
 
 ## Archive
 
