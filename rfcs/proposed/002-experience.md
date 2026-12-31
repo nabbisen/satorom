@@ -5,9 +5,9 @@
 **Touches.** Four pages of the book that are new, and the page on accessibility; the checks in a browser; the demonstration, which gains pages of patterns; the pages of M1; the site's own page on accessibility.
 
 **Who accepts it.** The owner. What the owner is asked to decide with it is
-listed in section 13. Six of its eleven units need no person from outside
-and can begin when it is accepted; the milestone cannot end without the
-people of section 13.
+listed in section 13. Eight of its eleven units are design and building,
+and can begin when it is accepted; two of them need a reader or a contact
+to be finished. The milestone cannot end without the people of section 13.
 
 ## 1. Problem and motivation
 
