@@ -1,0 +1,192 @@
+# Builds the archives of a release. It starts when a tag of a version is
+# pushed, or by hand on `main` as a rehearsal, which checks no tag and writes
+# no draft. Nothing here publishes a release: a person does.
+#
+# The jobs are kept apart. The one that builds runs code of every package that
+# the program is built from: it may read the repository and nothing else.
+name: Release
+
+on:
+  push:
+    # Three numbers with dots between.
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+
+# Each job says what it may do.
+permissions: {}
+
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  may:
+    name: May this be released?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: A rehearsal runs on main
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "A rehearsal runs on main, and this is $GITHUB_REF"
+            exit 1
+          fi
+          echo "This is a rehearsal. No tag is checked, and no draft is written."
+
+      # The name of a tag is text from outside: it reaches the shell as the
+      # value of a variable, and its form is checked before it is used.
+      - name: Check the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # TRIAL: the tag of 0.1.0 stands in where there is none.
+          TAG: ${{ github.event_name == 'push' && github.ref_name || '0.1.0' }}
+        run: |
+          if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The name of the tag is not a version of three numbers"
+            exit 1
+          fi
+          failed=0
+          no() {
+            echo "Not to be released: $1"
+            failed=1
+          }
+
+          ref=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '"\(.object.type) \(.object.sha)"')
+          read -r kind object <<< "$ref"
+          commit=$object
+          if [ "$kind" = tag ]; then
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$object" \
+              --jq '"\(.object.sha) \(.verification.verified) \(.verification.reason)"')
+            read -r commit verified reason <<< "$tag"
+            if [ "$verified" != true ]; then
+              no "GitHub does not report the signature of the tag as verified: $reason"
+            fi
+          else
+            no "the tag is not an annotated tag with a signature"
+          fi
+          # TRIAL: only a tag that started the run points to its commit.
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_SHA" != "$commit" ] && [ "$GITHUB_SHA" != "$object" ]; then
+            no "the tag does not point to the commit of this run"
+          fi
+
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$commit...main" --jq .status)
+          if [ "$status" != ahead ] && [ "$status" != identical ]; then
+            no "the commit of the tag is not on main"
+          fi
+
+          version=$(gh api "repos/$GITHUB_REPOSITORY/contents/Cargo.toml?ref=$commit" \
+            --header "Accept: application/vnd.github.raw" |
+            python3 -I -c 'import sys, tomllib; print(tomllib.load(sys.stdin.buffer)["workspace"]["package"]["version"])')
+          if [ "$version" != "$TAG" ]; then
+            no "the version of the workspace is $version, and the tag is $TAG"
+          fi
+
+          runs=$(gh api \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$commit&branch=main&event=push&status=success" \
+            --jq .total_count)
+          if [ "$runs" -lt 1 ]; then
+            no "the workflow CI has not ended with success for the commit"
+          fi
+
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
+          echo "The tag $TAG on $commit may be released"
+
+  build:
+    name: Build for ${{ matrix.machine }}
+    needs: may
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - machine: x86_64
+            runner: ubuntu-24.04
+          - machine: aarch64
+            runner: ubuntu-24.04-arm
+    env:
+      MACHINE: ${{ matrix.machine }}
+      CARGO_TERM_COLOR: always
+    steps:
+      # Two checkouts at different paths: what the two build must not differ.
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: first
+          persist-credentials: false
+
+      - name: Check out a second time, elsewhere
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: again/second
+          persist-credentials: false
+
+      # `rust-toolchain.toml` names the toolchain. The target is added here
+      # and not there: a developer's toolchain is that developer's to change.
+      - name: Install the Rust toolchain and the target
+        working-directory: first
+        run: |
+          rustup toolchain install
+          rustup target add "$MACHINE-unknown-linux-musl"
+
+      - name: Build, twice
+        run: |
+          python3 first/tools/release.py build --target "$MACHINE" --out "$RUNNER_TEMP/one"
+          python3 again/second/tools/release.py build --target "$MACHINE" --out "$RUNNER_TEMP/two"
+
+      - name: The two builds must not differ
+        run: |
+          (cd "$RUNNER_TEMP/one" && sha256sum -- *)
+          (cd "$RUNNER_TEMP/two" && sha256sum -- *)
+          diff --recursive "$RUNNER_TEMP/one" "$RUNNER_TEMP/two"
+          echo "The two builds are the same bytes"
+
+      - name: Check the archive
+        run: python3 first/tools/release.py check "$RUNNER_TEMP"/one/*.tar.gz
+
+      - name: Start the program from the archive and ask it for a page
+        run: |
+          mkdir "$RUNNER_TEMP/run"
+          tar --extract --file "$RUNNER_TEMP"/one/*.tar.gz --directory "$RUNNER_TEMP/run"
+          cd "$RUNNER_TEMP"/run/satorom-*
+          ./satorom --version
+          ./satorom demo --listen 127.0.0.1:8080 &
+          program=$!
+          trap 'kill "$program"' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 1 --max-time 10 \
+            --output "$RUNNER_TEMP/page.html" http://127.0.0.1:8080/ja/
+          grep --only-matching '<title>[^<]*</title>' "$RUNNER_TEMP/page.html"
+
+      - name: The part of the change log for this version
+        if: matrix.machine == 'x86_64'
+        run: python3 first/tools/release.py notes --out "$RUNNER_TEMP/one/notes.md"
+
+      - name: Hand the files over
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.machine }}
+          path: ${{ runner.temp }}/one/*
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: TRIAL a build that keeps the paths fails the check
+        run: |
+          cd first
+          rm -rf target
+          python3 -c 'import sys; sys.path.insert(0, "tools"); import os, pathlib, release; release.build(os.environ["MACHINE"], pathlib.Path(os.environ["RUNNER_TEMP"]) / "kept", paths_taken_out=False)'
+          if python3 tools/release.py check "$RUNNER_TEMP"/kept/*.tar.gz; then
+            echo "The check passed a build that keeps the paths"
+            exit 1
+          fi
