@@ -51,11 +51,12 @@ Nothing to set, and releases that can be trusted: units 003/01 and 003/06 of
   that names its variables.
 - `tools/release.py` builds the archive of a release for x86-64 and for
   64-bit ARM: the program as one file that needs no library of the system,
-  the license texts of the packages that it is built from, and a list of its
-  contents (SPDX 2.3). It checks a finished archive.
+  the licenses of everything that is in it, the standard library of Rust and
+  musl among them, and a list of its contents (SPDX 2.3). It checks a
+  finished archive.
 - A workflow of the build server builds those archives for a tag, has the
-  build server sign where each was built, and writes a draft of the release
-  with their checksums. A person publishes.
+  build server sign where the archives and their lists were built, and
+  writes a draft of the release with their checksums. A person publishes.
 
 ## 0.1.0 - 2026-12-31
 

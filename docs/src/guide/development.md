@@ -52,7 +52,8 @@ it: the browser of the tests runs a downloaded script, and a document may
 name such a switch only to say so. The same gate runs the tests of the
 tools, in `tools/tests/`. They build nothing: they work on small archives
 and texts that they make, and ask `cargo` about a small workspace of their
-own.
+own. The gate also holds that the folder of notices, below, has nothing in
+it but what it is for; its other rules do not read that folder.
 
 ### The gate `db`
 
@@ -182,16 +183,55 @@ rustup target add x86_64-unknown-linux-musl
 ```
 
 - The build is a heavy run, and goes through the guard.
+- An archive is built from a commit: `build` ends where the checkout has a
+  change that is not committed, or a file that git does not know and does not
+  ignore.
 - The folder of the checkout, the homes of cargo and of rustup, and the
   folder of the build are each written into the program as a fixed word, so
   that it names nothing of the machine that built it.
 - The same commit gives the same bytes on one image of the build server.
   Another machine may compress otherwise.
-- `check` compares the archive with the checkout that it runs in, so run it
-  from the commit of the archive. It asks the program for its version only
-  where the machine is of the kind that the archive is for.
 - A package that the program is built from and that brings no license text
   ends the build, unless it offers Apache-2.0.
+- The archive also carries what the toolchain links in: the documents about
+  the licenses of the standard library of Rust, from the folder of the
+  toolchain, and the notice of musl (below).
+
+`check` compares an archive with the checkout that it runs in, so run it
+from the commit of the archive. It compares every file but the program byte
+for byte. Two things it does that you could take otherwise:
+
+- The paths that it looks for in the program are those of the machine that
+  **runs the check**. On the machine that built, and on the build server,
+  that means something. On another machine it says nothing about the paths
+  of the machine that built.
+- It **starts the program** of the archive, to ask for its version, where the
+  machine is of the kind that the archive is for. Run it on an archive that
+  you built or that the workflow built.
+
+`python3 tools/release.py notes --out FILE` writes the part of the change
+log for the version of the workspace: "Unreleased" while the version ends in
+`-dev`. A link to a file of the repository is written with the address of
+the file at the commit, so that it works in the text of a release. Write
+links of the change log as `./path` or as `https://`; any other ends the
+command.
+
+### The notice of musl
+
+The program of a release has musl inside it, the C library of the target,
+and the toolchain brings no notice of it. So the repository keeps that one
+file, `tools/archive/notices/musl/COPYRIGHT`, byte for byte as musl released
+it, with a record beside it of where it is from. That folder is for notices
+that a license asks to be passed on, and for nothing else: the gate `rules`
+fails for a further file in it.
+
+`build` reads the release of musl from the C library of the toolchain, and
+ends where it is not the release of the kept notice. A newer toolchain can
+bring a newer musl. Then fetch musl's release of that number from
+`https://musl.libc.org/releases/`, as data into an empty folder, replace
+`COPYRIGHT` with the one of its top folder, and change the record beside it.
+A file that is not ours is the owner's to allow: ask before anything else is
+put there.
 
 ## The workflow of a release, and its rehearsal
 
@@ -205,25 +245,37 @@ gh workflow run release.yml --ref main
 
 | Job | What it does | What it may do |
 |---|---|---|
-| May this be released? | For a tag: the commit is on `main`, the tag is the version of the workspace, it is an annotated tag whose signature GitHub reports as verified, and the workflow `CI` has ended with success for the commit. For a rehearsal: nothing | Read the repository and its runs |
+| May this be released? | For a tag: the commit is on `main`, the tag is the version of the workspace, it is an annotated tag whose signature GitHub reports as verified, and the workflow `CI` has ended with success for the commit. For a rehearsal: it runs on `main`, and the version ends in `-dev` | Read the repository and its runs |
 | Build | On a machine of each kind: builds twice, from two folders, and fails when a byte differs; checks the archive; starts the program from it and asks it for a page | Read the repository |
-| Sign and write the draft | Writes `SHA256SUMS`, has the build server attest where each archive was built, and for a tag writes a draft of a release. It checks nothing out | Write a draft, and sign |
+| Sign | Writes `SHA256SUMS` and has the build server attest one statement of where the four files were built. It keeps both with the run. It checks nothing out | Sign; it cannot write to the repository |
+| Write the draft | For a tag only: holds the files against `SHA256SUMS` and writes a draft of a release, marked as not ready for production. It checks nothing out | Write to the repository |
 
-A rehearsal does all of this but the draft. It keeps its files with the run
-for seven days. **It signs:** its statement goes into a public log and stays
-there. It says that the workflow built a file with that checksum from that
-commit, which the repository shows already.
+A rehearsal ends after signing. It keeps its files with the run for seven
+days. **It signs:** its statement goes into a public log and stays there. It
+says that the workflow built a file with that checksum from that commit,
+which the repository shows already. It runs only between two releases, so
+that no file of a rehearsal has the name of a release.
+
+Where a job of a release fails for a reason of the moment, run that job
+again: signing again makes one more statement, and a draft that was begun is
+filled. A published release is never changed.
 
 Nothing in the workflow publishes a release. A person looks at the draft and
 publishes it. Who starts a release, and when, is in the
 [Quality plan](../project/quality-plan.md).
 
-To verify a file of a run or of a release, with the file and the name of the
-repository alone:
+A file of a release is verified with the repository, the workflow of
+releases and the tag. It needs `gh` in release 2.102.0 or later, signed in:
 
 ```sh
-gh attestation verify satorom-VERSION-linux-x86_64.tar.gz --repo nabbisen/satorom
+gh attestation verify satorom-VERSION-linux-x86_64.tar.gz \
+  --repo nabbisen/satorom \
+  --signer-workflow nabbisen/satorom/.github/workflows/release.yml \
+  --source-ref refs/tags/VERSION
 ```
+
+A file of a rehearsal does not pass this, since no tag started its run:
+`--source-ref refs/heads/main` is what it passes with.
 
 ## Conventions
 
