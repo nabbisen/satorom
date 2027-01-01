@@ -333,7 +333,9 @@ jobs:
           sha256sum --check --strict SHA256SUMS
 
       # A draft that an earlier run of this job began is filled, and its text
-      # is left as it is. A published release is never touched.
+      # is left as it is. A draft that holds another file is left to a person:
+      # no checksum and no statement speaks for that file. A published release
+      # is never touched.
       - name: Write the draft of the release
         working-directory: files
         env:
@@ -349,6 +351,14 @@ jobs:
                 --draft --prerelease --title "satorom $TAG" --notes-file notes.md "${assets[@]}"
               ;;
             true)
+              held=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+              others=$(grep --invert-match --line-regexp --fixed-strings \
+                --file <(printf '%s\n' "${assets[@]#./}") <<< "$held" || true)
+              if [ -n "$others" ]; then
+                echo "The draft for $TAG holds what is not a file of this release: a person has to look"
+                echo "$others"
+                exit 1
+              fi
               echo "There is a draft for $TAG already: its files are written again"
               gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${assets[@]}"
               ;;

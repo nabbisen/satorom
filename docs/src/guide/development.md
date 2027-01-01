@@ -258,7 +258,8 @@ that no file of a rehearsal has the name of a release.
 
 Where a job of a release fails for a reason of the moment, run that job
 again: signing again makes one more statement, and a draft that was begun is
-filled. A published release is never changed.
+filled. A draft that holds another file than the five is left to a person,
+and a published release is never changed.
 
 Nothing in the workflow publishes a release. A person looks at the draft and
 publishes it. Who starts a release, and when, is in the
