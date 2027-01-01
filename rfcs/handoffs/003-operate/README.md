@@ -19,7 +19,7 @@ built is written here or into the RFC.
 | 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | File not written yet |
 | 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
 | 05 | The service, the proxy, and the gate `install` | Development team | Units 01 to 03 | File not written yet |
-| [06](./06-releases-that-can-be-trusted.md) | Releases that can be trusted: the archives, the list of contents, the workflow of a release, a rehearsal | Development team | Nothing | **Ready to be built** |
+| [06](./06-releases-that-can-be-trusted.md) | Releases that can be trusted: the archives, the list of contents, the workflow of a release, a rehearsal | Development team | Nothing | **Being built.** Read by the architect on 2027-01-01, on `f10c164`, before anything was signed: twelve points, in the unit's file. The rehearsal that signs waits for the owner's word. The notice of the C library waits for decision 21 |
 | 07 | Capacity: the size of a page as a test, the times measured | Development team | Unit 06: what is measured is the program as a release builds it | File not written yet |
 | 08 | The operator's guide in English and Japanese; the threat model of the deployment | Architect | Unit 05, side by side | Not begun |
 | 09 | The trial by somebody who did not write the guide; then the release | Architect, with a person whom the owner finds | Units 01 to 08 | Not begun |
@@ -39,6 +39,11 @@ written:
   rests on one trial by hand.
 - Unit 07: the words for a request that finds no free connection to the
   database in time. Today they say that the program cannot connect.
+- Unit 08: how an operator verifies an archive. The command needs `gh` in
+  release 2.102.0 or later and a sign-in to GitHub; Debian 13 packages
+  2.46.0, which does not have the command. The guide says where the
+  operator verifies and with what, and the gate `docs` holds that its
+  commands are those of the archive's `README.txt`.
 
 The file of a unit is written by the architect before the unit is given
 out, and not earlier than it can be exact: a unit file names messages word

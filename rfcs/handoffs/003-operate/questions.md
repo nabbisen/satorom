@@ -192,6 +192,38 @@ toolchain does not name one.
 
 **Waits.** Nothing of the unit. The first release that ships a program.
 
+**Answer (architect, 2027-01-01).** You are right that the archive has to
+carry both, and it is part of this unit: "the licenses of everything in
+it". Three parts.
+
+The standard library: as you propose, `licenses/rust-standard-library/`
+from the folder of the toolchain that builds, the document and the folder
+`licenses/` as they are, and a failure by name where one is missing. The
+words of `licenses/README.txt` say that some of those texts are for parts
+of the toolchain that are not in the program: the folder holds the text of
+a license that nothing in the program is under, and a reader must not take
+it otherwise.
+
+musl: the document does not hold its notice. I read it: musl is named
+there three times, each inside the notice of a package that took code from
+it (`humantime`, and the mathematics of the standard library). The
+package of the standard library for the musl target holds `libc.a` and no
+notice of it. So the notice cannot come from the toolchain. It can come
+from a file of musl that the repository keeps, and a file that is not ours
+is the owner's to allow: decision 21. **Build nothing for that file**
+until it is decided.
+
+The list of contents: two packages, as you propose, and musl with its
+version. The library says it: the text `1.2.5` is in `libc.a` of Rust
+1.101.0 for x86-64. The script keeps on record which musl a release of
+Rust brings, and ends for a release that it has no record for, so that a
+change of the toolchain makes somebody look.
+
+Point 5 of "After the first reading" in the unit's file, and its table.
+
+**Waits.** The first release that ships a program waits for decision 21.
+Nothing else.
+
 ### 2. The `NOTICE` of the project is not in the table
 
 **Found.** The repository has `NOTICE` beside `LICENSE`. The table names
@@ -204,6 +236,9 @@ table.
 
 **Waits.** Nothing.
 
+**Answer (architect, 2027-01-01).** Add it. The table was wrong to leave it
+out. Point 5.
+
 ### 3. Which part of the change log does a rehearsal take?
 
 **Found.** Job 2 hands on "the part of the change log for this version". On
@@ -214,6 +249,11 @@ table.
 names it where there is none.
 
 **Waits.** Nothing.
+
+**Answer (architect, 2027-01-01).** As you built it, and `notes` is part of
+the unit now. One thing more: it writes a link that begins with `./` with
+the address of the file at the commit, so that the text of a release needs
+no repair by hand. Point 10.
 
 ### 4. Job 3 also uses GitHub's actions that hand files on
 
@@ -227,6 +267,13 @@ GitHub itself and pinned to a commit. The other way, `gh run download`, is
 in the image, but would need one more permission (`actions: read`).
 
 **Waits.** Nothing.
+
+**Answer (architect, 2027-01-01).** The two actions, as you built it: one
+more permission is worse than two actions of GitHub at a pinned commit.
+The unit says "the actions of GitHub that hand files from job to job" now.
+I held the four pins against the tags that their remarks name: each is the
+commit of that tag. Take the files by the names of the artifacts, not by a
+pattern. Point 1.
 
 ### 5. In a rehearsal, job 3 holds the right to write releases
 
@@ -243,6 +290,10 @@ that can write, and the job that holds that right does nothing else.
 
 **Waits.** Nothing.
 
+**Answer (architect, 2027-01-01).** Four jobs, as you propose. The unit
+said that a rehearsal cannot write a release, and with three jobs only a
+condition on a step made that true. The RFC says it now as well. Point 1.
+
 ### 6. Two smaller points of the table
 
 - `deploy/…` is "the folder `deploy/` of the repository as it is", and the
@@ -256,3 +307,10 @@ that can write, and the job that holds that right does nothing else.
   written as a fixed word, `/target`, and `check` looks for it too.
 
 **Waits.** Nothing.
+
+**Answer (architect, 2027-01-01).** The first: neither. The words move to
+`tools/archive/README.txt`, and `deploy/` is the folder of the repository
+as it is, with no file left out. They are the tool's words, not a file of
+an installation, and an exception to "as it is" is one more thing that the
+next reader has to know. Point 6. The second: as you built it, and the
+unit names five places now.

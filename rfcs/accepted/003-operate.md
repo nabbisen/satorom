@@ -241,8 +241,9 @@ satorom-0.2.0-linux-aarch64.spdx.json
 The number in these names is an example: a release gets the next number
 when it is made (section 13).
 
-An archive holds the program, the license of the project, the licenses of
-everything that the program is built from, the unit of the service, the
+An archive holds the program, the license and the notice of the project,
+the licenses of everything that the program is built from, the unit of the
+service, the
 configuration of the proxy and of the log, the pages of the proxy, and a
 short text that names the guide. The program is one file that needs no
 library of the system.
@@ -250,7 +251,9 @@ library of the system.
 Whoever downloads an archive verifies it with two commands, which the guide
 gives: the checksum, and the statement, signed by the build server and kept
 in a public log, that this file was built by the workflow of this
-repository from the commit of the tag.
+repository from the commit of the tag. The second command names the
+repository, the workflow of releases and the tag: a statement of another
+workflow of the repository, or for a branch, does not pass.
 
 ### An upgrade
 
@@ -345,17 +348,22 @@ gates have passed for its commit. It has two parts that are kept apart. The
 part that builds runs the build tool, and with it code of everything that
 the program is built from: it may read the repository and nothing else. The
 part that signs and writes the draft runs no code of the build, and takes
-only the finished files from it. The build is on a machine of each kind,
+only the finished files from it. In that part, signing and writing the
+draft are two jobs: the one that signs cannot write to the repository, and
+the one that writes the draft runs for a tag only. The build is on a machine
+of each kind,
 with the paths of the build machine taken out of the program. It makes the
 archives so that the same input gives the same bytes: names in order, one
 time for every file, no owner. It writes the checksums and the lists of
-contents, has the build server sign where each archive was built, and puts
-everything into a **draft** of the release. A person looks and publishes.
+contents, has the build server sign one statement of where the archives and
+their lists were built, and puts everything into a **draft** of the release.
+A person looks and publishes.
 Once published, GitHub lets nobody change the release, the workflow
 included.
 
 The workflow can also be started by hand, as a rehearsal. A rehearsal does
-everything but the draft, and needs no tag. It signs: its statement stays
+everything but the draft, needs no tag, and holds no right to write to the
+repository. It signs: its statement stays
 in the public log, and says only what is true and public already, that this
 workflow built a file with that checksum from that commit. So the first
 real release is not the first time that the signing runs.
@@ -363,7 +371,12 @@ real release is not the first time that the signing runs.
 The list of contents is an SPDX document: every package that is linked
 into the program, with its version, its checksum and its license. It is
 written by a script of the repository from what the build tool itself
-reports, and so are the license texts.
+reports, and so are the license texts. The toolchain links two more things
+into the program that the build tool does not report, the standard library
+of Rust and the C library of the target. Both are in the list. The archive
+carries what the toolchain brings about the licenses of the first. The
+toolchain brings no notice of the second, and how that notice reaches the
+archive is decision 21 of the open questions.
 
 **Capacity (unit 07).** A script makes a dataset of 100,000 places that is
 the same each time. The program and the database run together within two
@@ -427,12 +440,19 @@ test.
   archive after it was built, or builds one elsewhere and calls it a
   release. The signed statement ties each archive to the workflow and the
   commit, the release cannot be changed once it is published, and the
-  guide's command of verification names the repository.
+  guide's command of verification names the repository, the workflow and
+  the tag.
 - **New: the workflow that builds a release is changed.** It can write a
   draft of a release, which no other workflow can. It uses no secret. The
   part of it that may write runs no code of the build, so a package that
   the program is built from cannot write a release. A change to it is reviewed like a change to the gates, and the signed
-  statement names the file and the commit of the workflow that built.
+  statement names the file and the commit of the workflow that built. Its
+  first job, which refuses a tag that is not on `main`, not signed or not
+  of the version, guards against a mistake and not against somebody who
+  may write to the repository: a tag runs the workflow as the commit of the
+  tag has it. Against that stand who may write to the repository, the
+  person who looks at the draft before publishing, and that a published
+  release cannot be changed.
 - **New: a system user is used for another's work.** The three users have
   no password and no shell. Who may use `sudo` on the machine may do
   everything; the guide says that this is the person to protect.
@@ -527,6 +547,17 @@ pages, and kept on record. Also kept: `satorom check` beside `satorom
 import check`. "Check" means the same in both: look, report, change
 nothing.
 
+**Corrected on 2027-01-01, while unit 06 was built** and before anything
+was signed. The first was found by the development team, and the second was
+its proposal:
+
+| | What did not hold | Now |
+|---|---|---|
+| 1 | The command of verification named the repository alone. A statement of any workflow of the repository, for any branch, would have passed | It names the workflow of releases and the tag |
+| 2 | One job signed and wrote the draft, so a rehearsal held the right to write to the repository, and one condition kept it from a draft | Two jobs. The one that signs cannot write, and the one that writes runs for a tag only |
+| 3 | The signed statement named the archives. The lists of contents were held by checksums that nothing signed | One statement names the archives and the lists |
+| 4 | "The licenses of everything that the program is built from" were those of the packages that the build tool reports. The standard library of Rust and the C library are in the program too | Both are in the list of contents. The archive carries what the toolchain brings for the first. The notice of the second is decision 21 |
+
 **Risks:**
 
 | Risk or question | Handling |
@@ -545,8 +576,10 @@ nothing.
 | A visitor who follows a link to a place of a withdrawn source is told that there is no such page, and not that the information was taken off | As for a place that an edition took away (M1). A site of M3 has no place to say more. Looked at again with the pages of M4 |
 
 **Not tried by anybody, and said here:** everything that ADR 0014 lists as
-not tried; the release workflow; the list of contents read by a tool that
-the project did not write.
+not tried; the workflow of a release for a tag, and its signing. Tried since,
+on 2027-01-01: the two builds of the workflow on both kinds of machine,
+without signing; and the two lists of contents of that run, read by the
+tools of the SPDX project for Python (0.8.5), which found nothing wrong.
 
 ## 14. Acceptance criteria
 

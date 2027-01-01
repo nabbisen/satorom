@@ -1,7 +1,7 @@
 # Open questions and decisions
 
 This page keeps apart what was decided, what was assumed, and what is open.
-It is as of 2026-12-31.
+It is as of 2027-01-01.
 
 ## Decided, and by whom
 
@@ -85,6 +85,7 @@ recommendation for each; none is settled.
 | 15 | Whether a read-only site with open data opens to the public after M2 and M3, who operates it, and whether the project runs a demonstration site | M3 ends |
 | 16 | Whether the vocabulary (the keys and the names of kinds of place and of attributes) is offered under CC0 1.0 as well as under Apache-2.0, so that open data which uses its terms carries no condition of the software's license | downloads of open data are designed (M6) |
 | 17 | Whether, how and in whose name the project tells a publisher about a fault that it finds in the publisher's file. The first import of a real list found one: [four readings of names](../reference/data-sources.md) | the first conversation with that publisher; no work waits for it |
+| 21 | Whether the repository keeps the notice of musl, a file that the project did not write, so that every archive of a release carries it. The program of a release holds musl, the C library that the Rust toolchain links in; its license asks that its notice go with every copy; and the toolchain brings no such notice | the first release that ships a program |
 
 ## Open
 
