@@ -167,3 +167,92 @@ sentence of point 4 about the log was wrong, and it was mine. Point 8 of
 "After the second review".
 
 **Waits.** Nothing.
+
+## Unit 06
+
+None of these stops the unit: each says what is built until it is answered.
+
+### 1. The standard library of Rust and musl are in the program, and the archive carries nothing of them
+
+**Found.** "Linked into the program" is what the build tool reports for the
+package `satorom` (unit 06, "What changes", 1). The standard library of
+Rust and musl are linked into the program too, and `cargo` reports neither:
+no folder under `licenses/`, and no line in the list of contents. musl is
+under the MIT license, which asks that its notice go with copies of it.
+The toolchain that builds carries the notices, in every profile:
+`share/doc/rust/COPYRIGHT-library.html` of the sysroot, which holds musl's,
+and `share/doc/rust/licenses/`.
+
+**If nobody answered.** Built as the table says. I would not make the first
+release so. I would add `licenses/rust-standard-library/`, taken from the
+sysroot of the toolchain that built the program (nothing is added to the
+repository), and two packages in the list of contents: the standard library
+with the release of Rust, and musl without a version of its own, since the
+toolchain does not name one.
+
+**Waits.** Nothing of the unit. The first release that ships a program.
+
+### 2. The `NOTICE` of the project is not in the table
+
+**Found.** The repository has `NOTICE` beside `LICENSE`. The table names
+`LICENSE` only, and `check` fails for a file that the table does not name.
+Apache-2.0, section 4(d), asks whoever passes the work on to keep the
+`NOTICE`.
+
+**If nobody answered.** The archive holds no `NOTICE`. I would add it to the
+table.
+
+**Waits.** Nothing.
+
+### 3. Which part of the change log does a rehearsal take?
+
+**Found.** Job 2 hands on "the part of the change log for this version". On
+`main` the version is `0.2.0-dev`, and the change log has no such part.
+
+**If nobody answered.** For a version that ends in `-dev`, the part
+"Unreleased". For any other, the part of that version, and a failure that
+names it where there is none.
+
+**Waits.** Nothing.
+
+### 4. Job 3 also uses GitHub's actions that hand files on
+
+**Found.** Job 3 "uses only what the image of the build server brings, the
+files of job 2, and the action of GitHub that attests". The files of job 2
+reach it through an artifact of the run.
+
+**If nobody answered.** Job 3 fetches them with `actions/download-artifact`
+and keeps `SHA256SUMS` with the run with `actions/upload-artifact`, both of
+GitHub itself and pinned to a commit. The other way, `gh run download`, is
+in the image, but would need one more permission (`actions: read`).
+
+**Waits.** Nothing.
+
+### 5. In a rehearsal, job 3 holds the right to write releases
+
+**Found.** "A rehearsal can be started by whoever may write to the
+repository. It cannot write a release." The permissions of a job cannot
+depend on how the run was started. So job 3 of a rehearsal has `contents:
+write`, and only the condition on its last step keeps it from writing a
+draft.
+
+**If nobody answered.** Three jobs, as the unit says. I would make four:
+"sign" (`id-token`, `attestations`) for both kinds of run, and "write the
+draft" (`contents: write`) for a tag only. Then a rehearsal has no token
+that can write, and the job that holds that right does nothing else.
+
+**Waits.** Nothing.
+
+### 6. Two smaller points of the table
+
+- `deploy/…` is "the folder `deploy/` of the repository as it is", and the
+  words of the archive's `README.txt` are in `deploy/README.txt`. So an
+  archive holds them twice: filled, and with the marks `{version}`,
+  `{commit}` and `{machine}` still in them. **If nobody answered:** so it is.
+  I would leave `README.txt` out of the copy of `deploy/`.
+- `check` is to look for four folders of the machine. The folder of the
+  build can be outside all four (`CARGO_TARGET_DIR`), and its path can reach
+  a program through generated code. **If nobody answered:** it is also
+  written as a fixed word, `/target`, and `check` looks for it too.
+
+**Waits.** Nothing.
