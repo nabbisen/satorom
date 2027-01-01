@@ -96,6 +96,13 @@ BRITISH_FORMS = re.compile(
 # the policy of the RFC process, which is adopted as its author wrote it.
 NOT_OURS_TO_RESPELL = {"LICENSE", "Cargo.lock", "rfcs/done/000-rfc-lifecycle-policy.md"}
 
+# The one folder of the repository for files that the project did not write:
+# notices that a license asks to be passed on with the program, and nothing
+# else. They are not ours to correct, so no rule of text reads the folder, and
+# it holds only what is named here: unit 003/06.
+NOTICES_FOLDER = "tools/archive/notices/"
+NOTICES = {"tools/archive/notices/musl/COPYRIGHT", "tools/archive/notices/musl/README.txt"}
+
 # The database of the gate `db`: the image `postgis/postgis:18-3.7`, pinned by
 # the digest of its index. A change of the pin is a change for review.
 DATABASE_IMAGE = (
@@ -636,6 +643,10 @@ def gate_rules(beside: bool) -> bool:
 
     for path in tracked_files():
         name = path.relative_to(ROOT).as_posix()
+        if name.startswith(NOTICES_FOLDER):
+            if name not in NOTICES:
+                problems.append(f"{name}: the folder of notices holds nothing but what unit 003/06 names")
+            continue
         data = path.read_bytes()
         try:
             text = data.decode("utf-8")

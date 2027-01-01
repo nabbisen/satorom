@@ -9,7 +9,10 @@
 program and the list of what the program is built from (SPDX 2.3). The target
 of Rust has to be installed; the script does not install it. The program is
 built without a library of the system and without the paths of the machine
-that builds it. The same commit gives the same bytes.
+that builds it. The same commit gives the same bytes. The archive carries the
+licenses of everything that is in the program: of the packages that the build
+tool reports, of the standard library of Rust, which the toolchain brings,
+and of the C library, whose notice the repository keeps.
 
 `check` compares a finished archive with the checkout that it runs in, which
 has to be that of the commit of the archive.
@@ -53,6 +56,11 @@ TARGETS = {"x86_64": "x86_64-unknown-linux-musl", "aarch64": "aarch64-unknown-li
 ELF_MACHINES = {"x86_64": 62, "aarch64": 183}
 ARCHIVE_NAME = re.compile(r"satorom-(?P<version>.+)-linux-(?P<machine>x86_64|aarch64)\.tar\.gz")
 CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index"
+# The words of the file `README.txt` of an archive.
+WORDS = "tools/archive/README.txt"
+# The notice of musl, the C library that the toolchain links into the program,
+# and beside it the record that says of which release it is.
+MUSL_NOTICES = "tools/archive/notices/musl"
 
 # The British spelling of "license" is put together, so that this file does
 # not hold it.
@@ -182,6 +190,125 @@ def linked_packages(triple: str, root: Path = ROOT) -> tuple[list[Package], dict
     return packages_of(names, metadata, lock), metadata
 
 
+# What the toolchain links into the program.
+
+
+@dataclass(frozen=True)
+class Toolchain:
+    """The toolchain of the repository: its release, and its own folder."""
+
+    release: str
+    folder: Path
+
+
+def toolchain() -> Toolchain:
+    written = said(["rustc", "--version", "--verbose"])
+    release = re.search(r"^release: (\S+)$", written, re.MULTILINE)
+    if release is None:
+        raise Failure("rustc does not say its release")
+    return Toolchain(release[1], Path(said(["rustc", "--print", "sysroot"]).strip()))
+
+
+def standard_library_texts(folder: Path) -> dict[str, Path]:
+    """What a toolchain brings about the licenses of its standard library."""
+    brought = folder / "share" / "doc" / "rust"
+    document, texts = brought / "COPYRIGHT-library.html", brought / "licenses"
+    if not document.is_file():
+        raise Failure(f"the toolchain does not bring the file {document}")
+    found = sorted(path for path in texts.rglob("*") if path.is_file()) if texts.is_dir() else []
+    if not found:
+        raise Failure(f"the toolchain does not bring license texts in the folder {texts}")
+    below = "licenses/rust-standard-library"
+    return {
+        f"{below}/{document.name}": document,
+        **{f"{below}/licenses/{path.relative_to(texts).as_posix()}": path for path in found},
+    }
+
+
+def member_of(library: bytes, wanted: str) -> bytes | None:
+    """The member of that name of a library, which is an archive of `ar`."""
+    if library[:8] != b"!<arch>\n":
+        raise ValueError("not a library")
+    at = 8
+    while at + 60 <= len(library):
+        name = library[at:at + 16].decode("ascii", "replace").rstrip()
+        size = int(library[at + 48:at + 58])
+        # A short name ends with a slash. A long one stands elsewhere, and
+        # none that is looked for here is long.
+        if name == f"{wanted}/":
+            return library[at + 60:at + 60 + size]
+        at += 60 + size + size % 2
+    return None
+
+
+def constant_of(compiled: bytes, symbol: str) -> bytes | None:
+    """The text that a symbol of a compiled file of 64 bits names."""
+    if compiled[:6] != b"\x7fELF\x02\x01":
+        raise ValueError("not a compiled file of 64 bits")
+    (headers_at,) = struct.unpack_from("<Q", compiled, 40)
+    size, count = struct.unpack_from("<HH", compiled, 58)
+    sections = [struct.unpack_from("<IIQQQQIIQQ", compiled, headers_at + index * size) for index in range(count)]
+    for _, kind, _, _, table_at, table_length, link, _, _, _ in sections:
+        if kind != 2:  # the table of symbols
+            continue
+        names_at = sections[link][4]
+        for at in range(table_at, table_at + table_length, 24):
+            name, _, _, section, value, length = struct.unpack_from("<IBBHQQ", compiled, at)
+            start = names_at + name
+            if compiled[start:compiled.index(b"\0", start)] != symbol.encode() or not 0 < section < len(sections):
+                continue
+            place = sections[section][4] + value
+            return compiled[place:place + length].split(b"\0")[0]
+    return None
+
+
+def musl_release(libraries: Path) -> str:
+    """The release of musl that a toolchain holds for a target, as the C
+    library itself states it. No table says which Rust brings which."""
+    library = libraries / "self-contained" / "libc.a"
+    if not library.is_file():
+        raise Failure(f"the toolchain has no C library at {library}")
+    try:
+        member = member_of(library.read_bytes(), "version.lo")
+        # The constant of musl itself: the file also holds the release of the
+        # compiler that built it, which looks like one of musl.
+        stated = None if member is None else constant_of(member, "__libc_version")
+    except (ValueError, IndexError, struct.error):
+        stated = None
+    if stated is None or not re.fullmatch(rb"[0-9]+\.[0-9]+\.[0-9]+", stated):
+        raise Failure(f"the C library {library} states no release of musl")
+    return stated.decode("ascii")
+
+
+def musl_record(root: Path = ROOT) -> tuple[str, str]:
+    """The release of musl whose notice the repository keeps, and the
+    checksum that the notice has to have."""
+    record = (root / MUSL_NOTICES / "README.txt").read_text(encoding="utf-8")
+    values = []
+    for key in ["release", "sha256 of COPYRIGHT"]:
+        found = re.search(rf"^{key}: (\S+)$", record, re.MULTILINE)
+        if found is None:
+            raise Failure(f"{MUSL_NOTICES}/README.txt does not say \"{key}:\"")
+        values.append(found[1])
+    return values[0], values[1]
+
+
+def musl_notice(held: str, root: Path = ROOT) -> None:
+    """Fails unless the kept notice is the one that its record names, and is
+    that of the release that the toolchain holds."""
+    release, checksum = musl_record(root)
+    found = hashlib.sha256((root / MUSL_NOTICES / "COPYRIGHT").read_bytes()).hexdigest()
+    if found != checksum:
+        raise Failure(
+            f"{MUSL_NOTICES}/COPYRIGHT is not the file that the record beside it names: its SHA-256 is {found}"
+        )
+    if held != release:
+        raise Failure(
+            f"the toolchain holds musl {held}, and the notice in {MUSL_NOTICES}/ is of {release}. "
+            f"Fetch the notice of {held} from musl's release, and change the record beside it"
+        )
+
+
 def offers_apache(expression: str) -> bool:
     """Whether a license expression can be met with Apache-2.0 alone. What
     cannot be read offers nothing."""
@@ -244,17 +371,33 @@ def taken_along(package: Package) -> list[str]:
     return sorted(found)
 
 
-def licenses_of(packages: list[Package]) -> dict[str, Path | bytes]:
-    """The folder `licenses/` of an archive. Fails, by name, for a package
-    that brings no license text and does not offer Apache-2.0."""
+# The first words of `licenses/README.txt`.
+FIRST_WORDS = """\
+The licenses of what is in the program, besides satorom itself.
+
+Each package that is linked into the program is named below with its
+version and with the license as it declares it. Its own license texts and
+notices are in the folder of that name. Where a package offers a choice of
+licenses, satorom uses it under one of them that the project accepts; which
+those are is in the file deny.toml of the repository.
+
+The toolchain links more into the program, which is in no package of the
+list. The folder rust-standard-library/ is what Rust {rust} brings about
+the licenses of its standard library: one document, and the license texts
+that the toolchain names. Some of those texts are for parts of the
+toolchain that are not in the program.
+
+The folder musl/ is the notice of musl {musl}, the C library that the
+toolchain links into the program.
+"""
+
+
+def licenses_of(packages: list[Package], *, rust: str, musl: str) -> dict[str, Path | bytes]:
+    """The folders of the packages under `licenses/` of an archive, and the
+    words that say what the folder holds. Fails, by name, for a package that
+    brings no license text and does not offer Apache-2.0."""
     files: dict[str, Path | bytes] = {}
-    lines = [
-        "The packages that are linked into the program, and their licenses.",
-        "",
-        "Each package is named with its version and with the license as it declares",
-        "it. Its own license texts and notices are in the folder of that name.",
-        "",
-    ]
+    lines = [*FIRST_WORDS.format(rust=rust, musl=musl).splitlines(), ""]
     for package in sorted(packages, key=lambda each: (each.name, each.version)):
         folder = f"{package.name}-{package.version}"
         found = taken_along(package)
@@ -288,7 +431,23 @@ def spdx_id(package: Package) -> str:
     return "SPDXRef-Package-" + re.sub(r"[^A-Za-z0-9.-]", "-", f"{package.name}-{package.version}")
 
 
-def contents_list(packages: list[Package], *, version: str, machine: str, commit: str, time: int) -> bytes:
+def of_the_toolchain(name: str, release: str, license: str, remark: str) -> dict:
+    """The entry of something that the toolchain links into the program. The
+    lock file has no checksum for it."""
+    return {
+        "SPDXID": f"SPDXRef-Toolchain-{name}",
+        "name": name,
+        "versionInfo": release,
+        "downloadLocation": "NOASSERTION",
+        "filesAnalyzed": False,
+        "licenseDeclared": license,
+        "comment": remark,
+    }
+
+
+def contents_list(
+    packages: list[Package], *, version: str, machine: str, commit: str, time: int, rust: str, musl: str,
+) -> bytes:
     """The list of contents of one archive, a document of SPDX 2.3."""
     name = f"satorom-{version}-linux-{machine}"
     program = {
@@ -319,6 +478,17 @@ def contents_list(packages: list[Package], *, version: str, machine: str, commit
             }],
         }
         for package in ordered
+    ]
+    entries += [
+        of_the_toolchain(
+            "rust-standard-library", rust, "MIT OR Apache-2.0",
+            "It stands for the standard library of Rust and the packages inside it, which the folder "
+            "licenses/rust-standard-library/ of the archive lists.",
+        ),
+        of_the_toolchain(
+            "musl", musl, "MIT",
+            "It is the C library that the toolchain brings for the target and links into the program.",
+        ),
     ]
     created = datetime.datetime.fromtimestamp(time, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     document = {
@@ -353,11 +523,11 @@ def contents_list(packages: list[Package], *, version: str, machine: str, commit
 
 
 def readme(template: str, *, version: str, commit: str, machine: str) -> bytes:
-    """The words of `deploy/README.txt` with the three values filled in."""
+    """The words of `README.txt` with the three values filled in."""
     values = {"{version}": version, "{commit}": commit, "{machine}": machine}
     for mark, value in values.items():
         if mark not in template:
-            raise Failure(f"deploy/README.txt does not hold {mark}")
+            raise Failure(f"{WORDS} does not hold {mark}")
         template = template.replace(mark, value)
     return template.encode("utf-8")
 
@@ -369,16 +539,21 @@ def archive_contents(
     version: str,
     commit: str,
     machine: str,
+    brought: Toolchain,
+    musl: str,
     root: Path = ROOT,
 ) -> dict[str, Path | bytes]:
     """Every file of an archive, by its name under the top folder: the table
     of what an archive holds."""
-    template = (root / "deploy" / "README.txt").read_text(encoding="utf-8")
+    template = (root / WORDS).read_text(encoding="utf-8")
     return {
         PROGRAM: program,
         "LICENSE": root / "LICENSE",
+        "NOTICE": root / "NOTICE",
         "README.txt": readme(template, version=version, commit=commit, machine=machine),
-        **licenses_of(packages),
+        **licenses_of(packages, rust=brought.release, musl=musl),
+        **standard_library_texts(brought.folder),
+        "licenses/musl/COPYRIGHT": root / MUSL_NOTICES / "COPYRIGHT",
         **deploy_files(root),
     }
 
@@ -617,26 +792,36 @@ def target_folder(metadata: dict) -> Path:
     return Path(metadata["target_directory"])
 
 
-def build(machine: str, out: Path, *, paths_taken_out: bool = True) -> None:
-    """Builds the program and writes its archive and its list of contents.
-
-    `paths_taken_out` is there to show that `check` finds the paths of a build
-    that keeps them; no command sets it to false."""
-    triple = TARGETS[machine]
+def libraries_of(triple: str) -> Path:
+    """The folder of the libraries of a target, which has to be installed."""
     libraries = Path(said(["rustc", "--print", "target-libdir", "--target", triple]).strip())
     if not any(libraries.glob("*.rlib")):
         raise Failure(
             f"the target {triple} is not installed. Add it to the toolchain of the repository, "
             f"in its folder:\n\n  rustup target add {triple}"
         )
+    return libraries
+
+
+def build(machine: str, out: Path, *, paths_taken_out: bool = True) -> None:
+    """Builds the program and writes its archive and its list of contents.
+
+    `paths_taken_out` is there to show that `check` finds the paths of a build
+    that keeps them; no command sets it to false."""
+    triple = TARGETS[machine]
+    libraries = libraries_of(triple)
+    brought = toolchain()
+    musl = musl_release(libraries)
+    # Before anything is built: what would end it ends it here.
+    musl_notice(musl)
+    standard_library_texts(brought.folder)
     version = workspace_version()
     commit, time = commit_of()
     if said(["git", "status", "--porcelain"]).strip():
         print(f"release: the checkout has changes that are not committed; the archive names commit {commit}")
     packages, metadata = linked_packages(triple)
     target = target_folder(metadata)
-    # Before anything is built: a package without a license text ends it here.
-    licenses_of(packages)
+    licenses_of(packages, rust=brought.release, musl=musl)
 
     environment = {**os.environ, "CARGO_TARGET_DIR": str(target)}
     if paths_taken_out:
@@ -666,12 +851,13 @@ def build(machine: str, out: Path, *, paths_taken_out: bool = True) -> None:
     name = f"satorom-{version}-linux-{machine}"
     files = archive_contents(
         target / triple / "release" / PROGRAM, packages, version=version, commit=commit, machine=machine,
+        brought=brought, musl=musl,
     )
     out.mkdir(parents=True, exist_ok=True)
     written = {
         out / f"{name}.tar.gz": compressed(tar_of(name, files, time)),
         out / f"{name}.spdx.json": contents_list(
-            packages, version=version, machine=machine, commit=commit, time=time,
+            packages, version=version, machine=machine, commit=commit, time=time, rust=brought.release, musl=musl,
         ),
     }
     for path, data in written.items():
@@ -695,7 +881,12 @@ def check(path: Path) -> bool:
         )
     commit, time = commit_of()
     packages, metadata = linked_packages(TARGETS[machine])
-    expected = set(archive_contents(b"", packages, version=version, commit=commit, machine=machine))
+    # The release of musl is that of the record: `build` ends where the
+    # toolchain holds another, and a check needs no target installed.
+    expected = set(archive_contents(
+        b"", packages, version=version, commit=commit, machine=machine,
+        brought=toolchain(), musl=musl_record()[0],
+    ))
     here = platform.machine() if sys.platform == "linux" else None
     problems, notes = check_archive(
         path, expected=expected, time=time, places=machine_places(target_folder(metadata)), here=here,
