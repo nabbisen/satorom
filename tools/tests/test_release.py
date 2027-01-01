@@ -11,6 +11,7 @@ import io
 import json
 import os
 import struct
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -99,16 +100,16 @@ class Archive(unittest.TestCase):
     def archive(self, held: dict[str, bytes] | None = None) -> bytes:
         return release.compressed(release.tar_of(TOP, held or files(), TIME))
 
-    def problems(self, data: bytes, expected: set[str] | None = None) -> list[str]:
+    def problems(self, data: bytes, expected: dict[str, bytes] | None = None, time: int = TIME) -> list[str]:
         path = self.folder / f"{TOP}.tar.gz"
         path.write_bytes(data)
         found, _ = release.check_archive(
-            path, expected=expected or set(files()), time=TIME, places=PLACES, here=None,
+            path, expected=expected or files(), time=time, places=PLACES, here=None,
         )
         return found
 
-    def assert_refused(self, data: bytes, words: str, **more: set[str]) -> None:
-        found = self.problems(data, **more)
+    def assert_refused(self, data: bytes, words: str) -> None:
+        found = self.problems(data)
         self.assertTrue(any(words in each for each in found), f"no problem says {words!r}: {found}")
 
 
@@ -171,6 +172,65 @@ class Check(Archive):
 
         self.assert_refused(rewritten(self.archive(), one_second_later), f"{TOP}/LICENSE: its time is")
 
+    def test_a_file_that_differs_from_the_checkout_in_one_byte_fails_by_name(self) -> None:
+        for name in ["LICENSE", "README.txt", "licenses/some-1.0.0/LICENSE-MIT", "deploy/README.txt"]:
+            with self.subTest(name=name):
+                held = {**files(), name: files()[name][:-1] + b"!"}
+                self.assertEqual(
+                    self.problems(self.archive(held)),
+                    [f"{TOP}/{name}: does not hold what the checkout gives for it"],
+                )
+        # The program is what was built: nothing of the checkout says its bytes.
+        self.assertEqual(self.problems(self.archive({**files(), "satorom": program(holds=b"x")})), [])
+
+    def test_an_archive_of_another_commit_is_said_in_one_line(self) -> None:
+        found = self.problems(
+            self.archive({**files(), "LICENSE": b"another\n", "notes.txt": b"x"}), time=TIME + 60,
+        )
+        self.assertEqual(len(found), 1, found)
+        self.assertIn(f"another commit than that of this checkout ({TIME} and not {TIME + 60})", found[0])
+
+    def written(self, names: list[str], *, form: int = tarfile.USTAR_FORMAT, after: bytes = b"") -> bytes:
+        """The files as a release has them, in the order and the form given."""
+        out = io.BytesIO()
+        with tarfile.open(fileobj=out, mode="w", format=form) as archive:
+            for name in names:
+                below = name.removeprefix(f"{TOP}/")
+                member = tarfile.TarInfo(name)
+                member.mtime = TIME
+                if below in files():
+                    member.size = len(files()[below])
+                    member.mode = 0o755 if below == "satorom" else 0o644
+                    archive.addfile(member, io.BytesIO(files()[below]))
+                else:
+                    member.type, member.mode = tarfile.DIRTYPE, 0o755
+                    archive.addfile(member)
+        return release.compressed(out.getvalue() + after)
+
+    def names(self) -> list[str]:
+        return sorted([*release.folders_of(TOP, list(files())), *(f"{TOP}/{name}" for name in files())])
+
+    def test_an_archive_whose_names_are_not_in_order_fails(self) -> None:
+        self.assertEqual(self.problems(self.written(self.names())), [], "the helper writes it as a release does")
+        names = self.names()
+        names[-1], names[-2] = names[-2], names[-1]
+        self.assert_refused(self.written(names), "the names in the archive are not in order, each once")
+
+    def test_an_archive_written_in_another_form_of_tar_fails(self) -> None:
+        self.assert_refused(
+            self.written(self.names(), form=tarfile.GNU_FORMAT), "not written in the way that gives the same bytes",
+        )
+
+    def test_an_archive_with_bytes_after_its_end_fails(self) -> None:
+        self.assert_refused(self.archive() + b"more", "has bytes after its end")
+        self.assert_refused(
+            self.written(self.names(), after=b"more"), "not written in the way that gives the same bytes",
+        )
+
+    def test_a_name_that_the_form_cannot_hold_fails_by_name(self) -> None:
+        with self.assertRaisesRegex(release.Failure, "is too long for the archive"):
+            self.archive({**files(), "x" * 200: b""})
+
     def test_an_archive_with_another_mode_fails(self) -> None:
         def for_all(member: tarfile.TarInfo) -> None:
             member.mode = 0o755
@@ -198,7 +258,7 @@ class Check(Archive):
         for said, problems in [("satorom 1.2.3", 0), ("satorom 1.2.4", 1), ("", 1)]:
             with self.subTest(said=said), mock.patch.object(release, "version_of", return_value=said):
                 found, notes = release.check_archive(
-                    path, expected=set(files()), time=TIME, places=PLACES, here="x86_64",
+                    path, expected=files(), time=TIME, places=PLACES, here="x86_64",
                 )
                 self.assertEqual((len(found), notes), (problems, []), found)
 
@@ -206,7 +266,7 @@ class Check(Archive):
         path = self.folder / f"{TOP}.tar.gz"
         path.write_bytes(self.archive())
         found, notes = release.check_archive(
-            path, expected=set(files()), time=TIME, places=PLACES, here="aarch64",
+            path, expected=files(), time=TIME, places=PLACES, here="aarch64",
         )
         self.assertEqual(found, [])
         self.assertEqual(len(notes), 1, notes)
@@ -570,6 +630,7 @@ class TheNoticeOfMusl(Archive):
 
     def test_build_asks_for_the_notice_before_anything_is_built(self) -> None:
         with (
+            mock.patch.object(release, "committed"),
             mock.patch.object(release, "libraries_of", return_value=self.folder),
             mock.patch.object(release, "musl_release", return_value="9.9.9"),
             mock.patch.object(gate, "started", side_effect=AssertionError("something was built")),
@@ -597,6 +658,93 @@ class TheFolderOfNotices(unittest.TestCase):
                 passed, said = self.passes(name)
                 self.assertFalse(passed)
                 self.assertIn(f"{name}: the folder of notices holds nothing but", said)
+
+
+class TheCommit(Archive):
+    """`build` takes a checkout that its commit holds, on a small repository
+    made here."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        # Nothing of the settings of whoever runs the test.
+        environment = {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        patched = mock.patch.dict(os.environ, environment)
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.git("init", "--quiet")
+        (self.folder / ".gitignore").write_text("ignored\n", encoding="utf-8")
+        (self.folder / "held").write_text("held\n", encoding="utf-8")
+        self.git("add", ".")
+        self.git("commit", "--quiet", "--message", "first")
+
+    def git(self, *arguments: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", *arguments],
+            cwd=self.folder, check=True, capture_output=True,
+        )
+
+    def test_a_clean_checkout_passes_and_so_does_a_file_that_git_ignores(self) -> None:
+        release.committed(self.folder)
+        (self.folder / "ignored").write_text("x", encoding="utf-8")
+        release.committed(self.folder)
+
+    def test_a_change_that_is_not_committed_ends_it(self) -> None:
+        (self.folder / "held").write_text("changed\n", encoding="utf-8")
+        with self.assertRaisesRegex(release.Failure, "(?s)changes that are not committed.* M held"):
+            release.committed(self.folder)
+        self.git("add", "held")
+        with self.assertRaisesRegex(release.Failure, "(?s)not committed.*M  held"):
+            release.committed(self.folder)
+
+    def test_a_file_that_git_does_not_know_ends_it(self) -> None:
+        # Also where the settings would not show it.
+        self.git("config", "status.showUntrackedFiles", "no")
+        (self.folder / "new").write_text("x", encoding="utf-8")
+        with self.assertRaisesRegex(release.Failure, "(?s)git does not know.*[?][?] new"):
+            release.committed(self.folder)
+
+    def test_build_asks_first(self) -> None:
+        with (
+            mock.patch.object(release, "committed", side_effect=release.Failure("not committed")),
+            mock.patch.object(release, "libraries_of", side_effect=AssertionError("it went on")),
+            self.assertRaisesRegex(release.Failure, "not committed"),
+        ):
+            release.build("x86_64", self.folder / "out")
+
+
+class TheLinksOfTheNotes(unittest.TestCase):
+    def written(self, part: str) -> str:
+        return release.with_addresses(part, repository="https://example.invalid/project", commit="ab12")
+
+    def test_a_link_to_a_file_gets_the_address_of_the_file_at_the_commit(self) -> None:
+        self.assertEqual(
+            self.written("See [RFC](./rfcs/x.md#part) and\n[the guide](./docs/guide.md \"title\").\n[r]: ./a.md\n"),
+            "See [RFC](https://example.invalid/project/blob/ab12/rfcs/x.md#part) and\n"
+            "[the guide](https://example.invalid/project/blob/ab12/docs/guide.md \"title\").\n"
+            "[r]: https://example.invalid/project/blob/ab12/a.md\n",
+        )
+
+    def test_a_link_with_https_stays_and_so_does_what_is_shown_as_code(self) -> None:
+        part = "[a](https://example.invalid/a) <https://example.invalid/b> `[c](d)`\n```\n[e](f)\n```\n"
+        self.assertEqual(self.written(part), part)
+
+    def test_any_other_link_ends_the_command_with_the_link(self) -> None:
+        for part, link in [
+            ("[a](../a.md)", "../a.md"),
+            ("[a](docs/a.md)", "docs/a.md"),
+            ("[a](#part)", "#part"),
+            ("[a](http://example.invalid/)", "http://example.invalid/"),
+            ("<mailto:somebody>", "mailto:somebody"),
+            ("[a]: /a.md", "/a.md"),
+        ]:
+            with self.subTest(link=link):
+                with self.assertRaisesRegex(release.Failure, f"nor with https://: {link}$"):
+                    self.written(part)
+
+    def test_the_part_that_is_not_released_yet_is_written(self) -> None:
+        log = (release.ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        written = self.written(release.change_log_part(log, "Unreleased"))
+        self.assertNotIn("](./", written)
 
 
 LOG = """# Changelog

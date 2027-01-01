@@ -15,7 +15,9 @@ tool reports, of the standard library of Rust, which the toolchain brings,
 and of the C library, whose notice the repository keeps.
 
 `check` compares a finished archive with the checkout that it runs in, which
-has to be that of the commit of the archive.
+has to be that of the commit of the archive. It looks in the program for the
+paths of the machine that it runs on, and it starts the program to ask for
+its version: run it on an archive that you or the workflow built.
 
 `notes` writes the part of the change log for the version of the workspace,
 which the workflow of a release gives to the draft of the release.
@@ -102,6 +104,17 @@ def commit_of(root: Path = ROOT) -> tuple[str, int]:
     """The commit of the checkout and its time, in seconds."""
     commit, time = said(["git", "log", "-1", "--format=%H %ct"], cwd=root).split()
     return commit, int(time)
+
+
+def committed(root: Path = ROOT) -> None:
+    """Fails unless the checkout is what its commit holds: an archive names
+    the commit that it is built from, and that has to be true."""
+    more = said(["git", "status", "--porcelain", "--untracked-files=all"], cwd=root).rstrip()
+    if more:
+        raise Failure(
+            "an archive is built from a commit, and the checkout holds changes that are not committed, "
+            f"or files that git does not know:\n\n{more}\n\nCommit them, or build from a clean checkout."
+        )
 
 
 def deploy_files(root: Path = ROOT) -> dict[str, Path]:
@@ -588,7 +601,10 @@ def tar_of(top: str, files: dict[str, Path | bytes], time: int) -> bytes:
             data = source.read_bytes() if isinstance(source, Path) else source
             member.size = len(data)
             member.mode = PROGRAM_MODE if name == f"{top}/{PROGRAM}" else FILE_MODE
-            archive.addfile(member, io.BytesIO(data))
+            try:
+                archive.addfile(member, io.BytesIO(data))
+            except ValueError as error:
+                raise Failure(f"the name {name} is too long for the archive") from error
     return out.getvalue()
 
 
@@ -682,14 +698,15 @@ def version_of(program: bytes) -> str:
 def check_archive(
     path: Path,
     *,
-    expected: set[str],
+    expected: dict[str, Path | bytes],
     time: int,
     places: dict[str, list[str]],
     here: str | None,
 ) -> tuple[list[str], list[str]]:
     """What is wrong with an archive, and what was not looked at.
 
-    `expected` are the names of its files under the top folder, `time` is that
+    `expected` are its files under the top folder, by their names, with what
+    each holds; what the program holds is not compared. `time` is that
     of the commit, `places` are the folders of this machine, and `here` is the
     kind of this machine, where a program of it can be run."""
     named = ARCHIVE_NAME.fullmatch(path.name)
@@ -719,6 +736,14 @@ def check_archive(
     except (zlib.error, tarfile.TarError) as error:
         return [*problems, f"the archive cannot be read: {error}"], []
 
+    times = {member.mtime for member in members}
+    if len(times) == 1 and time not in times:
+        # Everything else that could be said would follow from this.
+        return [
+            f"the files carry the time of another commit than that of this checkout ({times.pop()} "
+            f"and not {time}): check an archive from a checkout of its commit"
+        ], []
+
     names = [member.name for member in members]
     if names != sorted(names) or len(set(names)) != len(names):
         problems.append("the names in the archive are not in order, each once")
@@ -743,6 +768,12 @@ def check_archive(
         problems.append(f"{name}: is missing")
     for name in sorted(folders - {member.name for member in members if member.isdir()}):
         problems.append(f"{name}/: the folder is missing")
+    for name, source in sorted(expected.items()):
+        held = contents.get(f"{top}/{name}")
+        if name == PROGRAM or held is None:
+            continue
+        if held != (source.read_bytes() if isinstance(source, Path) else source):
+            problems.append(f"{top}/{name}: does not hold what the checkout gives for it")
 
     if not problems:
         below = {name.removeprefix(f"{top}/"): held for name, held in contents.items()}
@@ -775,6 +806,33 @@ def check_archive(
     return problems, notes
 
 
+# Where a link of markdown begins, and its target: in a text, in a list of
+# targets, and between angle brackets.
+LINK = re.compile(r"(\]\(\s*<?|^ {0,3}\[[^\]\n]+\]:\s*<?|<(?=[A-Za-z][A-Za-z0-9+.-]*:))([^)\s>]*)", re.MULTILINE)
+CODE = re.compile(r"(```.*?```|`[^`\n]*`)", re.DOTALL)
+
+
+def with_addresses(part: str, *, repository: str, commit: str) -> str:
+    """A part of the change log with each link to a file of the repository
+    written as the address of that file at the commit, so that it works in the
+    text of a release. A link of another form ends it, by the link."""
+    def written(found: re.Match[str]) -> str:
+        start, target = found[1], found[2]
+        if target.startswith("./"):
+            return f"{start}{repository.rstrip('/')}/blob/{commit}/{target[2:]}"
+        if target.startswith("https://"):
+            return found[0]
+        raise Failure(
+            "a link of the change log neither begins with ./, for a file of the repository, "
+            f"nor with https://: {target}"
+        )
+
+    # What is shown as code is no link.
+    pieces = CODE.split(part)
+    pieces[::2] = [LINK.sub(written, piece) for piece in pieces[::2]]
+    return "".join(pieces)
+
+
 def change_log_part(log: str, version: str) -> str:
     """The part of the change log for a version, or "Unreleased"."""
     heading = re.compile(rf"^## {re.escape(version)}(?: - .*)?$", re.MULTILINE)
@@ -803,11 +861,9 @@ def libraries_of(triple: str) -> Path:
     return libraries
 
 
-def build(machine: str, out: Path, *, paths_taken_out: bool = True) -> None:
-    """Builds the program and writes its archive and its list of contents.
-
-    `paths_taken_out` is there to show that `check` finds the paths of a build
-    that keeps them; no command sets it to false."""
+def build(machine: str, out: Path) -> None:
+    """Builds the program and writes its archive and its list of contents."""
+    committed(ROOT)
     triple = TARGETS[machine]
     libraries = libraries_of(triple)
     brought = toolchain()
@@ -817,27 +873,24 @@ def build(machine: str, out: Path, *, paths_taken_out: bool = True) -> None:
     standard_library_texts(brought.folder)
     version = workspace_version()
     commit, time = commit_of()
-    if said(["git", "status", "--porcelain"]).strip():
-        print(f"release: the checkout has changes that are not committed; the archive names commit {commit}")
     packages, metadata = linked_packages(triple)
     target = target_folder(metadata)
     licenses_of(packages, rust=brought.release, musl=musl)
 
     environment = {**os.environ, "CARGO_TARGET_DIR": str(target)}
-    if paths_taken_out:
-        words = {
-            "the checkout": "/satorom",
-            "the home of cargo": "/cargo",
-            "the home of rustup": "/rustup",
-            "the target folder": "/target",
-        }
-        places = machine_places(target)
-        remaps = [(way, word) for what, word in words.items() for way in places[what]]
-        # Where two of them fit one path, the compiler takes the later one.
-        remaps.sort(key=lambda each: len(each[0]))
-        environment["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(
-            f"--remap-path-prefix={way}={word}" for way, word in remaps
-        )
+    words = {
+        "the checkout": "/satorom",
+        "the home of cargo": "/cargo",
+        "the home of rustup": "/rustup",
+        "the target folder": "/target",
+    }
+    places = machine_places(target)
+    remaps = [(way, word) for what, word in words.items() for way in places[what]]
+    # Where two of them fit one path, the compiler takes the later one.
+    remaps.sort(key=lambda each: len(each[0]))
+    environment["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(
+        f"--remap-path-prefix={way}={word}" for way, word in remaps
+    )
     command = [
         "cargo", "build", "--release", "--locked", "--package", PACKAGE, "--bin", PROGRAM, "--target", triple,
     ]
@@ -883,10 +936,10 @@ def check(path: Path) -> bool:
     packages, metadata = linked_packages(TARGETS[machine])
     # The release of musl is that of the record: `build` ends where the
     # toolchain holds another, and a check needs no target installed.
-    expected = set(archive_contents(
+    expected = archive_contents(
         b"", packages, version=version, commit=commit, machine=machine,
         brought=toolchain(), musl=musl_record()[0],
-    ))
+    )
     here = platform.machine() if sys.platform == "linux" else None
     problems, notes = check_archive(
         path, expected=expected, time=time, places=machine_places(target_folder(metadata)), here=here,
@@ -907,7 +960,13 @@ def notes(out: Path) -> None:
     version between two releases has what is not released yet."""
     version = workspace_version()
     part = "Unreleased" if version.endswith("-dev") else version
-    out.write_text(change_log_part((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), part), encoding="utf-8")
+    manifest = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    written = with_addresses(
+        change_log_part((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), part),
+        repository=manifest["workspace"]["package"]["repository"],
+        commit=commit_of()[0],
+    )
+    out.write_text(written, encoding="utf-8")
     print(f"release: wrote {out}, the part {part} of the change log")
 
 
