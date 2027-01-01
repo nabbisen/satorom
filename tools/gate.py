@@ -632,7 +632,6 @@ def text_problems(path: Path, name: str, text: str) -> list[str]:
 
 def gate_rules(beside: bool) -> bool:
     """The rules of the repository that a machine can check."""
-    del beside
     problems: list[str] = []
 
     for path in tracked_files():
@@ -650,7 +649,10 @@ def gate_rules(beside: bool) -> bool:
 
     for problem in problems:
         print(f"  {problem}")
-    return not problems
+    # The tests of the tools need no build, so they run without the guard.
+    tests = [sys.executable, "-B", "-m", "unittest", "discover", "--start-directory", "tools/tests"]
+    tested = run(tests, heavy=False, beside=beside)
+    return tested and not problems
 
 
 def rfc_problems() -> list[str]:
