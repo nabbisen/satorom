@@ -53,6 +53,9 @@ Nothing to set, and releases that can be trusted: units 003/01 and 003/06 of
   64-bit ARM: the program as one file that needs no library of the system,
   the license texts of the packages that it is built from, and a list of its
   contents (SPDX 2.3). It checks a finished archive.
+- A workflow of the build server builds those archives for a tag, has the
+  build server sign where each was built, and writes a draft of the release
+  with their checksums. A person publishes.
 
 ## 0.1.0 - 2026-12-31
 

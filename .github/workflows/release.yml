@@ -3,7 +3,12 @@
 # no draft. Nothing here publishes a release: a person does.
 #
 # The jobs are kept apart. The one that builds runs code of every package that
-# the program is built from: it may read the repository and nothing else.
+# the program is built from: it may read the repository and nothing else. The
+# one that signs and writes the draft runs no code of the build.
+#
+# No secret is used. A rehearsal signs too: its statement says that this
+# workflow built a file with that checksum from that commit, and it stays in
+# a public log.
 name: Release
 
 on:
@@ -44,10 +49,10 @@ jobs:
       # The name of a tag is text from outside: it reaches the shell as the
       # value of a variable, and its form is checked before it is used.
       - name: Check the tag
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-          # TRIAL: the tag of 0.1.0 stands in where there is none.
-          TAG: ${{ github.event_name == 'push' && github.ref_name || '0.1.0' }}
+          TAG: ${{ github.ref_name }}
         run: |
           if [[ ! "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "The name of the tag is not a version of three numbers"
@@ -72,8 +77,8 @@ jobs:
           else
             no "the tag is not an annotated tag with a signature"
           fi
-          # TRIAL: only a tag that started the run points to its commit.
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_SHA" != "$commit" ] && [ "$GITHUB_SHA" != "$object" ]; then
+          # What is built is the commit of this run.
+          if [ "$GITHUB_SHA" != "$commit" ] && [ "$GITHUB_SHA" != "$object" ]; then
             no "the tag does not point to the commit of this run"
           fi
 
@@ -181,12 +186,75 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-      - name: TRIAL a build that keeps the paths fails the check
+  # This job may write. It checks nothing out and runs no file of the
+  # repository: it takes the files that the builds made, reads them as bytes,
+  # and unpacks none of the archives.
+  sign:
+    name: Sign and write the draft
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      # The draft of a release. Only the last step uses it.
+      contents: write
+      # The token that proves which workflow runs, and the statement.
+      id-token: write
+      attestations: write
+    steps:
+      - name: Take the files of the builds
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: files
+
+      # The names come from the jobs that ran the code of the build, so what
+      # is there is held against what has to be there, and nothing more.
+      - name: Write the checksums
+        working-directory: files
         run: |
-          cd first
-          rm -rf target
-          python3 -c 'import sys; sys.path.insert(0, "tools"); import os, pathlib, release; release.build(os.environ["MACHINE"], pathlib.Path(os.environ["RUNNER_TEMP"]) / "kept", paths_taken_out=False)'
-          if python3 tools/release.py check "$RUNNER_TEMP"/kept/*.tar.gz; then
-            echo "The check passed a build that keeps the paths"
+          ls -l
+          shopt -s nullglob
+          named=(satorom-*-linux-aarch64.spdx.json satorom-*-linux-aarch64.tar.gz
+            satorom-*-linux-x86_64.spdx.json satorom-*-linux-x86_64.tar.gz)
+          if [ "${#named[@]}" -ne 4 ] || [ "$(find . -mindepth 1 | wc -l)" -ne 5 ] ||
+            [ "$(find . -mindepth 1 -type f | wc -l)" -ne 5 ] || [ ! -f notes.md ]; then
+            echo "The builds did not hand over two archives, two lists and the notes, and nothing else"
             exit 1
           fi
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            for machine in aarch64 x86_64; do
+              if [ ! -f "satorom-$GITHUB_REF_NAME-linux-$machine.tar.gz" ] ||
+                [ ! -f "satorom-$GITHUB_REF_NAME-linux-$machine.spdx.json" ]; then
+                echo "The files are not those of the version $GITHUB_REF_NAME"
+                exit 1
+              fi
+            done
+          fi
+          sha256sum -- "${named[@]}" > SHA256SUMS
+          cat SHA256SUMS
+
+      # The statement goes into a public log, and stays there.
+      - name: Attest where the archives were built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: files/satorom-*.tar.gz
+
+      - name: Keep the checksums with the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-checksums
+          path: files/SHA256SUMS
+          retention-days: 7
+          if-no-files-found: error
+
+      # For a tag only. A person looks at the draft and publishes it.
+      - name: Write the draft of the release
+        if: github.event_name == 'push'
+        working-directory: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --prerelease --title "satorom $GITHUB_REF_NAME" --notes-file notes.md \
+            ./satorom-*.tar.gz ./satorom-*.spdx.json ./SHA256SUMS

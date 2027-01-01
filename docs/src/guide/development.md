@@ -193,6 +193,38 @@ rustup target add x86_64-unknown-linux-musl
 - A package that the program is built from and that brings no license text
   ends the build, unless it offers Apache-2.0.
 
+## The workflow of a release, and its rehearsal
+
+`.github/workflows/release.yml` builds a release on the build server. It
+starts when a tag is pushed whose name is three numbers with dots between,
+or by hand on `main`, as a rehearsal:
+
+```sh
+gh workflow run release.yml --ref main
+```
+
+| Job | What it does | What it may do |
+|---|---|---|
+| May this be released? | For a tag: the commit is on `main`, the tag is the version of the workspace, it is an annotated tag whose signature GitHub reports as verified, and the workflow `CI` has ended with success for the commit. For a rehearsal: nothing | Read the repository and its runs |
+| Build | On a machine of each kind: builds twice, from two folders, and fails when a byte differs; checks the archive; starts the program from it and asks it for a page | Read the repository |
+| Sign and write the draft | Writes `SHA256SUMS`, has the build server attest where each archive was built, and for a tag writes a draft of a release. It checks nothing out | Write a draft, and sign |
+
+A rehearsal does all of this but the draft. It keeps its files with the run
+for seven days. **It signs:** its statement goes into a public log and stays
+there. It says that the workflow built a file with that checksum from that
+commit, which the repository shows already.
+
+Nothing in the workflow publishes a release. A person looks at the draft and
+publishes it. Who starts a release, and when, is in the
+[Quality plan](../project/quality-plan.md).
+
+To verify a file of a run or of a release, with the file and the name of the
+repository alone:
+
+```sh
+gh attestation verify satorom-VERSION-linux-x86_64.tar.gz --repo nabbisen/satorom
+```
+
 ## Conventions
 
 The gate `clippy` turns every warning of the workspace's lints into an
