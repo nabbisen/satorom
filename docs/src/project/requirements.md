@@ -97,7 +97,7 @@ milestones come first.
 | FR-701 | One way of running a site is supported and documented as a decision: one machine, the program as a service, the database beside it, a proxy with TLS in front | BR-11 | Designed (RFC 003) |
 | FR-702 | A release is built by the build server for the supported machines, with checksums, a signature and a list of what it contains, and can be verified by somebody who did not make it | BR-10, BR-11 | Designed (RFC 003) |
 | FR-703 | A command checks an installation and says in plain words what is wrong and what to do | BR-11 | Designed (RFC 003) |
-| FR-704 | Every setting is documented in one place, and a wrong setting is refused at start with its name and the reason | BR-11 | Built, on `main` since 2026-12-31; its unit (RFC 003, unit 01) is in review |
+| FR-704 | Every setting is documented in one place, and a wrong setting is refused at start with its name and the reason | BR-11 | Built | `satorom`: `settings/tests.rs`, which holds the page of settings to what the program says, and `tests/process.rs`, which starts the program with each wrong setting |
 | FR-705 | A site of every released version can be upgraded with its data | BR-11 | Designed (RFC 003) |
 | FR-706 | A reference configuration of the proxy gives TLS, limits on requests and the headers, and is started in a test | BR-11, BR-12 | Designed (RFC 003) |
 | FR-707 | The operator's guide exists in English and in Japanese | BR-11 | Designed (RFC 003) |
@@ -183,7 +183,7 @@ person with the stated role; "gate" means a check that every change passes.
 | QR-S4 | Dependencies have no known vulnerability, come from the public registry, and carry a listed license | Built | Gate: `deny` |
 | QR-S5 | The web server cannot read the records, by the rights of its database role | Built | Gate `db`: `satorom-store`: `owner/tests.rs`; `satorom`: `tests/db.rs`, which gives the website rights that it must not have and asserts that `serve` does not start |
 | QR-S6 | The threat model is reviewed at every release, and a review by somebody outside the project precedes a public pilot | Built for the review at a release: the first is recorded in the threat model, for 0.1.0. The review from outside is Proposed (M7) | [Threat model](../design/security.md), "Record of reviews" |
-| QR-S7 | The program does not listen where other machines can reach it, unless it is told that they may | Built, on `main` since 2026-12-31; its unit (RFC 003, unit 01) is in review | `satorom`: `serving/tests.rs`, `tests/process.rs` |
+| QR-S7 | The program does not listen where other machines can reach it, unless it is told that they may | Built | `satorom`: `serving/tests.rs`, and `tests/process.rs`, which starts the program at such an address and listens at none |
 
 ### Reliability and performance
 

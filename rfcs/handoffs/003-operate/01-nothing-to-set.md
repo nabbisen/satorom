@@ -656,3 +656,26 @@ answers. It is on the page of open questions as a known limit.
 ### Answers to the questions
 
 They are in `questions.md`: 4, point 7 above; 5, point 8 above.
+
+## After the third review (2027-01-01)
+
+Round 3, on `3e3bea1`: **approved. The unit is complete.**
+
+Points 7 and 8 are built as asked. Every gate passes on the reviewer's
+computer; the process tests ran 15 more times on two cores, through
+pauses of the guard, and each ended and passed; the line of the log was
+broken once by the reviewer and a test failed for it.
+
+What stays open, and is said here so that nobody takes it for closed:
+
+- **The cause of the failure in run 52942301695 is not proven.** The
+  weakness that fits it is gone: no test chooses a port any more. Where
+  one of these tests fails again, its failure names the step, says whether
+  the program still ran, and holds what the program wrote. That failure is
+  then read before anything is changed.
+- In this round the builder met a reset again, and this time the failure
+  said where: the guard had stopped the run for longer than the 15
+  seconds after which the program closes a connection that says nothing.
+  The test was run again, as it is meant to be after a stop. This is not
+  the failure of the build server, where nothing stops a run.
+- What is kept for units 05 and 07 is in the README of this handoff.

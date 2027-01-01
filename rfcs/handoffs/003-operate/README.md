@@ -14,17 +14,17 @@ built is written here or into the RFC.
 
 | Unit | Title | Built by | Needs | State |
 |---|---|---|---|---|
-| [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | On `main` at `db1ddcb`. Round 2, 2027-01-01: **conditionally approved**. The five changes of round 1 are built and closed. Two things remain: the helper of the process tests chooses a port that another test can take, which is the likely and unproven cause of one failure on the build server; and the log of a served site names the kind of a failure and not its words |
+| [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | **Complete**, approved on 2027-01-01 in its third round, on `3e3bea1`. One thing is not proven and is said in the unit's file: why one test failed once on the build server. The weakness that fits it is gone |
 | 02 | Reading again, and sources: the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
 | 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | File not written yet |
 | 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
 | 05 | The service, the proxy, and the gate `install` | Development team | Units 01 to 03 | File not written yet |
-| [06](./06-releases-that-can-be-trusted.md) | Releases that can be trusted: the archives, the list of contents, the workflow of a release, a rehearsal | Development team | Nothing | **Ready to be built**, after unit 01 |
+| [06](./06-releases-that-can-be-trusted.md) | Releases that can be trusted: the archives, the list of contents, the workflow of a release, a rehearsal | Development team | Nothing | **Ready to be built** |
 | 07 | Capacity: the size of a page as a test, the times measured | Development team | Unit 06: what is measured is the program as a release builds it | File not written yet |
 | 08 | The operator's guide in English and Japanese; the threat model of the deployment | Architect | Unit 05, side by side | Not begun |
 | 09 | The trial by somebody who did not write the guide; then the release | Architect, with a person whom the owner finds | Units 01 to 08 | Not begun |
 
-**Order.** One unit at a time, unit 01 first. Release 0.1.0 exists since
+**Order.** One unit at a time. Unit 01 is complete. Release 0.1.0 exists since
 2026-12-31, so nothing waits for it any more, and the order is that of the
 numbers. A unit is never begun without its file: where the file of the
 next unit is not written yet, a later unit that has its file and needs
