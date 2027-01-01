@@ -190,6 +190,16 @@ class Check(Archive):
             with self.subTest(words=words):
                 self.assert_refused(self.archive({**files(), "satorom": held}), words)
 
+    def test_a_program_that_says_another_version_fails(self) -> None:
+        path = self.folder / f"{TOP}.tar.gz"
+        path.write_bytes(self.archive())
+        for said, problems in [("satorom 1.2.3", 0), ("satorom 1.2.4", 1), ("", 1)]:
+            with self.subTest(said=said), mock.patch.object(release, "version_of", return_value=said):
+                found, notes = release.check_archive(
+                    path, expected=set(files()), time=TIME, places=PLACES, here="x86_64",
+                )
+                self.assertEqual((len(found), notes), (problems, []), found)
+
     def test_a_program_of_another_kind_of_machine_is_not_asked_and_that_is_said(self) -> None:
         path = self.folder / f"{TOP}.tar.gz"
         path.write_bytes(self.archive())
