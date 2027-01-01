@@ -363,7 +363,9 @@ included.
 
 The workflow can also be started by hand, as a rehearsal. A rehearsal does
 everything but the draft, needs no tag, and holds no right to write to the
-repository. It signs: its statement stays
+repository. It runs on `main` only, and only while the version of the
+workspace ends in `-dev`, so that no file of a rehearsal carries the name
+of a release. It signs: its statement stays
 in the public log, and says only what is true and public already, that this
 workflow built a file with that checksum from that commit. So the first
 real release is not the first time that the signing runs.
@@ -557,6 +559,7 @@ its proposal:
 | 2 | One job signed and wrote the draft, so a rehearsal held the right to write to the repository, and one condition kept it from a draft | Two jobs. The one that signs cannot write, and the one that writes runs for a tag only |
 | 3 | The signed statement named the archives. The lists of contents were held by checksums that nothing signed | One statement names the archives and the lists |
 | 4 | "The licenses of everything that the program is built from" were those of the packages that the build tool reports. The standard library of Rust and the C library are in the program too | Both are in the list of contents. The archive carries what the toolchain brings for the first. The notice of the second is decision 21 |
+| 5 | A rehearsal at the commit of a release would have built and signed files with the names of that release, from a branch | A rehearsal runs only while the version of the workspace ends in `-dev` |
 
 **Risks:**
 

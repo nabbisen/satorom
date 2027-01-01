@@ -93,7 +93,7 @@ archive without `.tar.gz`:
 | `licenses/README.txt` | Which package is under which license, which text stands for a package that brings none, and what the two folders are that are no package. Its first words are given below |
 | `licenses/NAME-VERSION/…` | For each package that is linked into the program: every file of the package, in any of its folders, whose name begins with `LICENSE`, with the British spelling of that word, or with `COPYING`, `NOTICE` or `UNLICENSE`, in capital or small letters, as the package has it |
 | `licenses/rust-standard-library/…` | What the toolchain that built the program brings about the licenses of the standard library of Rust: the file `COPYRIGHT-library.html` and the folder `licenses/`, both from `share/doc/rust/` in the folder of the toolchain, as they are. Where one of the two is not there, the script ends and says which |
-| `licenses/musl/COPYRIGHT` | The notice of musl. **It waits for decision 21** of the [open questions](../../../docs/src/project/open-questions.md): the toolchain does not bring it, so it can only come from a file that the repository keeps. Nothing of it is built before the owner has decided |
+| `licenses/musl/COPYRIGHT` | The notice of musl. **It waits for decision 21** of the [open questions](../../../docs/src/project/open-questions.md): the toolchain does not bring it, so it can only come from a file that the repository keeps. If the owner allows it, the file is kept in `tools/archive/notices/musl/`, beside a file that says which release of musl it is from, where it was fetched and its checksum; and `build` ends where the musl of the toolchain is another release than that. Nothing of it is built before the owner has decided |
 | `deploy/…` | The folder `deploy/` of the repository as it is, with no exception. Unit 05 creates it, with the unit of the service and the files of the proxy. Until then the repository has no such folder, and an archive has none |
 
 **The words of `README.txt`,** as `tools/archive/README.txt` has them:
@@ -185,14 +185,19 @@ none for them:
 | Name | Version | License declared | Remark |
 |---|---|---|---|
 | `rust-standard-library` | The release of Rust that built the program | `MIT OR Apache-2.0` | That it stands for the standard library and the packages inside it, which the folder `licenses/rust-standard-library/` of the archive lists |
-| `musl` | The release of musl that this release of Rust brings | `MIT` | That it is the C library which the toolchain brings for the target and links into the program |
+| `musl` | The release of musl in the toolchain, as its library states it | `MIT` | That it is the C library which the toolchain brings for the target and links into the program |
 
-**The script knows which musl a release of Rust brings,** for the one
-release of Rust that it was looked up for: today Rust 1.101.0 and musl
-1.2.5. With any other release of Rust, `build` ends and says that nothing
-is on record about the musl of that release, and where it is entered. So
-whoever changes the toolchain looks once at what it links in. How it is
-looked up is written in the guide for developers.
+**The script reads the release of musl from the toolchain itself:** from
+the C library of the target in the folder of the toolchain
+(`lib/rustlib/TARGET/lib/self-contained/libc.a`), whose member
+`version.lo` holds the text of musl's release: `1.2.5` in Rust 1.101.0
+for x86-64. The same member holds a remark of the compiler that built it,
+which also looks like a version (`9.4.0`): the script takes the constant
+of musl, not that remark. Where the library is not there, or states no
+release, `build` ends and says so. Nobody keeps a table of which Rust
+brings which musl: a table is looked up by hand at each change of the
+toolchain, and a step that is done by hand each time is one day done
+without looking.
 
 `check ARCHIVE` is what the build server and a developer run on a finished
 archive, from a checkout of the commit of the archive. It fails when:
@@ -251,7 +256,9 @@ holds, and says which did not:
 3. the tag is an annotated tag whose signature GitHub reports as verified;
 4. the workflow `CI` has ended with success for that commit.
 
-For a rehearsal it checks nothing of this and says that it is a rehearsal.
+For a rehearsal it checks nothing of this. It fails unless the run is on
+`main` and the version of the workspace ends in `-dev`, and it says that it
+is a rehearsal. So no file of a rehearsal carries the name of a release.
 
 **Job 2, "Build".** Once on a machine of each kind. It may read the
 repository and nothing else, and its checkout keeps no credential. It:
@@ -492,8 +499,17 @@ changes the design, so it is the design as it stands; this section says
 what changed and why.
 
 **The order.** Build the points, pass every gate, push, and see the build
-server green. Then the rehearsal that signs, once the owner has given the
-word for it. Then hand the unit in.
+server green. **Then hand the unit in, without the rehearsal.** The
+architect reviews the points and reads the workflow that will sign. The
+rehearsal follows when that review says that the workflow may sign, and
+the owner has given the word for it. Its evidence is a short round of its
+own.
+
+This order was changed on the day that it was written, and so were points
+5 and 13, when the architect held the two decisions that are asked of the
+owner against what the project wants of a design. The first order let the
+workflow sign before anybody but its builder had read it, which is the
+one thing that this reading was made to prevent.
 
 ### 1. Four jobs: the one that signs cannot write, and a rehearsal runs no job that can
 
@@ -547,8 +563,8 @@ two packages of the list of contents are above.
 - `NOTICE` of the project: built now.
 - `licenses/rust-standard-library/`: built now, from the folder of the
   toolchain that builds. Nothing is added to the repository for it.
-- The two packages in the list of contents, and the record of which musl a
-  release of Rust brings: built now.
+- The two packages in the list of contents, and the release of musl read
+  from the library of the toolchain: built now.
 - `licenses/musl/COPYRIGHT`: **not built.** The document of the toolchain
   does not hold the notice of musl: it names musl only inside the notices
   of two packages that took code from it. The notice can only come from a
@@ -617,6 +633,14 @@ kept with the run must not stand in the way of the second. In the
 rehearsal, run job 3 a second time for the same run and show what it did.
 Each run of it signs one more statement, which is as true as the first.
 
+### 13. A rehearsal runs only while the version ends in `-dev`
+
+At the commit of a release the version of the workspace is that of the
+release. A rehearsal there would build files with the names of the
+release and sign them from a branch: two statements for one name, and,
+on another image of the build server, two files for one name. Job 1
+refuses such a rehearsal. It reads the version as it does for a tag.
+
 ### What stays as the builder added it
 
 The failures of `check` for a program of another kind of machine and for a
@@ -643,8 +667,10 @@ text in an inner folder, does not count as the license text of a package.
     without the document fails by name.
 12. The list of contents holds the two packages of the toolchain, each
     once, and the program contains each.
-13. A release of Rust that the script has no record for fails, and the
-    words name the release and where the record is.
+13. The release of musl is read from a library that the test makes, which
+    holds the remark of a compiler beside it; a library whose member
+    states no release fails by name, and so does a folder without the
+    library.
 14. The first words of `licenses/README.txt` are those of this file, with
     the release of Rust filled in.
 15. `check` fails for an archive whose names are not in order, for one
@@ -668,8 +694,10 @@ As the list of the unit, and:
 - acceptance criterion 5, each command as it was run, with its output;
 - point 4: the command with the file of the statement, signed out;
 - what the statement holds, printed;
-- the text of musl's release inside the C library of each of the two
-  targets, so that 1.2.5 is shown for 64-bit ARM as well;
+- the release of musl as the script read it on each of the two kinds of
+  machine, so that it is shown for 64-bit ARM as well;
+- job 1 of a rehearsal, tried by hand against a commit whose version is
+  that of a release (the commit of release 0.1.0 is one): refused;
 - the list of contents of each kind read by a tool that the project did
   not write. The architect did this for the two lists of run 53126014484,
   with the tools of the SPDX project for Python, 0.8.5, in a container
