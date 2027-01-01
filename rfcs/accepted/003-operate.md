@@ -377,8 +377,11 @@ reports, and so are the license texts. The toolchain links two more things
 into the program that the build tool does not report, the standard library
 of Rust and the C library of the target. Both are in the list. The archive
 carries what the toolchain brings about the licenses of the first. The
-toolchain brings no notice of the second, and how that notice reaches the
-archive is decision 21 of the open questions.
+toolchain brings no notice of the second, so the repository keeps that
+notice, in one folder that is for such notices alone, and the archive
+carries it from there (decided by the owner on 2027-01-01). The script
+refuses to build where the C library of the toolchain is another release
+than the one that the kept notice is of.
 
 **Capacity (unit 07).** A script makes a dataset of 100,000 places that is
 the same each time. The program and the database run together within two
@@ -558,7 +561,7 @@ its proposal:
 | 1 | The command of verification named the repository alone. A statement of any workflow of the repository, for any branch, would have passed | It names the workflow of releases and the tag |
 | 2 | One job signed and wrote the draft, so a rehearsal held the right to write to the repository, and one condition kept it from a draft | Two jobs. The one that signs cannot write, and the one that writes runs for a tag only |
 | 3 | The signed statement named the archives. The lists of contents were held by checksums that nothing signed | One statement names the archives and the lists |
-| 4 | "The licenses of everything that the program is built from" were those of the packages that the build tool reports. The standard library of Rust and the C library are in the program too | Both are in the list of contents. The archive carries what the toolchain brings for the first. The notice of the second is decision 21 |
+| 4 | "The licenses of everything that the program is built from" were those of the packages that the build tool reports. The standard library of Rust and the C library are in the program too | Both are in the list of contents. The archive carries what the toolchain brings for the first, and for the second the notice that the repository keeps |
 | 5 | A rehearsal at the commit of a release would have built and signed files with the names of that release, from a branch | A rehearsal runs only while the version of the workspace ends in `-dev` |
 
 **Risks:**

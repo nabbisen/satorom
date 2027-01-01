@@ -210,19 +210,20 @@ it (`humantime`, and the mathematics of the standard library). The
 package of the standard library for the musl target holds `libc.a` and no
 notice of it. So the notice cannot come from the toolchain. It can come
 from a file of musl that the repository keeps, and a file that is not ours
-is the owner's to allow: decision 21. **Build nothing for that file**
-until it is decided.
+is the owner's to allow: decision 21. The owner allowed it on 2027-01-01,
+in one folder for such notices: the unit's file says what the folder
+holds, from where it is fetched, and the two checksums that your fetch
+has to give.
 
 The list of contents: two packages, as you propose, and musl with its
 version. The library says it: the text `1.2.5` is in `libc.a` of Rust
-1.101.0 for x86-64. The script keeps on record which musl a release of
-Rust brings, and ends for a release that it has no record for, so that a
-change of the toolchain makes somebody look.
+1.101.0 for x86-64, in its member `version.lo`. The script reads it from
+there and keeps no table of which Rust brings which musl. It ends where
+the musl of the toolchain is another release than the kept notice is of.
 
 Point 5 of "After the first reading" in the unit's file, and its table.
 
-**Waits.** The first release that ships a program waits for decision 21.
-Nothing else.
+**Waits.** Nothing.
 
 ### 2. The `NOTICE` of the project is not in the table
 

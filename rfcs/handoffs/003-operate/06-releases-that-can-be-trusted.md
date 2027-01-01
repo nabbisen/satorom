@@ -93,7 +93,7 @@ archive without `.tar.gz`:
 | `licenses/README.txt` | Which package is under which license, which text stands for a package that brings none, and what the two folders are that are no package. Its first words are given below |
 | `licenses/NAME-VERSION/…` | For each package that is linked into the program: every file of the package, in any of its folders, whose name begins with `LICENSE`, with the British spelling of that word, or with `COPYING`, `NOTICE` or `UNLICENSE`, in capital or small letters, as the package has it |
 | `licenses/rust-standard-library/…` | What the toolchain that built the program brings about the licenses of the standard library of Rust: the file `COPYRIGHT-library.html` and the folder `licenses/`, both from `share/doc/rust/` in the folder of the toolchain, as they are. Where one of the two is not there, the script ends and says which |
-| `licenses/musl/COPYRIGHT` | The notice of musl. **It waits for decision 21** of the [open questions](../../../docs/src/project/open-questions.md): the toolchain does not bring it, so it can only come from a file that the repository keeps. If the owner allows it, the file is kept in `tools/archive/notices/musl/`, beside a file that says which release of musl it is from, where it was fetched and its checksum; and `build` ends where the musl of the toolchain is another release than that. Nothing of it is built before the owner has decided |
+| `licenses/musl/COPYRIGHT` | The notice of musl, the C library that the toolchain links into the program: the file that the repository keeps as `tools/archive/notices/musl/COPYRIGHT`, byte for byte. The owner allowed it on 2027-01-01 (decision 21). The folder of notices is described below |
 | `deploy/…` | The folder `deploy/` of the repository as it is, with no exception. Unit 05 creates it, with the unit of the service and the files of the proxy. Until then the repository has no such folder, and an archive has none |
 
 **The words of `README.txt`,** as `tools/archive/README.txt` has them:
@@ -150,8 +150,59 @@ that the toolchain names. Some of those texts are for parts of the
 toolchain that are not in the program.
 ```
 
-`{rust}` is the release of Rust that built the program. A sentence about
-the folder of musl is added with decision 21.
+They go on, after an empty line:
+
+```text
+The folder musl/ is the notice of musl {musl}, the C library that the
+toolchain links into the program.
+```
+
+`{rust}` is the release of Rust that built the program, and `{musl}` the
+release of musl that the script read from the toolchain.
+
+**The folder of notices.** `tools/archive/notices/` is the one folder of
+the repository for a file that the project did not write: a notice that a
+license asks to be passed on with the program, and nothing else. The owner
+allowed this folder, for such notices, on 2027-01-01. It is no leave for
+any other file that is not ours. Today it holds two files, in `musl/`:
+
+- `COPYRIGHT`: the file `COPYRIGHT` of musl's release 1.2.5, byte for
+  byte. Its SHA-256 is
+  `f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af`.
+  It is fetched once, on a developer's machine, as data, from musl's own
+  release: `https://musl.libc.org/releases/musl-1.2.5.tar.gz`, whose
+  SHA-256 was
+  `a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4`
+  when the architect fetched it on 2027-01-01, and in which the file is
+  `musl-1.2.5/COPYRIGHT`. Where your fetch gives another checksum for
+  either, stop and ask: do not commit the file.
+- `README.txt`, which says whose file the other is, and from where:
+
+```text
+The file COPYRIGHT in this folder is the notice of musl. It is not a file
+of this project, and nobody changes it here. It is kept because the
+program of a release has musl inside it, and the license of musl asks
+that its notice go with every copy. An archive of a release carries it as
+licenses/musl/COPYRIGHT.
+
+release: 1.2.5
+fetched from: https://musl.libc.org/releases/musl-1.2.5.tar.gz
+sha256 of that archive: a9a118bbe84d8764da0ea0d28b3ab3fae8477fc7e4085d90102b8596fc7c75e4
+the file in it: musl-1.2.5/COPYRIGHT
+sha256 of COPYRIGHT: f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af
+```
+
+The script reads two lines of that record, `release:` and `sha256 of
+COPYRIGHT:`. `build` ends, before anything is built, where:
+
+- the file does not have the checksum of the record:
+  `release: tools/archive/notices/musl/COPYRIGHT is not the file that the record beside it names: its SHA-256 is CHECKSUM`
+- the musl of the toolchain is another release than that of the record:
+  `release: the toolchain holds musl X, and the notice in tools/archive/notices/musl/ is of Y. Fetch the notice of X from musl's release, and change the record beside it`
+
+The gate `rules` does not read the files of this folder for spelling or
+for its other rules of text: they are not ours to correct. It holds
+instead that the folder contains nothing but what this section names.
 
 **A package that brings no license text:** when its license offers
 Apache-2.0, the `LICENSE` of the archive is that text, and
@@ -417,8 +468,11 @@ fails the comparison.
   repository goes to the owner first, as a question, before it is used.
 - `tools/archive/README.txt`: new. The repository has no folder `deploy/`
   before unit 05.
+- `tools/archive/notices/musl/`: new, the two files that "The folder of
+  notices" names.
 - `tools/gate.py`: the one step of the gate `rules` that runs the tests
-  under `tools/tests/`, and nothing else.
+  under `tools/tests/`; and that the folder of notices is not read for the
+  rules of text and holds nothing but what this unit names. Nothing else.
 - The pages that "Required documentation" names.
 - Nothing in `crates/`.
 
@@ -505,6 +559,13 @@ rehearsal follows when that review says that the workflow may sign, and
 the owner has given the word for it. Its evidence is a short round of its
 own.
 
+**The owner gave that word on 2027-01-01,** and it has this extent: the
+development team may start the workflow by hand, as a rehearsal, on `main`
+of this repository, as often as this unit needs and until the unit is
+approved; each run is named in the review request; and none runs before
+the review has said in writing that the workflow may sign. It is no word
+for a tag, a draft or a release, and none for a rehearsal after this unit.
+
 This order was changed on the day that it was written, and so were points
 5 and 13, when the architect held the two decisions that are asked of the
 owner against what the project wants of a design. The first order let the
@@ -565,12 +626,12 @@ two packages of the list of contents are above.
   toolchain that builds. Nothing is added to the repository for it.
 - The two packages in the list of contents, and the release of musl read
   from the library of the toolchain: built now.
-- `licenses/musl/COPYRIGHT`: **not built.** The document of the toolchain
+- `licenses/musl/COPYRIGHT`: **built now.** The document of the toolchain
   does not hold the notice of musl: it names musl only inside the notices
-  of two packages that took code from it. The notice can only come from a
-  file of musl that the repository keeps, and a file that is not ours is
-  the owner's to allow: decision 21. The unit can be approved while that is
-  open. The first release that ships a program cannot be made.
+  of two packages that took code from it. So the repository keeps the
+  notice, in the folder of notices, which the owner allowed on 2027-01-01
+  (decision 21). "The folder of notices" above says what the folder holds,
+  from where, and when `build` ends.
 
 ### 6. The words of the archive move out of `deploy/`
 
@@ -680,6 +741,13 @@ text in an inner folder, does not count as the license text of a package.
     the names: all 23 tests passed each time. Required test 2 named five
     failures and not these, so the gap is the unit's; the rule is the
     unit's too, and a rule has a test that fails without it.
+16. The archive holds `licenses/musl/COPYRIGHT`, byte for byte the file
+    of the repository, and the sentence about it with the release filled
+    in. `build` ends with the words of this file where the notice does not
+    have the checksum of its record, and where the library of the
+    toolchain states another release than the record. The file of the
+    repository has the checksum that this file names.
+17. The gate `rules` fails for a further file in the folder of notices.
 
 In the workflow, shown in the review request: job 3 run a second time for
 the same run (point 12), and what it did.

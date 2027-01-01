@@ -48,6 +48,15 @@ the project wants of a design. Twelve points did not hold, and both RFCs
 were corrected before anything was built; each lists its corrections in its
 section 13.
 
+### Decided by the owner on 2027-01-01
+
+Each as the architect recommended.
+
+| # | Decision |
+|---|---|
+| 21 | **The repository keeps the notice of musl**, a file that the project did not write, so that every archive of a release carries it. The program of a release holds musl, the C library that the Rust toolchain links in; its license asks that its notice go with every copy; and the toolchain brings no such notice. The file is kept in one folder that is for such notices and for nothing else, with a record of where it is from. No other file that is not the project's is allowed by this |
+| | **The rehearsals of the workflow of a release that unit 06 of RFC 003 needs.** Each signs what it built, and the statement stays in a public log. The development team may run them until that unit is approved, and none before the architect has reviewed the workflow that signs. It is no word for a tag or a release |
+
 ## Assumed
 
 These were taken as given to get started. If one is wrong, tell us: some of
@@ -85,7 +94,6 @@ recommendation for each; none is settled.
 | 15 | Whether a read-only site with open data opens to the public after M2 and M3, who operates it, and whether the project runs a demonstration site | M3 ends |
 | 16 | Whether the vocabulary (the keys and the names of kinds of place and of attributes) is offered under CC0 1.0 as well as under Apache-2.0, so that open data which uses its terms carries no condition of the software's license | downloads of open data are designed (M6) |
 | 17 | Whether, how and in whose name the project tells a publisher about a fault that it finds in the publisher's file. The first import of a real list found one: [four readings of names](../reference/data-sources.md) | the first conversation with that publisher; no work waits for it |
-| 21 | Whether the repository keeps the notice of musl, a file that the project did not write, so that every archive of a release carries it. The program of a release holds musl, the C library that the Rust toolchain links in; its license asks that its notice go with every copy; and the toolchain brings no such notice | the first release that ships a program |
 
 ## Open
 
