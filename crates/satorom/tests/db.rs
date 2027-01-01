@@ -869,7 +869,10 @@ fn when_the_database_goes_away_pages_say_the_site_cannot_answer_and_both_recover
         assert!(log.contains("the catalog cannot be read"), "{log}");
         // The silent database was given up by the limit on connecting, and not
         // by the longer limit on a request.
-        assert!(log.contains("Timeout("), "{log}");
+        assert!(
+            log.contains("Timeout occurred while creating a new object"),
+            "{log}"
+        );
         assert!(!log.contains(&relay.port.to_string()), "{log}");
         let password = through
             .split_once('@')
