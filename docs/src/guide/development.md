@@ -8,7 +8,8 @@ This page is for people who change the code. Read
 
 - `rustup`. The file `rust-toolchain.toml` names the release of Rust, and
   `rustup` installs it with `rustfmt` and `clippy` on first use.
-- Python 3, for the two scripts under `tools/`. They are run with 3.14.
+- Python 3, for the scripts under `tools/`. They are run with 3.14 here, and
+  with the Python of the build server's image there.
 - `cargo-deny` and `mdbook`, for the gates `deny` and `docs`:
   `cargo install --locked cargo-deny mdbook`.
 - `podman` or `docker`, usable without administrative rights, for the gate
@@ -48,7 +49,10 @@ is in American spelling, that every RFC states the status of the folder
 it is in and is listed in the index, and that no code and no configuration
 holds a switch that starts a browser without its sandbox or with less of
 it: the browser of the tests runs a downloaded script, and a document may
-name such a switch only to say so.
+name such a switch only to say so. The same gate runs the tests of the
+tools, in `tools/tests/`. They build nothing: they work on small archives
+and texts that they make, and ask `cargo` about a small workspace of their
+own.
 
 ### The gate `db`
 
@@ -156,6 +160,38 @@ it runs, and a paused `podman` keeps its lock: on 2026-12-28 this held up
 the containers of every session on a machine for some minutes. Put only
 the build or the tests under the guard, and end a guard that is paused with
 an ordinary signal, which it passes on after waking its command.
+
+## Building an archive of a release
+
+A release has, for each kind of machine, one archive of the program and a
+list of what the program is built from. `tools/release.py` makes both, and
+checks an archive:
+
+```sh
+python3 tools/release.py build --target x86_64 --out DIRECTORY
+python3 tools/release.py check DIRECTORY/satorom-VERSION-linux-x86_64.tar.gz
+```
+
+The target is `x86_64` or `aarch64`. The program is built for Linux with musl
+in it, so that it needs no library of the system, and the Rust toolchain
+needs that target. The script does not add it; where it is missing, the
+script says how:
+
+```sh
+rustup target add x86_64-unknown-linux-musl
+```
+
+- The build is a heavy run, and goes through the guard.
+- The folder of the checkout, the homes of cargo and of rustup, and the
+  folder of the build are each written into the program as a fixed word, so
+  that it names nothing of the machine that built it.
+- The same commit gives the same bytes on one image of the build server.
+  Another machine may compress otherwise.
+- `check` compares the archive with the checkout that it runs in, so run it
+  from the commit of the archive. It asks the program for its version only
+  where the machine is of the kind that the archive is for.
+- A package that the program is built from and that brings no license text
+  ends the build, unless it offers Apache-2.0.
 
 ## Conventions
 

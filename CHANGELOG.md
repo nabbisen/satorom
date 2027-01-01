@@ -7,7 +7,7 @@ letter before the number.
 
 ## Unreleased
 
-Nothing to set: unit 003/01 of
+Nothing to set, and releases that can be trusted: units 003/01 and 003/06 of
 [RFC 003](./rfcs/accepted/003-operate.md).
 
 ### Changed
@@ -49,6 +49,10 @@ Nothing to set: unit 003/01 of
   `SATOROM_REACHABLE_FROM_OTHER_MACHINES`.
 - A page of the book that lists every setting, and the help of each command
   that names its variables.
+- `tools/release.py` builds the archive of a release for x86-64 and for
+  64-bit ARM: the program as one file that needs no library of the system,
+  the license texts of the packages that it is built from, and a list of its
+  contents (SPDX 2.3). It checks a finished archive.
 
 ## 0.1.0 - 2026-12-31
 
