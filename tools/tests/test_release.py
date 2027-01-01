@@ -641,11 +641,12 @@ class TheNoticeOfMusl(Archive):
 
 class TheFolderOfNotices(unittest.TestCase):
     def passes(self, *further: str) -> tuple[bool, str]:
-        """The gate `rules` with further files in the repository."""
-        files = [*gate.tracked_files(), *(gate.ROOT / name for name in further)]
+        """The gate `rules` on the notices as they are, and further files."""
+        files = [gate.ROOT / name for name in [*sorted(gate.NOTICES), *further]]
         said = io.StringIO()
         with (
             mock.patch.object(gate, "tracked_files", return_value=files),
+            mock.patch.object(gate, "rfc_problems", return_value=[]),
             mock.patch.object(gate, "run", return_value=True),
             mock.patch("sys.stdout", said),
         ):
