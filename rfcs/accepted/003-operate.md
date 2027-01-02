@@ -586,6 +586,12 @@ not tried; the workflow of a release for a tag, and its signing. Tried since,
 on 2027-01-01: the two builds of the workflow on both kinds of machine,
 without signing; and the two lists of contents of that run, read by the
 tools of the SPDX project for Python (0.8.5), which found nothing wrong.
+**Not tried before the first release that the workflow makes:** the job
+that writes the draft, which runs for a tag only and so in no rehearsal.
+Nothing that cannot be taken back depends on it. Where it fails, also when
+it is run again, the signed files, their checksums and the statement are
+kept with the run for seven days, and a person writes the draft from them
+by hand.
 
 ## 14. Acceptance criteria
 

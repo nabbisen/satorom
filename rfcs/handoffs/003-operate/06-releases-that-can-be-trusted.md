@@ -334,7 +334,8 @@ It:
 1. takes the files of job 2 by the names of its two artifacts, and holds
    them against what has to be there: two archives, two lists and the
    notes, each a plain file whose name has the form of its kind, and
-   nothing else. For a tag the version in the names is the tag;
+   nothing else. For a tag the version in the names is the tag, and for a
+   rehearsal it ends in `-dev`;
 2. writes `SHA256SUMS` over the two archives and the two lists;
 3. has the build server attest **one statement whose subjects are the four
    files of `SHA256SUMS`**, so that a list of contents can be verified like
@@ -352,7 +353,10 @@ checks out nothing and runs no file of the repository. It:
    or is missing;
 3. writes the draft of a release for the tag, marked as not ready for
    production, with the part of the change log as its text and the five
-   files attached. It does not publish.
+   files attached. It does not publish. A draft for the tag that is there
+   already is filled, and its text is left as it is. A draft that holds
+   another file than the five is left to a person, since no checksum and no
+   statement speaks for that file. A published release is never changed.
 
 A rehearsal ends with job 3 and holds, in no job, a right to write to the
 repository. It keeps its files with the run for seven days.
@@ -783,3 +787,141 @@ against somebody who may write to the repository.
 ### Answers to the questions
 
 Questions 1 to 6 are answered in `questions.md`, under "Unit 06".
+
+## After the first review (2027-01-02)
+
+Round 1 was reviewed on `3127606`. The thirteen points are built, every
+gate passes, and the workflow was read and tried for what acceptance
+criterion 6 asks. **Not approved yet: the rehearsal is owed.** Three
+points are added, and the text above is changed where they change the
+design. **The workflow may sign,** as "The rehearsal" below says.
+
+### 14. Job 3 holds the `-dev` of a rehearsal itself
+
+Point 13 was held in job 1 alone, which reads the version from the
+repository. Job 3 takes the names of the files from job 2, the job that
+runs the code of the build, and in a rehearsal it took any version of the
+right form: run by hand, its step wrote checksums for files named
+`satorom-0.2.0-linux-…`. That no file of a rehearsal carries the name of a
+release is then true where the version is read and not where the names are
+signed. It is held a second time, in the job that signs. In the step
+"Write the checksums", after the comparison with the tag:
+
+```bash
+          # What no tag started is a rehearsal, and it signs no name of a release.
+          if [ "$GITHUB_EVENT_NAME" != push ] && [[ "$version" != *-dev ]]; then
+            no "A rehearsal signs no file with the name of a release, and these are of the version $version"
+          fi
+```
+
+These four lines, and no other change of the file. `release.yml` then has
+the SHA-256
+
+`d9d412b2bfedf4db615735edbbbced37cd3e0e7854debcd7d2d6f003be8c315f`
+
+and that file is the one that the architect read and tried.
+
+### 15. The rules of jobs 3 and 4 that need no service have tests
+
+Three steps guard what is signed and what is written into a draft: they
+hold names, folders and checksums, and decide what happens to a draft that
+is there. The builder and the architect each tried them by hand. Nothing
+fails when one of them is changed later, which is how point 14 was missed.
+The tests of `tools/tests/` gain these. Each takes the text of the step
+from the workflow file, by the name of the step, and runs it with the shell
+of the workflow (`bash --noprofile --norc -eo pipefail`) in a folder that
+the test makes:
+
+18. Job 3, "Write the checksums". It passes for the files of a rehearsal
+    and for those of a tag, and writes the four lines in the order of the
+    names. It fails for: files named as a release in a rehearsal; files of
+    another version than the tag; the two kinds with a version each; a file
+    too many; a folder; a link; a name with a line break; a file missing; a
+    version that does not have the form.
+19. Job 4, "Hold the files against the checksums". It passes for what job 3
+    wrote. It fails for: a file changed in a byte; a file missing; a list
+    that names a fifth file; a list that names one file twice.
+20. Job 4, "Write the draft of the release", with a stand-in for `gh` that
+    writes down what it was asked. No release: one draft is created, with
+    `--draft`, `--prerelease` and `--verify-tag`. A draft with none, some
+    or all of the five: the files are written again, and nothing is
+    created. A draft with another file; a published release; two releases
+    for the tag; an answer that is neither `true` nor `false`; a service
+    that does not answer: the step fails, and nothing is created or
+    written.
+21. A step that a test names and the workflow does not have fails the
+    test by the name of the step.
+
+They use what Python brings, and the programs that the steps themselves
+use. Nothing is installed for them, and no step is copied into a test: a
+test that runs a copy passes whatever the workflow says. The two steps of
+job 1 ask the service, and stay tried by hand.
+
+Break each rule once, as for the other tests. This changes no line of the
+workflow.
+
+### 16. Two sentences in the guide
+
+- `check` holds `licenses/rust-standard-library/` against the toolchain of
+  the machine that checks. The toolchains of Rust 1.101.0 for the two kinds
+  of machine bring the same thirteen files, byte for byte: the architect
+  compared them. A later release of Rust may not, and then an archive is
+  checked on a machine of its own kind, as the build server does.
+- Where a newer toolchain brings a newer musl, the checksum that the test
+  holds changes with the record, and the review fetches musl's release
+  again and compares. The guide names the first and not the second.
+
+### What stays as the builder added it, in round 1
+
+Job 4 leaves a draft that holds another file to a person: it is in the
+text above now. `check` takes the release of musl from the record beside
+the notice, so that it needs no target installed: `build` ends where the
+toolchain holds another. Each job of the matrix may write its files again.
+
+### What the architect tried, and the request no longer owes
+
+- **The release of musl, read by the script from the libraries of Rust
+  1.101.0:** `1.2.5` for x86-64 and for 64-bit ARM, from the two packages
+  of the standard library for musl, fetched from the site of Rust as data.
+- **The lists of contents with the two new packages,** put together on
+  `3127606` for both kinds without a build, and read by the tools of the
+  SPDX project for Python, 0.8.5: nothing wrong, and a copy with a broken
+  license expression was refused.
+- **Job 1 of a rehearsal,** its step run against the repository: `main`
+  passes; the commit of release 0.1.0, another branch and a tag are
+  refused.
+
+### The rehearsal
+
+**The workflow may sign** at a commit of `main` where all of this holds,
+and the builder checks each before starting a run:
+
+1. `sha256sum .github/workflows/release.yml` gives the checksum of point
+   14. **A file with another checksum may not sign:** where a fault asks
+   for another change of the workflow, stop, and hand in the change to be
+   read first. A change of the script, of the tests or of the pages needs
+   no new reading before a run.
+2. Every gate passes on the commit, and the build server is green for it.
+3. The run is started by hand on `main`. When it has started, hold the
+   commit that the run names against the one that you checked. Where
+   `main` had moved in between, check 1 and 2 for the commit of the run,
+   and say so in the request.
+
+Then, in this order:
+
+1. Build point 14, with points 15 and 16 now or after the run. All three
+   are owed for approval.
+2. One run of the rehearsal. Where a job fails before anything is signed,
+   correct what failed and run again. Where the step that attests fails, or
+   a step after it, run that job again and count it as the second run of
+   step 3.
+3. Run job 3 a second time for the same run (point 12).
+4. Hand in the evidence, as "Evidence that the review request owes for this
+   round" lists it, without what the architect tried. Name every run and
+   every attempt of job 3, with what it signed.
+
+Two statements are expected in the public log, one for each time that job 3
+signs. More than that needs a reason, and the request says it.
+
+The owner gave the word for these runs on 2027-01-01. It ends when the unit
+is approved.
