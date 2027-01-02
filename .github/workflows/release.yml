@@ -248,6 +248,10 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$version" != "$GITHUB_REF_NAME" ]; then
             no "The files are not those of the version $GITHUB_REF_NAME"
           fi
+          # What no tag started is a rehearsal, and it signs no name of a release.
+          if [ "$GITHUB_EVENT_NAME" != push ] && [[ "$version" != *-dev ]]; then
+            no "A rehearsal signs no file with the name of a release, and these are of the version $version"
+          fi
           holds() {
             folder=$1
             shift

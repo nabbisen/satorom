@@ -209,6 +209,12 @@ for byte. Two things it does that you could take otherwise:
   machine is of the kind that the archive is for. Run it on an archive that
   you built or that the workflow built.
 
+`check` also holds `licenses/rust-standard-library/` against the toolchain of
+the machine that checks. The toolchains of Rust 1.101.0 for the two kinds of
+machine bring the same files, byte for byte. A later release of Rust may not,
+and then check an archive on a machine of its own kind, as the build server
+does.
+
 `python3 tools/release.py notes --out FILE` writes the part of the change
 log for the version of the workspace: "Unreleased" while the version ends in
 `-dev`. A link to a file of the repository is written with the address of
@@ -230,6 +236,9 @@ ends where it is not the release of the kept notice. A newer toolchain can
 bring a newer musl. Then fetch musl's release of that number from
 `https://musl.libc.org/releases/`, as data into an empty folder, replace
 `COPYRIGHT` with the one of its top folder, and change the record beside it.
+The tests hold the checksum of the notice too (`NOTICE_SHA256` in
+`tools/tests/test_release.py`): change it with the record. The review then
+fetches musl's release again and compares.
 A file that is not ours is the owner's to allow: ask before anything else is
 put there.
 
