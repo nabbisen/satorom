@@ -145,32 +145,40 @@ reason. It is run as the user of the website.
 ```text
 Program
   ok           satorom 0.2.0, run as the user satorom_web
-Settings
+Settings, as this command finds them
   ok           listens at 127.0.0.1:8080, which only this machine reaches
   ok           the database is the local socket in /var/run/postgresql
 Database
   ok           reached, as the role satorom_web
   ok           PostgreSQL 17.12 with PostGIS 3.5.2
-  ok           the three roles are there, and the website's role can read
-               the public places and nothing else
-  ok           the tables are those of this program: 2 changes applied,
+  ok           the database is encoded in UTF-8
+  ok           the three roles are there, and none is an administrator of
+               the server
+  ok           the website's role can read what is published, and nothing
+               else
+  ok           the tables are those of this program: 2 migrations applied,
                none waits
 What is published
-  ok           2 sources, 226 places, made by satorom 0.2.0
-  WRONG        1 source speaks through a file that an older release read:
+  ok           2 sources, 226 places
+  ok           made by satorom 0.2.0, which is this program
+  WRONG        1 source was read by older rules than this program has:
                  koto-city-public-toilets (file 9a0b17…)
-               Import its file again:
+               Import its file again, with its manifest:
                  sudo -u satorom_keeper satorom import apply MANIFEST DATA
 The website
-  ok           answers at http://127.0.0.1:8080/
+  ok           answers at http://127.0.0.1:8080/, and can read its data
+  ok           the service that is connected to this database is
+               satorom 0.2.0, which is this program
 The backup
   not checked  there is no folder /var/backups/satorom. A backup that is
                made another way is not looked at.
+  not checked  there is no backup to look at
 
-1 thing is wrong. 1 thing was not checked.
+1 thing is wrong. 2 things were not checked.
 
-This command does not look at the proxy, at the certificate, or at whether
-a copy of the backup is kept in a second place. The guide says how.
+This command does not look at the proxy, at the certificate, at whether a
+backup can be restored, or at whether a copy of it is kept in a second
+place. The guide says how.
 ```
 
 - It ends with 0 only when every line says `ok`.
@@ -185,14 +193,25 @@ a copy of the backup is kept in a second place. The guide says how.
   not read as "the public reaches the site".
 - It looks at the folder of the backups and says of when the newest is. A
   newest backup that is older than two days is `WRONG`.
+- A backup that the user of the website can read is `WRONG`: it holds the
+  records, which the website may not read.
 - It says which release made what is published. When that is not the
-  release that runs, an upgrade has left out a step, and the line is
+  program that checks, an upgrade has left out a step, and the line is
   `WRONG` with the command that makes the publication again.
+- **It says whether the service that runs is the program that checks.** A
+  service that was not started again after the program was replaced goes
+  on being the older program, and every other line would say `ok`.
+- **Its settings are its own.** It reads its arguments and its environment
+  as `serve` would, and the service has its settings from its unit. The
+  heading says so, and where nothing answers the line says to give the
+  check what the service is given. An installation by the guide sets
+  nothing, and then both are the same.
 - It changes nothing, and it prints no secret.
 
 `satorom publication status` says what is published: the sources, the
 number of places and areas, the date of the newest edition, and one
-fingerprint of all of it. Two databases that publish the same have the same
+fingerprint of all of it. It is run as the user of the website, like the
+check: it reads what the website reads. Two databases that publish the same have the same
 fingerprint. It is how a restored backup is compared with the site.
 
 `satorom db status` says of each change that waits what it does, in a
@@ -270,9 +289,11 @@ going back is restoring the backup.
 ### A backup
 
 The system's own tools make it: `pg_dump` of the one database, once a day,
-by a timer of the system, into one folder that only the owner of the
-database can read, kept for 35 days, and copied to a second place by the
-operator's means. The check says of when the newest backup is. Nothing
+by a timer of the system, into the folder `/var/backups/satorom`, as
+files that only the user who makes them can read, kept for 35 days, and
+copied to a second place by the operator's means. The user of the website
+may list the folder, so that the check can say of when the newest is, and
+nobody else may. The check says of when the newest backup is. Nothing
 tells an operator that a backup failed unless somebody runs the check: the
 guide says to run it every week, and a site of M3 has no other alarm.
 Restoring is the steps of an installation with
@@ -313,6 +334,13 @@ fingerprint of the publication is a SHA-256 over every published row, in an
 order and a form that are fixed in one place and tested. Which release
 made the publication is not a part of it.
 
+**Every connection to the database says which program holds it**: the
+name of the session is `satorom`, the version and the command, as in
+`satorom 0.2.0 serve`. The check reads the names of the sessions of the
+website's role, and so learns which program the service is without the
+website telling anybody its version. Whoever looks after the database
+sees by the same names which command holds a lock.
+
 **Two releases of PostgreSQL (unit 04).** The gate `db` runs once against
 PostgreSQL 17 with PostGIS 3.5, which the supported system ships, and once
 against the newest that the project has tried, today PostgreSQL 18 with
@@ -331,7 +359,9 @@ the publication as a whole writes the version of the program beside it. The
 website's role can read that, and nothing but the check uses it.
 
 **The reference files (unit 05).** They live in the repository, under one
-folder, and the archive takes them from there. The unit of the service runs
+folder, and the archive takes them from there. The service is
+`satorom.service`; the backup is `satorom-backup.service`, started by
+`satorom-backup.timer`. The unit of the service runs
 the program as `satorom_web`, restarts it when it fails, gives it 30
 seconds to end, lets it reach the network of the machine itself only, and
 takes from it every right of the system that it does not need. Its log goes
@@ -419,6 +449,9 @@ test.
   names the layout and the number. The check reads as the website, and has
   to name them. The change of the tables fills them in for what a site
   publishes already.
+- **A session of the database is named after the program that holds it**:
+  its version and its command. Every role of the database can read the
+  names of the sessions. They hold nothing else.
 - **The publication names the release that made it**, in a place that the
   website's role can read. It names one only while everything that is
   published was made by that release. Where a program of another version
@@ -589,6 +622,19 @@ before anything of it was built:
 | 3 | What is published of a source gained the number and the fingerprint. The check reads as the website and has to hold the number against that of the layout | It gains the layout as well |
 | 4 | Nothing kept an older program from importing into a database that a newer one had filled. The tables are the same for both, so the older rules would have read the file, that batch would have spoken, and a correction would have been taken back without a word | The program stores no file of a layout of which the record holds newer rules than it has, and says why |
 | 5 | "The publication names the release that made it" did not say what it names after an import by another release, which makes part of it | It names a release only while everything published was made by it, and none otherwise |
+
+**Corrected on 2027-01-02, when the file of unit 03 was written** and
+before anything of it was built:
+
+| | What did not hold | Now |
+|---|---|---|
+| 1 | **The check could say `ok` on every line while the older program served.** A service that is not started again after the program was replaced goes on running the older one. The check compared what is published with "the release that runs", and that was the program that checks | Every session of the database is named after the program that holds it, and the check says whether the service is the program that checks. The website tells nobody its version for this |
+| 2 | The folder of the backups was one "that only the owner of the database can read", and the check, which runs as the user of the website, was to say of when the newest backup is. Both cannot hold | The files are closed to everybody but the user who makes them. The folder can be listed by the user of the website, and by nobody else |
+| 3 | Nothing looked at whether the website's user can read a backup. A backup holds the records, and the check already looks at whether the website's role can read them in the database | The check says so, as `WRONG` |
+| 4 | The heading "Settings" and the line "listens at" read as if the check saw the settings of the service. It sees its own | The heading says so, and so does the line where nothing answers |
+| 5 | The example said "2 changes applied". The program says "migration" since release 0.1.0, and its command is `db migrate` | One word in what the program prints: migration. The prose of this document goes on saying "a change of the tables" |
+| 6 | Which role `publication status` runs as was not said | That of the website |
+| 7 | The names of the service and of the backup's units were not fixed, and the check prints lines that name them | Fixed, in section 6 |
 
 **Risks:**
 

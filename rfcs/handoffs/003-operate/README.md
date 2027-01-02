@@ -16,7 +16,7 @@ built is written here or into the RFC.
 |---|---|---|---|---|
 | [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | **Complete**, approved on 2027-01-01 in its third round, on `3e3bea1`. One thing is not proven and is said in the unit's file: why one test failed once on the build server. The weakness that fits it is gone |
 | [02](./02-reading-again-and-sources.md) | Reading again, and sources: the rules of reading and their number, the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0, which exists since 2026-12-31 | File written on 2027-01-02. Not begun: it follows unit 06 |
-| 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | File not written yet |
+| [03](./03-knowing-the-state.md) | Knowing the state: `check`, `publication status`, `db status`, and sessions that say which program holds them | Development team | Unit 02 | File written on 2027-01-02, before unit 02 was built: it is read again against unit 02 as built before it is given out. Not begun |
 | 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
 | 05 | The service, the proxy, and the gate `install` | Development team | Units 01 to 03 | File not written yet |
 | [06](./06-releases-that-can-be-trusted.md) | Releases that can be trusted: the archives, the list of contents, the workflow of a release, a rehearsal | Development team | Nothing | **Being built.** Round 1 was reviewed on 2027-01-02, on `3127606`: the thirteen points of the first reading are built, and the workflow was read before it signs. Three points are added (14 to 16, in the unit's file). The workflow may sign with point 14 built, as the unit's file says, and the rehearsal is next. The owner gave the word for the rehearsals of this unit on 2027-01-01, and allowed the repository to keep the notice of the C library |
@@ -49,6 +49,8 @@ written:
 The file of a unit is written by the architect before the unit is given
 out, and not earlier than it can be exact: a unit file names messages word
 for word, and those of a later unit depend on what the earlier ones became.
+Where a file is written before a unit that it needs is built, it says so at
+its head, and it is read again against that unit before it is given out.
 
 ## What holds for every unit
 
