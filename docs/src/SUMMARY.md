@@ -44,7 +44,7 @@
   - [0012 No third-party runtime services](adr/0012-no-third-party-runtime-services.md)
   - [0013 A batch is a file with its manifest](adr/0013-a-batch-is-a-file-with-its-manifest.md)
   - [0014 One machine, system users for the roles, and no password](adr/0014-one-machine-and-no-password.md)
-  - [0015 A batch names the reading that read it](adr/0015-a-batch-names-its-reading.md)
+  - [0015 A batch names the rules that read it](adr/0015-a-batch-names-the-rules-that-read-it.md)
 
 # For contributors
 

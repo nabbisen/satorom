@@ -149,7 +149,7 @@ the people concerned.
 - A change of how a file is read does not reach a batch that is on
   record: the same file under the same manifest is not read in again.
   RFC 003 designs how a site reads its files again after such a change
-  ([ADR 0015](../adr/0015-a-batch-names-its-reading.md)).
+  ([ADR 0015](../adr/0015-a-batch-names-the-rules-that-read-it.md)).
 - There is no search by name. Japanese text needs folding of character
   forms before a search is dependable.
 - The descriptions of sources are assumed to be in Japanese.

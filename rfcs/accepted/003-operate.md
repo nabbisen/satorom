@@ -25,7 +25,7 @@ as its guide says, and then wrongly.
 
 Two things that M1 left open become urgent with the first release. A site
 has data that outlives the program that read it, and M1 has no way to bring
-a correction of the reading to that data. And an operator who finds wrong
+a correction of how files are read to that data. And an operator who finds wrong
 information on a site can only make the whole database again.
 
 ## 2. Goals
@@ -63,7 +63,7 @@ architect's.
 | Unit | Delivers | Requirements |
 |---|---|---|
 | 01 | Nothing to set: the database found at the local socket, the role taken from the command, plain words when the wrong user runs a command; a wrong setting named as it was given; no listening where other machines reach the program unless it is told so, and none as `root`; the bound of connections fitted to the files it may open; the reference of settings | FR-704, QR-S7 |
-| 02 | Reading again, and sources: the number of a reading, the first change of the tables after a release, what is published names the release that made it; `satorom source list`, `withdraw` and `republish` | FR-708, FR-709 |
+| 02 | Reading again, and sources: the rules by which a layout is read get a number, the first change of the tables after a release, what is published names the release that made it; `satorom source list`, `withdraw` and `republish` | FR-708, FR-709 |
 | 03 | Knowing the state: `satorom check`, `satorom publication status`, and `db status` that says what a waiting change does | FR-703 |
 | 04 | Two releases of PostgreSQL in the gate `db`; the upgrade from every released version as a part of that gate | FR-705 |
 | 05 | The service and the proxy: the unit, the configuration of the proxy and of the log, the pages that the proxy answers with; a gate `install` that follows the guide on the supported system, through to a restored backup | FR-701, FR-706, QR-R5 |
@@ -206,10 +206,10 @@ satorom source withdraw SLUG --reason TEXT
 satorom source republish SLUG --reason TEXT
 ```
 
-- `list` names every source: through which edition it speaks, which reading
-  read that edition, and whether it is withdrawn, since when and for which
-  reason. A source whose file an older reading read is marked, with the
-  fingerprint of the file.
+- `list` names every source: through which edition it speaks, by which
+  rules that edition was read, and whether it is withdrawn, since when and
+  for which reason. A source whose file was read by older rules than the
+  program has is marked, with the fingerprint of the file.
 - `withdraw` takes everything of a source off the public pages at once. Its
   places answer like places that do not exist. The record keeps all of it,
   and the reason. While a source is withdrawn, importing an edition of it
@@ -222,9 +222,13 @@ satorom source republish SLUG --reason TEXT
   it.
 - A source that is withdrawn already, or published already, is left as it
   is: the command says so, records nothing, and ends with success.
+- **A program does not import into a database that a newer program has
+  filled**: where a batch on record was read by newer rules of a layout
+  than the program has, it stores no file of that layout and says why.
+  Otherwise an older program would take a correction back without a word.
 - `import apply` reads a file in again, as a new batch, when the batch on
-  record was read by an older reading
-  ([ADR 0015](../../docs/src/adr/0015-a-batch-names-its-reading.md)).
+  record was read by older rules
+  ([ADR 0015](../../docs/src/adr/0015-a-batch-names-the-rules-that-read-it.md)).
 
 ### A release
 
@@ -293,10 +297,13 @@ files is read from what the system says about the process; where the system
 does not say, the program holds 256 connections and says that it could not
 look.
 
-**The number of a reading (unit 02).** Each layout has a constant, which is
-1 at release 0.1.0. A test holds what is read from the example files
-against a record of it that is kept beside the number: when what is read
-changes and the number does not, the test fails and says to raise it.
+**The rules of reading, and their number (unit 02).** The rules by which
+the program reads a layout have a number, which is 1 at release 0.1.0. What
+the program reads from a set of files is kept in the repository as text,
+beside the number. A test reads the files and holds the result against that
+text: when what is read changes and the number does not, the test fails and
+says to raise it. The word is "rules" and not "reading": a reading is one
+time that a batch was read in, and has a number of its own.
 
 **The state of an installation (unit 03).** The checks are a list in the
 program, each with a name, what it looks at, and the words for its result.
@@ -316,8 +323,8 @@ program filled from the example files is kept in the repository as a dump.
 The gate restores each of them into an empty database, applies the changes
 of today's program, makes the publication again, and compares what is
 published with what today's program publishes from the same files. A
-difference is either a fault or a change of the reading, and then the
-number of the reading has risen.
+difference is either a fault or a change of the rules of reading, and then
+their number has risen.
 
 **Which release made the publication (units 02 and 03).** Whatever makes
 the publication as a whole writes the version of the program beside it. The
@@ -396,24 +403,32 @@ test.
 
 ## 7. Data, state and lifecycle
 
-- **A batch gains the number of its reading**
-  ([ADR 0015](../../docs/src/adr/0015-a-batch-names-its-reading.md)). The
-  change of the tables gives 1 to every batch on record.
+- **A batch names the layout of its file and the number of the rules that
+  read it**
+  ([ADR 0015](../../docs/src/adr/0015-a-batch-names-the-rules-that-read-it.md)). The
+  change of the tables gives every batch on record the one layout that
+  release 0.1.0 reads, and the number 1.
 - **Withdrawing is recorded, and never changes a record.** A new table of
   the records holds each withdrawal of a source and each time that it was
   published again, with its reason and its time, in an order that the store counts. What was
   recorded last holds. The publication leaves out a source that is
   withdrawn.
-- **What is published of a source gains two facts**: the number of the
-  reading, and the fingerprint of the file. Both are public already in what
-  an import prints. The check reads as the website, and has to name them.
+- **What is published of a source gains three facts**: the layout, the
+  number of the rules that read the file, and the fingerprint of the file.
+  None is a secret: an import prints the fingerprint, and the change log
+  names the layout and the number. The check reads as the website, and has
+  to name them. The change of the tables fills them in for what a site
+  publishes already.
 - **The publication names the release that made it**, in a place that the
-  website's role can read.
+  website's role can read. It names one only while everything that is
+  published was made by that release. Where a program of another version
+  has written part of it, it names none, and the check says to make the
+  publication again.
 - This is the first change of the tables after a release. It is a second
   migration; the first stays as it was released, and the gate holds that.
 - A backup holds the database, and the database holds everything of a site.
   The data files and their manifests are kept by the operator, in a folder
-  that the guide names: they are needed when a reading changes.
+  that the guide names: they are needed when the rules of reading change.
 
 ## 8. Compatibility and migration
 
@@ -424,7 +439,7 @@ test.
 - **The program no longer starts at an address that other machines reach**
   without the new setting. The change log says so first.
 - A release that reads files differently says so in the change log, with
-  the number of the reading.
+  the layout and the new number of its rules.
 - The promise of a release stays what the quality plan says: a database can
   be brought to every later version. Commands, settings and messages may
   still change before 1.0.0, and the change log names each change.
@@ -487,7 +502,7 @@ the site answers, which something outside the machine asks of a page.
 |---|---|
 | Settings, the refusals, the role by command | Tests of the program as a process, as in M1 |
 | A wrong user, and `root` | The gate `install`, where the three users exist |
-| Reading again | Tests of the store: an older reading on record, the same file again, what speaks afterwards, what the safeguard refuses |
+| Reading again | Tests of the store: a batch of older rules on record, the same file again, what speaks afterwards, what the safeguard refuses |
 | Withdrawing | Tests of the store and of the pages: a withdrawn source is nowhere, its places answer like unknown ones, and it comes back |
 | The check | Each check has an installation that is wrong in that one way, and the test reads the words |
 | PostgreSQL 17 and 18 | The gate `db`, twice |
@@ -564,6 +579,17 @@ its proposal:
 | 4 | "The licenses of everything that the program is built from" were those of the packages that the build tool reports. The standard library of Rust and the C library are in the program too | Both are in the list of contents. The archive carries what the toolchain brings for the first, and for the second the notice that the repository keeps |
 | 5 | A rehearsal at the commit of a release would have built and signed files with the names of that release, from a branch | A rehearsal runs only while the version of the workspace ends in `-dev` |
 
+**Corrected on 2027-01-02, when the file of unit 02 was written** and
+before anything of it was built:
+
+| | What did not hold | Now |
+|---|---|---|
+| 1 | "The reading" of a layout had a number, and a batch was to record "the number of its reading". The data model has a reading already: one time that a batch was read in, whose number is its place in the order of readings. One batch would have carried two numbers under one name, and `source list` would have said "reading 2" for either | The way in which a layout is read is its **rules of reading**. ADR 0015 is reworded, and its decision is as it was |
+| 2 | A batch recorded the number and not the layout that the number counts for. With a second layout nobody could have said which number a batch on record is to be held against: the record keeps the fingerprint of a manifest and not the manifest | A batch records its layout. Today every batch on record has the one layout of release 0.1.0, so the change of the tables can say it with certainty; later it could not |
+| 3 | What is published of a source gained the number and the fingerprint. The check reads as the website and has to hold the number against that of the layout | It gains the layout as well |
+| 4 | Nothing kept an older program from importing into a database that a newer one had filled. The tables are the same for both, so the older rules would have read the file, that batch would have spoken, and a correction would have been taken back without a word | The program stores no file of a layout of which the record holds newer rules than it has, and says why |
+| 5 | "The publication names the release that made it" did not say what it names after an import by another release, which makes part of it | It names a release only while everything published was made by it, and none otherwise |
+
 **Risks:**
 
 | Risk or question | Handling |
@@ -573,7 +599,7 @@ its proposal:
 | The program built without a library of the system answers more slowly | Not measured. Unit 07 measures it. If it misses the target, the build is decided again |
 | The same archive from two builds may not be reachable | Tried in unit 06. If it is not, the unit says why, and the promise is not made |
 | A 64-bit ARM machine has been used by nobody in the project | The build server builds and tests there. The trial of unit 09 is on whatever machine the person has |
-| An operator loses a data file that a new reading needs | ADR 0015. The check names the file by its fingerprint, and the publisher has it |
+| An operator loses a data file that new rules of reading need | ADR 0015. The check names the file by its fingerprint, and the publisher has it |
 | Nobody outside the project has followed the guide | Unit 09, which the milestone cannot end without. The owner finds the person |
 | The certificate, and its renewal, cannot be tried in a gate | The guide's step is tried by hand once for the release, with a real name, and the trial of unit 09 does it again |
 | The Japanese of the guide and of the proxy's pages | Written by the architect, read by a native reader before the release |

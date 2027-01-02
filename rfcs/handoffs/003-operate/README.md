@@ -15,7 +15,7 @@ built is written here or into the RFC.
 | Unit | Title | Built by | Needs | State |
 |---|---|---|---|---|
 | [01](./01-nothing-to-set.md) | Nothing to set: the database at the local socket, the role from the command, refusals in plain words | Development team | Nothing | **Complete**, approved on 2027-01-01 in its third round, on `3e3bea1`. One thing is not proven and is said in the unit's file: why one test failed once on the build server. The weakness that fits it is gone |
-| 02 | Reading again, and sources: the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
+| [02](./02-reading-again-and-sources.md) | Reading again, and sources: the rules of reading and their number, the second change of the tables, `source list`, `withdraw`, `republish` | Development team | Release 0.1.0, which exists since 2026-12-31 | File written on 2027-01-02. Not begun: it follows unit 06 |
 | 03 | Knowing the state: `check`, `publication status`, `db status` | Development team | Unit 02 | File not written yet |
 | 04 | PostgreSQL 17 and 18 in the gate `db`, and the upgrade from every release | Development team | Release 0.1.0, which exists since 2026-12-31 | File not written yet |
 | 05 | The service, the proxy, and the gate `install` | Development team | Units 01 to 03 | File not written yet |
@@ -28,8 +28,9 @@ built is written here or into the RFC.
 2026-12-31, so nothing waits for it any more, and the order is that of the
 numbers. A unit is never begun without its file: where the file of the
 next unit is not written yet, a later unit that has its file and needs
-nothing of the missing ones is built first. Today that is unit 06. A unit
-starts when the owner says so, from the newest commit of `main`.
+nothing of the missing ones is built first. Today that is unit 06, and
+unit 02, which has its file since 2027-01-02, follows it. A unit starts
+when the owner says so, from the newest commit of `main`.
 
 **Kept for later units,** so that it is not lost before their files are
 written:
